@@ -167,9 +167,6 @@
     "pending": "Votre achat est en attente de paiement ou d’approbation. Les bonus seront débloqués dès que la boutique l’aura finalisé.",
     "thankYouTitle": "Merci pour votre achat",
     "thankYouBody": "Le Pack de thèmes et d’icônes est débloqué.",
-    "tileSubtitle": "Débloquez des thèmes et des icônes d’application grâce à un achat unique",
-    "tileSubtitleThemesOnly": "Débloquez des thèmes grâce à un achat unique",
-    "tileUnlocked": "Débloqué — merci pour votre achat",
     "errors": {
       "storeUnavailable": "Les achats ne sont pas disponibles. Vérifiez que vous êtes connecté à la boutique et que les achats sont autorisés sur cet appareil.",
       "productNotFound": "Le Pack de thèmes et d’icônes n’est pas disponible dans votre boutique pour le moment.",

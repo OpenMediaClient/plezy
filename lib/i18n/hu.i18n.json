@@ -167,9 +167,6 @@
     "pending": "A vásárlásod fizetésre vagy jóváhagyásra vár. Az extrák azonnal feloldódnak, amint az áruház lezárja a folyamatot.",
     "thankYouTitle": "Köszönjük a vásárlást",
     "thankYouBody": "A Téma- és ikoncsomag fel van oldva.",
-    "tileSubtitle": "Témák és alkalmazásikonok feloldása egyszeri vásárlással",
-    "tileSubtitleThemesOnly": "Témák feloldása egyszeri vásárlással",
-    "tileUnlocked": "Feloldva — köszönjük a vásárlást",
     "errors": {
       "storeUnavailable": "A vásárlás nem érhető el. Ellenőrizd, hogy be vagy-e jelentkezve az áruházba, és engedélyezett-e a vásárlás ezen az eszközön.",
       "productNotFound": "A Téma- és ikoncsomag jelenleg nem érhető el az áruházadban.",

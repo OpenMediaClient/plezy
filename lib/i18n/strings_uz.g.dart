@@ -260,9 +260,6 @@ class _Translations$supporter$uz extends Translations$supporter$en {
 	@override String get pending => 'Xaridingiz toʻlov yoki tasdiqlashni kutmoqda. Doʻkon uni yakunlashi bilanoq qoʻshimchalar ochiladi.';
 	@override String get thankYouTitle => 'Xaridingiz uchun rahmat';
 	@override String get thankYouBody => 'Mavzu va belgilar toʻplami ochildi.';
-	@override String get tileSubtitle => 'Bir martalik xarid bilan mavzular va ilova belgilarini oching';
-	@override String get tileSubtitleThemesOnly => 'Bir martalik xarid bilan mavzularni oching';
-	@override String get tileUnlocked => 'Ochildi — xaridingiz uchun rahmat';
 	@override late final _Translations$supporter$errors$uz errors = _Translations$supporter$errors$uz._(_root);
 }
 
@@ -3545,9 +3542,6 @@ extension on TranslationsUz {
 			'supporter.pending' => 'Xaridingiz toʻlov yoki tasdiqlashni kutmoqda. Doʻkon uni yakunlashi bilanoq qoʻshimchalar ochiladi.',
 			'supporter.thankYouTitle' => 'Xaridingiz uchun rahmat',
 			'supporter.thankYouBody' => 'Mavzu va belgilar toʻplami ochildi.',
-			'supporter.tileSubtitle' => 'Bir martalik xarid bilan mavzular va ilova belgilarini oching',
-			'supporter.tileSubtitleThemesOnly' => 'Bir martalik xarid bilan mavzularni oching',
-			'supporter.tileUnlocked' => 'Ochildi — xaridingiz uchun rahmat',
 			'supporter.errors.storeUnavailable' => 'Xaridlar mavjud emas. Doʻkonga kirganingizni va bu qurilmada xaridlarga ruxsat berilganini tekshiring.',
 			'supporter.errors.productNotFound' => 'Mavzu va belgilar toʻplami hozircha doʻkoningizda mavjud emas.',
 			'supporter.errors.productQueryFailed' => 'Narxni yuklab boʻlmadi. Ulanishni tekshirib, qaytadan urinib koʻring.',
@@ -3908,11 +3902,11 @@ extension on TranslationsUz {
 			'themeEditor.slots.textMuted' => 'Ikkilamchi matn',
 			'themeEditor.slots.accent' => 'Urgʻu rangi',
 			'themeEditor.opacity' => 'Noshaffoflik',
-			_ => null,
-		} ?? switch (path) {
 			'themeEditor.hexHint' => '#RRGGBB yoki #AARRGGBB',
 			'themeEditor.fromOtherThemes' => 'Boshqa mavzulardan',
 			'themeEditor.swatchLabel' => ({required Object theme, required Object color}) => '${theme} — ${color}',
+			_ => null,
+		} ?? switch (path) {
 			'themeEditor.contrast.textOnBg' => 'Fondagi matn',
 			'themeEditor.contrast.textOnSurface' => 'Sirtdagi matn',
 			'themeEditor.contrast.textMutedOnBg' => 'Fondagi ikkilamchi matn',
@@ -4422,11 +4416,11 @@ extension on TranslationsUz {
 			'connections.sectionTitle' => 'Ulanishlar',
 			'connections.addConnection' => 'Ulanish qoʻshish',
 			'connections.addConnectionSubtitleNoProfile' => 'Plex orqali kiring yoki Jellyfin yoki Emby serveriga ulaning',
-			_ => null,
-		} ?? switch (path) {
 			'connections.addConnectionSubtitleScoped' => ({required Object displayName}) => '${displayName} profiliga qoʻshish: Plex, Jellyfin, Emby yoki boshqa ulanish',
 			'connections.sessionExpiredOne' => ({required Object name}) => '${name} uchun seans vaqti tugadi',
 			'connections.sessionExpiredMany' => ({required Object count}) => '${count} server uchun seans vaqti tugadi',
+			_ => null,
+		} ?? switch (path) {
 			'connections.accessDeniedOne' => ({required Object name}) => '${name} ushbu hisobga kirishni rad etdi',
 			'connections.accessDeniedMany' => ({required Object count}) => '${count} ta server ushbu hisobga kirishni rad etdi',
 			'connections.signInAgain' => 'Qaytadan kirish',
@@ -4936,11 +4930,11 @@ extension on TranslationsUz {
 			'liveTv.recordSettings.keepUpTo' => 'Saqlanadigan epizodlar',
 			'liveTv.recordSettings.keepUpToHint' => '0 barcha epizodlarni saqlaydi',
 			'liveTv.startingInMinutes' => ({required Object minutes}) => '${minutes} daqiqadan keyin boshlanadi',
-			_ => null,
-		} ?? switch (path) {
 			'liveTv.dayAtTime' => ({required Object day, required Object time}) => '${day}, soat ${time} da',
 			'liveTv.invalidPlaybackData' => ({required Object product}) => '${product} Jonli TV ijrosi uchun notoʻgʻri maʼlumot qaytardi',
 			'liveTv.failedToStartChannel' => 'Jonli kanalni boshlab boʻlmadi',
+			_ => null,
+		} ?? switch (path) {
 			'liveTv.failedToBuildStreamUrl' => 'Oqim URL-ini tuzib boʻlmadi',
 			'liveTv.playbackStartFailed' => ({required Object reason}) => 'Kanalni ishga tushirib boʻlmadi: ${reason}',
 			'liveTv.channelSwitchFailed' => ({required Object reason}) => 'Kanalni almashtirib boʻlmadi: ${reason}',
@@ -5450,11 +5444,11 @@ extension on TranslationsUz {
 			'performanceOverlay.decoderSoftware' => 'Dasturiy',
 			'performanceOverlay.decoderHardware' => 'Apparat',
 			'performanceOverlay.tunnelingActive' => 'Faol',
-			_ => null,
-		} ?? switch (path) {
 			'performanceOverlay.dvRpuFailed' => ({required Object converted, required Object failures}) => '${converted} (${failures} ta muvaffaqiyatsiz)',
 			'externalPlayer.title' => 'Tashqi pleyer',
 			'externalPlayer.useExternalPlayer' => 'Tashqi pleyerdan foydalanish',
+			_ => null,
+		} ?? switch (path) {
 			'externalPlayer.useExternalPlayerDescription' => 'Videolarni boshqa ilovada ochish',
 			'externalPlayer.selectPlayer' => 'Pleyerni tanlash',
 			'externalPlayer.customPlayers' => 'Maxsus pleyerlar',

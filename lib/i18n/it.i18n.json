@@ -167,9 +167,6 @@
     "pending": "Il tuo acquisto è in attesa di pagamento o approvazione. Gli extra verranno sbloccati non appena lo store lo avrà completato.",
     "thankYouTitle": "Grazie per l'acquisto",
     "thankYouBody": "Il Pacchetto temi e icone è sbloccato.",
-    "tileSubtitle": "Sblocca temi e icone dell'app con un acquisto una tantum",
-    "tileSubtitleThemesOnly": "Sblocca i temi con un acquisto una tantum",
-    "tileUnlocked": "Sbloccato — grazie per l'acquisto",
     "errors": {
       "storeUnavailable": "Gli acquisti non sono disponibili. Verifica di aver effettuato l'accesso allo store e che gli acquisti siano consentiti su questo dispositivo.",
       "productNotFound": "Il Pacchetto temi e icone non è al momento disponibile nel tuo store.",

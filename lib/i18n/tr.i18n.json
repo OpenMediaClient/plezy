@@ -167,9 +167,6 @@
     "pending": "Satın alımınız ödeme veya onay bekliyor. Mağaza işlemi tamamladığı anda ekstraların kilidi açılır.",
     "thankYouTitle": "Satın aldığınız için teşekkürler",
     "thankYouBody": "Tema ve Simge Paketi'nin kilidi açıldı.",
-    "tileSubtitle": "Temaların ve uygulama simgelerinin kilidini tek seferlik bir satın alımla açın",
-    "tileSubtitleThemesOnly": "Temaların kilidini tek seferlik bir satın alımla açın",
-    "tileUnlocked": "Kilidi açıldı — satın aldığınız için teşekkürler",
     "errors": {
       "storeUnavailable": "Satın alımlar kullanılamıyor. Mağazada oturum açtığınızdan ve bu cihazda satın alımlara izin verildiğinden emin olun.",
       "productNotFound": "Tema ve Simge Paketi şu anda mağazanızda kullanılamıyor.",

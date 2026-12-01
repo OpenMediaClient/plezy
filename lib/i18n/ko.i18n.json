@@ -167,9 +167,6 @@
     "pending": "구매가 결제 또는 승인 대기 중입니다. 스토어에서 처리가 완료되는 즉시 추가 기능이 잠금 해제됩니다.",
     "thankYouTitle": "구매해 주셔서 감사합니다",
     "thankYouBody": "테마 & 아이콘 팩이 잠금 해제되었습니다.",
-    "tileSubtitle": "1회성 구매로 테마와 앱 아이콘 잠금 해제",
-    "tileSubtitleThemesOnly": "1회성 구매로 테마 잠금 해제",
-    "tileUnlocked": "잠금 해제됨 — 구매해 주셔서 감사합니다",
     "errors": {
       "storeUnavailable": "구매를 이용할 수 없습니다. 스토어에 로그인되어 있고 이 기기에서 구매가 허용되어 있는지 확인하세요.",
       "productNotFound": "현재 스토어에서 테마 & 아이콘 팩을 구매할 수 없습니다.",

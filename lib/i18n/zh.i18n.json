@@ -167,9 +167,6 @@
     "pending": "你的购买正在等待付款或批准。商店完成处理后，附加内容将立即解锁。",
     "thankYouTitle": "感谢你的购买",
     "thankYouBody": "主题与图标包已解锁。",
-    "tileSubtitle": "一次性购买即可解锁主题和应用图标",
-    "tileSubtitleThemesOnly": "一次性购买即可解锁主题",
-    "tileUnlocked": "已解锁 — 感谢你的购买",
     "errors": {
       "storeUnavailable": "无法进行购买。请确认你已登录商店，且此设备允许购买。",
       "productNotFound": "你的商店目前无法购买主题与图标包。",

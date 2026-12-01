@@ -167,9 +167,6 @@
     "pending": "Your purchase is waiting for payment or approval. The extras unlock as soon as the store completes it.",
     "thankYouTitle": "Thanks for your purchase",
     "thankYouBody": "The Theme & Icon Pack is unlocked.",
-    "tileSubtitle": "Unlock themes and app icons with a one-time purchase",
-    "tileSubtitleThemesOnly": "Unlock themes with a one-time purchase",
-    "tileUnlocked": "Unlocked — thanks for your purchase",
     "errors": {
       "storeUnavailable": "Purchases aren't available. Check that you're signed in to the store and purchases are allowed on this device.",
       "productNotFound": "The Theme & Icon Pack isn't available in your store right now.",

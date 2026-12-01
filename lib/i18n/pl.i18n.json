@@ -167,9 +167,6 @@
     "pending": "Twój zakup oczekuje na płatność lub zatwierdzenie. Dodatki zostaną odblokowane, gdy tylko sklep go sfinalizuje.",
     "thankYouTitle": "Dziękujemy za zakup",
     "thankYouBody": "Pakiet motywów i ikon został odblokowany.",
-    "tileSubtitle": "Odblokuj motywy i ikony aplikacji jednorazowym zakupem",
-    "tileSubtitleThemesOnly": "Odblokuj motywy jednorazowym zakupem",
-    "tileUnlocked": "Odblokowano — dziękujemy za zakup",
     "errors": {
       "storeUnavailable": "Zakupy są niedostępne. Sprawdź, czy zalogowano się do sklepu i czy zakupy są dozwolone na tym urządzeniu.",
       "productNotFound": "Pakiet motywów i ikon jest obecnie niedostępny w Twoim sklepie.",

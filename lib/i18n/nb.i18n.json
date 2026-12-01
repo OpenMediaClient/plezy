@@ -167,9 +167,6 @@
     "pending": "Kjøpet ditt venter på betaling eller godkjenning. Tilleggene låses opp så snart butikken har fullført kjøpet.",
     "thankYouTitle": "Takk for kjøpet",
     "thankYouBody": "Tema- og ikonpakken er låst opp.",
-    "tileSubtitle": "Lås opp temaer og appikoner med et engangskjøp",
-    "tileSubtitleThemesOnly": "Lås opp temaer med et engangskjøp",
-    "tileUnlocked": "Låst opp – takk for kjøpet",
     "errors": {
       "storeUnavailable": "Kjøp er ikke tilgjengelig. Sjekk at du er logget inn i butikken, og at kjøp er tillatt på denne enheten.",
       "productNotFound": "Tema- og ikonpakken er ikke tilgjengelig i butikken din akkurat nå.",

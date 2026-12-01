@@ -260,9 +260,6 @@ class _Translations$supporter$bg extends Translations$supporter$en {
 	@override String get pending => 'Покупката ви очаква плащане или одобрение. Екстрите ще се отключат веднага щом магазинът я обработи.';
 	@override String get thankYouTitle => 'Благодарим ви за покупката';
 	@override String get thankYouBody => 'Пакетът с теми и икони е отключен.';
-	@override String get tileSubtitle => 'Отключете теми и икони на приложението с еднократна покупка';
-	@override String get tileSubtitleThemesOnly => 'Отключете теми с еднократна покупка';
-	@override String get tileUnlocked => 'Отключен — благодарим ви за покупката';
 	@override late final _Translations$supporter$errors$bg errors = _Translations$supporter$errors$bg._(_root);
 }
 
@@ -3545,9 +3542,6 @@ extension on TranslationsBg {
 			'supporter.pending' => 'Покупката ви очаква плащане или одобрение. Екстрите ще се отключат веднага щом магазинът я обработи.',
 			'supporter.thankYouTitle' => 'Благодарим ви за покупката',
 			'supporter.thankYouBody' => 'Пакетът с теми и икони е отключен.',
-			'supporter.tileSubtitle' => 'Отключете теми и икони на приложението с еднократна покупка',
-			'supporter.tileSubtitleThemesOnly' => 'Отключете теми с еднократна покупка',
-			'supporter.tileUnlocked' => 'Отключен — благодарим ви за покупката',
 			'supporter.errors.storeUnavailable' => 'Покупките не са налични. Проверете дали сте влезли в магазина и дали покупките са разрешени на това устройство.',
 			'supporter.errors.productNotFound' => 'Пакетът с теми и икони в момента не е наличен във вашия магазин.',
 			'supporter.errors.productQueryFailed' => 'Цената не можа да бъде заредена. Проверете връзката си и опитайте отново.',
@@ -3908,11 +3902,11 @@ extension on TranslationsBg {
 			'themeEditor.slots.textMuted' => 'Вторичен текст',
 			'themeEditor.slots.accent' => 'Акцент',
 			'themeEditor.opacity' => 'Непрозрачност',
-			_ => null,
-		} ?? switch (path) {
 			'themeEditor.hexHint' => '#RRGGBB или #AARRGGBB',
 			'themeEditor.fromOtherThemes' => 'От други теми',
 			'themeEditor.swatchLabel' => ({required Object color, required Object theme}) => '${color} (${theme})',
+			_ => null,
+		} ?? switch (path) {
 			'themeEditor.contrast.textOnBg' => 'Текст върху фона',
 			'themeEditor.contrast.textOnSurface' => 'Текст върху повърхността',
 			'themeEditor.contrast.textMutedOnBg' => 'Вторичен текст върху фона',
@@ -4422,11 +4416,11 @@ extension on TranslationsBg {
 			'connections.sectionTitle' => 'Връзки',
 			'connections.addConnection' => 'Добави връзка',
 			'connections.addConnectionSubtitleNoProfile' => 'Влезте с Plex или свържете Jellyfin или Emby сървър',
-			_ => null,
-		} ?? switch (path) {
 			'connections.addConnectionSubtitleScoped' => ({required Object displayName}) => 'Добави към ${displayName}: Plex, Jellyfin, Emby или връзка от друг профил',
 			'connections.sessionExpiredOne' => ({required Object name}) => 'Сесията за ${name} е изтекла',
 			'connections.sessionExpiredMany' => ({required Object count}) => 'Сесиите за ${count} сървъра са изтекли',
+			_ => null,
+		} ?? switch (path) {
 			'connections.accessDeniedOne' => ({required Object name}) => '${name} отказа достъп за този профил',
 			'connections.accessDeniedMany' => ({required Object count}) => '${count} сървъра отказаха достъп за този профил',
 			'connections.signInAgain' => 'Влез отново',
@@ -4936,11 +4930,11 @@ extension on TranslationsBg {
 			'liveTv.recordSettings.keepUpTo' => 'Епизоди за запазване',
 			'liveTv.recordSettings.keepUpToHint' => '0 запазва всички епизоди',
 			'liveTv.startingInMinutes' => ({required Object minutes}) => 'Започва след ${minutes} мин',
-			_ => null,
-		} ?? switch (path) {
 			'liveTv.dayAtTime' => ({required Object day, required Object time}) => '${day} в ${time}',
 			'liveTv.invalidPlaybackData' => ({required Object product}) => '${product} върна невалидни данни за възпроизвеждане на телевизия на живо',
 			'liveTv.failedToStartChannel' => 'Каналът на живо не можа да бъде пуснат',
+			_ => null,
+		} ?? switch (path) {
 			'liveTv.failedToBuildStreamUrl' => 'URL за потока не можа да бъде създаден',
 			'liveTv.playbackStartFailed' => ({required Object reason}) => 'Каналът не можа да бъде стартиран: ${reason}',
 			'liveTv.channelSwitchFailed' => ({required Object reason}) => 'Каналът не можа да бъде сменен: ${reason}',
@@ -5450,11 +5444,11 @@ extension on TranslationsBg {
 			'performanceOverlay.decoderSoftware' => 'Софтуерен',
 			'performanceOverlay.decoderHardware' => 'Хардуерен',
 			'performanceOverlay.tunnelingActive' => 'Активно',
-			_ => null,
-		} ?? switch (path) {
 			'performanceOverlay.dvRpuFailed' => ({required Object converted, required Object failures}) => '${converted} (неуспешни: ${failures})',
 			'externalPlayer.title' => 'Външен плеър',
 			'externalPlayer.useExternalPlayer' => 'Използвай външен плеър',
+			_ => null,
+		} ?? switch (path) {
 			'externalPlayer.useExternalPlayerDescription' => 'Отваряй видеата в друго приложение',
 			'externalPlayer.selectPlayer' => 'Избери плейър',
 			'externalPlayer.customPlayers' => 'Потребителски плейъри',

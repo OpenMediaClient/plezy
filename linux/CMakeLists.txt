@@ -65,11 +65,14 @@ add_subdirectory(${FLUTTER_MANAGED_DIR})
 # Fetch simdutf for SIMD-accelerated UTF-8 validation.
 # mpv strings are not guaranteed to be valid UTF-8; invalid bytes sent through
 # Flutter's StandardMessageCodec cause FormatException crashes.
+# The GitHub API URL serves the same release asset if the download URL fails.
 include(FetchContent)
 FetchContent_Declare(
   simdutf
   URL https://github.com/simdutf/simdutf/releases/download/v6.4.2/singleheader.zip
+      https://api.github.com/repos/simdutf/simdutf/releases/assets/243345703
   URL_HASH SHA256=9fe4d6f515724a55c8de88fee4463e0890a1abe2267cda13c4b5d245d58039e6
+  HTTP_HEADER "Accept: application/octet-stream"
   DOWNLOAD_EXTRACT_TIMESTAMP TRUE
 )
 FetchContent_MakeAvailable(simdutf)

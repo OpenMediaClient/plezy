@@ -262,9 +262,6 @@ class _Translations$supporter$pt_PT extends Translations$supporter$pt {
 	@override String get pending => 'A sua compra aguarda pagamento ou aprovação. Os extras serão desbloqueados assim que a loja a concluir.';
 	@override String get thankYouTitle => 'Obrigado pela sua compra';
 	@override String get thankYouBody => 'O Pacote de temas e ícones está desbloqueado.';
-	@override String get tileSubtitle => 'Desbloqueie temas e ícones da aplicação com uma compra única';
-	@override String get tileSubtitleThemesOnly => 'Desbloqueie temas com uma compra única';
-	@override String get tileUnlocked => 'Desbloqueado — obrigado pela sua compra';
 	@override late final _Translations$supporter$errors$pt_PT errors = _Translations$supporter$errors$pt_PT._(_root);
 }
 
@@ -3582,9 +3579,6 @@ extension on TranslationsPtPt {
 			'supporter.pending' => 'A sua compra aguarda pagamento ou aprovação. Os extras serão desbloqueados assim que a loja a concluir.',
 			'supporter.thankYouTitle' => 'Obrigado pela sua compra',
 			'supporter.thankYouBody' => 'O Pacote de temas e ícones está desbloqueado.',
-			'supporter.tileSubtitle' => 'Desbloqueie temas e ícones da aplicação com uma compra única',
-			'supporter.tileSubtitleThemesOnly' => 'Desbloqueie temas com uma compra única',
-			'supporter.tileUnlocked' => 'Desbloqueado — obrigado pela sua compra',
 			'supporter.errors.storeUnavailable' => 'As compras não estão disponíveis. Verifique se iniciou sessão na sua conta da loja e se as compras são permitidas neste dispositivo.',
 			'supporter.errors.productNotFound' => 'O Pacote de temas e ícones não está disponível na sua loja de momento.',
 			'supporter.errors.productQueryFailed' => 'Não foi possível carregar o preço. Verifique a sua ligação e tente novamente.',
@@ -3945,11 +3939,11 @@ extension on TranslationsPtPt {
 			'themeEditor.slots.textMuted' => 'Texto secundário',
 			'themeEditor.slots.accent' => 'Destaque',
 			'themeEditor.opacity' => 'Opacidade',
-			_ => null,
-		} ?? switch (path) {
 			'themeEditor.hexHint' => '#RRGGBB ou #AARRGGBB',
 			'themeEditor.fromOtherThemes' => 'De outros temas',
 			'themeEditor.swatchLabel' => ({required Object color, required Object theme}) => '${color} (${theme})',
+			_ => null,
+		} ?? switch (path) {
 			'themeEditor.contrast.textOnBg' => 'Texto sobre o fundo',
 			'themeEditor.contrast.textOnSurface' => 'Texto sobre a superfície',
 			'themeEditor.contrast.textMutedOnBg' => 'Texto secundário sobre o fundo',
@@ -4459,11 +4453,11 @@ extension on TranslationsPtPt {
 			'profiles.continueButton' => 'Continuar',
 			'profiles.pinsDontMatch' => 'Os PINs não correspondem',
 			'profiles.tokenIdentityMismatch' => 'O token do perfil do Plex foi associado a um servidor inesperado',
-			_ => null,
-		} ?? switch (path) {
 			'connections.sectionTitle' => 'Ligações',
 			'connections.addConnection' => 'Adicionar ligação',
 			'connections.addConnectionSubtitleNoProfile' => 'Inicie sessão no Plex ou ligue um servidor Jellyfin ou Emby',
+			_ => null,
+		} ?? switch (path) {
 			'connections.addConnectionSubtitleScoped' => ({required Object displayName}) => 'Adicionar a ${displayName}: Plex, Jellyfin, Emby ou outra ligação de perfil',
 			'connections.sessionExpiredOne' => ({required Object name}) => 'Sessão de ${name} expirada',
 			'connections.sessionExpiredMany' => ({required Object count}) => 'Sessões expiradas em ${count} servidores',
@@ -4973,11 +4967,11 @@ extension on TranslationsPtPt {
 			'liveTv.rulesProcessFailed' => 'Não foi possível reavaliar as regras de gravação',
 			'liveTv.recordShow' => 'Gravar programa',
 			'liveTv.recordSettings.startEarly' => 'Começar antes (segundos)',
-			_ => null,
-		} ?? switch (path) {
 			'liveTv.recordSettings.endLate' => 'Terminar depois (segundos)',
 			'liveTv.recordSettings.newOnly' => 'Apenas episódios novos',
 			'liveTv.recordSettings.anyChannel' => 'Gravar em qualquer canal',
+			_ => null,
+		} ?? switch (path) {
 			'liveTv.recordSettings.anyTime' => 'Gravar a qualquer hora',
 			'liveTv.recordSettings.skipInLibrary' => 'Ignorar episódios que já estão na biblioteca',
 			'liveTv.recordSettings.keepUpTo' => 'Episódios a manter',
@@ -5487,11 +5481,11 @@ extension on TranslationsPtPt {
 			'performanceOverlay.playMethod' => 'Método de reprodução',
 			'performanceOverlay.memory' => 'Memória',
 			'performanceOverlay.uiFps' => 'UI FPS',
-			_ => null,
-		} ?? switch (path) {
 			'performanceOverlay.fps' => 'FPS',
 			'performanceOverlay.decoderAndroidHw' => 'Android HW',
 			'performanceOverlay.decoderNvidiaHw' => 'NVIDIA HW',
+			_ => null,
+		} ?? switch (path) {
 			'performanceOverlay.decoderQualcommHw' => 'Qualcomm HW',
 			'performanceOverlay.decoderMediatekHw' => 'MediaTek HW',
 			'performanceOverlay.decoderExynosHw' => 'Exynos HW',

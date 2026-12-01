@@ -167,9 +167,6 @@
     "pending": "Tu compra está pendiente de pago o aprobación. Los extras se desbloquearán en cuanto la tienda la complete.",
     "thankYouTitle": "Gracias por tu compra",
     "thankYouBody": "El Pack de temas e iconos está desbloqueado.",
-    "tileSubtitle": "Desbloquea temas e iconos de la aplicación con una compra única",
-    "tileSubtitleThemesOnly": "Desbloquea temas con una compra única",
-    "tileUnlocked": "Desbloqueado — gracias por tu compra",
     "errors": {
       "storeUnavailable": "Las compras no están disponibles. Comprueba que has iniciado sesión en la tienda y que las compras están permitidas en este dispositivo.",
       "productNotFound": "El Pack de temas e iconos no está disponible en tu tienda en este momento.",

@@ -167,9 +167,6 @@
     "pending": "Dein Kauf wartet auf Zahlung oder Genehmigung. Die Extras werden freigeschaltet, sobald der Store ihn abschließt.",
     "thankYouTitle": "Danke für deinen Kauf",
     "thankYouBody": "Das Design- und Symbolpaket ist freigeschaltet.",
-    "tileSubtitle": "Designs und App-Symbole mit einem einmaligen Kauf freischalten",
-    "tileSubtitleThemesOnly": "Designs mit einem einmaligen Kauf freischalten",
-    "tileUnlocked": "Freigeschaltet – danke für deinen Kauf",
     "errors": {
       "storeUnavailable": "Käufe sind nicht verfügbar. Prüfe, ob du im Store angemeldet bist und Käufe auf diesem Gerät erlaubt sind.",
       "productNotFound": "Das Design- und Symbolpaket ist in deinem Store derzeit nicht verfügbar.",

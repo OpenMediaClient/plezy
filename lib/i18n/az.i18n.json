@@ -167,9 +167,6 @@
     "pending": "Alışınız ödəniş və ya təsdiq gözləyir. Mağaza onu tamamlayan kimi əlavələr açılacaq.",
     "thankYouTitle": "Alışınız üçün təşəkkür edirik",
     "thankYouBody": "Mövzu və ikon paketi açıldı.",
-    "tileSubtitle": "Mövzuları və tətbiq ikonlarını birdəfəlik alışla açın",
-    "tileSubtitleThemesOnly": "Mövzuları birdəfəlik alışla açın",
-    "tileUnlocked": "Açıldı — alışınız üçün təşəkkür edirik",
     "errors": {
       "storeUnavailable": "Alışlar əlçatan deyil. Mağazaya daxil olduğunuzu və bu cihazda alışlara icazə verildiyini yoxlayın.",
       "productNotFound": "Mövzu və ikon paketi hazırda mağazanızda əlçatan deyil.",
