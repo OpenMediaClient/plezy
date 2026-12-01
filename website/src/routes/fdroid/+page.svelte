@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { base, resolve } from '$app/paths';
-  import Logo from '$lib/components/Logo.svelte';
-  import PageMetadata from '$lib/components/PageMetadata.svelte';
-  import { ANDROID_INSTALL_URL, FDROID_REPOSITORY_URL } from '$lib/content/downloads';
+  import { resolve } from '$app/paths';
+  import Logo from '#lib/components/Logo.svelte';
+  import PageMetadata from '#lib/components/PageMetadata.svelte';
+  import { ANDROID_INSTALL_URL, FDROID_REPOSITORY_URL } from '#lib/content/downloads.ts';
 
   const fingerprint = import.meta.env.VITE_FDROID_FINGERPRINT?.toUpperCase();
   const repositoryLink = `${FDROID_REPOSITORY_URL}?fingerprint=${fingerprint}`;
@@ -24,7 +24,7 @@
         Add repository to F-Droid
       </a>
       <p>You can also scan the QR code or paste this address in F-Droid’s repository settings.</p>
-      <img class="repo-qr" src={`${base}/fdroid/repository.svg`} alt="Scan to add the Plezy repository to F-Droid" width="216" height="216" />
+      <img class="repo-qr" src={`${resolve('/fdroid')}/repository.svg`} alt="Scan to add the Plezy repository to F-Droid" width="216" height="216" />
       <p class="fingerprint"><code>{repositoryLink}</code></p>
     {:else}
       <p>The repository will be available after the first Android release is published.</p>

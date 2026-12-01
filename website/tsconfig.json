@@ -1,7 +1,8 @@
 {
-	"extends": "./.svelte-kit/tsconfig.json",
+	"extends": "$app/tsconfig",
 	"compilerOptions": {
-		"rewriteRelativeImportExtensions": true,
+		"allowImportingTsExtensions": true,
+		"noEmit": true,
 		"allowJs": true,
 		"checkJs": true,
 		"esModuleInterop": true,
@@ -12,6 +13,6 @@
 		"strict": true,
 		"moduleResolution": "bundler"
 	},
+	"include": ["src", "*"],
 	"exclude": ["tests"]
-	// SvelteKit handles aliases; extend its generated config for top-level options.
 }

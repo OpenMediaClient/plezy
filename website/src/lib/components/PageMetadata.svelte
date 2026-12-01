@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { SITE_URL } from '$lib/content/downloads';
+  import { SITE_URL } from '#lib/content/downloads.ts';
 
   const image = `${SITE_URL}/og/plezy-social.png`;
 

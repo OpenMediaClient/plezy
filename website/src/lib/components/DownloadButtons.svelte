@@ -4,7 +4,7 @@
   import LinuxIcon from "~icons/devicon-plain/linux";
   import ChevronDownIcon from "~icons/heroicons/chevron-down-solid";
   import WindowsIcon from "./WindowsIcon.svelte";
-  import { ANDROID_INSTALL_URL, linuxArchitectures, releaseAsset } from "$lib/content/downloads";
+  import { ANDROID_INSTALL_URL, linuxArchitectures, releaseAsset } from "#lib/content/downloads.ts";
 
   const componentId = $props.id();
   const linuxPanelId = `${componentId}-linux-downloads`;

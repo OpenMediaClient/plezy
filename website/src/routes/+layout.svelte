@@ -1,7 +1,7 @@
 <script lang="ts">
 	import './layout.css';
-	import favicon from '$lib/assets/favicon.svg';
-	import { SITE_URL } from '$lib/content/downloads';
+	import favicon from '#lib/assets/favicon.svg';
+	import { SITE_URL } from '#lib/content/downloads.ts';
 
 	let { children } = $props();
 

@@ -2,6 +2,12 @@ package io.github.openmediaclient.plezy.exoplayer
 
 import android.app.Activity
 import android.util.Log
+import io.flutter.embedding.engine.plugins.FlutterPlugin
+import io.flutter.embedding.engine.plugins.activity.ActivityAware
+import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
+import io.flutter.plugin.common.EventChannel
+import io.flutter.plugin.common.MethodCall
+import io.flutter.plugin.common.MethodChannel
 import io.github.openmediaclient.plezy.libass.media.AssHandler
 import io.github.openmediaclient.plezy.mpv.MpvPlayerCore
 import io.github.openmediaclient.plezy.mpv.completeMpvPropertyNotInitialized
@@ -12,12 +18,6 @@ import io.github.openmediaclient.plezy.shared.PlayerDebugLog
 import io.github.openmediaclient.plezy.shared.PlayerDelegate
 import io.github.openmediaclient.plezy.shared.ResolvedMpvUri
 import io.github.openmediaclient.plezy.shared.SurfacePlayerCore
-import io.flutter.embedding.engine.plugins.FlutterPlugin
-import io.flutter.embedding.engine.plugins.activity.ActivityAware
-import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
-import io.flutter.plugin.common.EventChannel
-import io.flutter.plugin.common.MethodCall
-import io.flutter.plugin.common.MethodChannel
 import java.util.concurrent.CancellationException
 import java.util.concurrent.atomic.AtomicBoolean
 

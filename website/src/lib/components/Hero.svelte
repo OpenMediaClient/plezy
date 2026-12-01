@@ -1,8 +1,8 @@
 <script lang="ts">
   import DownloadButtons from "./DownloadButtons.svelte";
   import Logo from "./Logo.svelte";
-  import homeImage from '$lib/assets/screenshots/phone-home.png?enhanced';
-  import libraryImage from '$lib/assets/screenshots/phone-library.png?enhanced';
+  import homeImage from '#lib/assets/screenshots/phone-home.png?enhanced';
+  import libraryImage from '#lib/assets/screenshots/phone-library.png?enhanced';
 </script>
 
 <section id="home" class="hero-section">

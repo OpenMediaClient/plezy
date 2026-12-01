@@ -1,4 +1,4 @@
-import { SITE_URL } from '$lib/content/downloads';
+import { SITE_URL } from '#lib/content/downloads.ts';
 
 export const prerender = true;
 

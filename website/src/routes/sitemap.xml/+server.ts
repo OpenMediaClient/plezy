@@ -1,4 +1,4 @@
-import { ANDROID_INSTALL_URL, SITE_URL } from '$lib/content/downloads';
+import { ANDROID_INSTALL_URL, SITE_URL } from '#lib/content/downloads.ts';
 
 export const prerender = true;
 

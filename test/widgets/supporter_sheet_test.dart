@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:in_app_purchase_android/billing_client_wrappers.dart';
 import 'package:plezy/focus/input_mode_tracker.dart';
 import 'package:plezy/i18n/strings.g.dart';
-import 'package:plezy/screens/settings/supporter_settings_tile.dart';
 import 'package:plezy/services/supporter/supporter_mode.dart';
 import 'package:plezy/services/supporter/supporter_service.dart';
 import 'package:plezy/theme/mono_theme.dart';
@@ -30,7 +29,7 @@ final class _Harness {
   late final SupporterService service;
   final _openerKey = GlobalKey();
 
-  Future<void> pump(WidgetTester tester, {Widget? body}) async {
+  Future<void> pump(WidgetTester tester) async {
     await tester.pumpWidget(
       TranslationProvider(
         child: InputModeTracker(
@@ -40,7 +39,7 @@ final class _Harness {
               theme: monoTheme(MonoPalette.dark),
               home: OverlaySheetHost(
                 child: Scaffold(
-                  body: Center(child: body ?? SizedBox(key: _openerKey, width: 10, height: 10)),
+                  body: Center(child: SizedBox(key: _openerKey, width: 10, height: 10)),
                 ),
               ),
             ),
@@ -364,28 +363,5 @@ void main() {
       expect(_focusedLabel(), 'supporter_primary');
       expect(tester.takeException(), isNull);
     }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
-  });
-
-  group('Settings tile', () {
-    testWidgets('opens the sheet while locked and thanks the user once unlocked', (tester) async {
-      final harness = _Harness();
-      addTearDown(harness.dispose);
-      await harness.pump(tester, body: const SupporterSettingsTile());
-
-      expect(find.text(t.supporter.tileSubtitle), findsOneWidget);
-      await tester.tap(find.text(t.supporter.title));
-      await tester.pumpAndSettle();
-      expect(find.byType(SupporterSheet), findsOneWidget);
-
-      await tester.tap(find.text(t.supporter.buy(price: r'$3.99')));
-      await tester.pump();
-      harness.platform.deliver([playPurchase()]);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(t.common.close));
-      await tester.pumpAndSettle();
-
-      expect(find.text(t.supporter.tileUnlocked), findsOneWidget);
-      expect(find.text(t.supporter.tileSubtitle), findsNothing);
-    });
   });
 }

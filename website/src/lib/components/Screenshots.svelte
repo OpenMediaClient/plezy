@@ -7,22 +7,22 @@
   import ChevronLeftIcon from '~icons/heroicons/chevron-left-solid';
   import ChevronRightIcon from '~icons/heroicons/chevron-right-solid';
 
-  import phoneHomeImage from '$lib/assets/screenshots/phone-home.png?enhanced';
-  import phoneLibraryImage from '$lib/assets/screenshots/phone-library.png?enhanced';
-  import phoneMdImage from '$lib/assets/screenshots/phone-md.png?enhanced';
-  import phoneSearchImage from '$lib/assets/screenshots/phone-search.png?enhanced';
-  import tabletHomeImage from '$lib/assets/screenshots/tablet-home.png?enhanced';
-  import tabletLibraryImage from '$lib/assets/screenshots/tablet-library.png?enhanced';
-  import tabletMdImage from '$lib/assets/screenshots/tablet-md.png?enhanced';
-  import tabletPlayerImage from '$lib/assets/screenshots/tablet-player.png?enhanced';
-  import desktopHomeImage from '$lib/assets/screenshots/desktop-home.png?enhanced';
-  import desktopLibraryImage from '$lib/assets/screenshots/desktop-library.png?enhanced';
-  import desktopMdImage from '$lib/assets/screenshots/desktop-md.png?enhanced';
-  import desktopPlayerImage from '$lib/assets/screenshots/desktop-player.png?enhanced';
-  import tvHomeImage from '$lib/assets/screenshots/tv-home.png?enhanced';
-  import tvLibraryImage from '$lib/assets/screenshots/tv-library.png?enhanced';
-  import tvMdImage from '$lib/assets/screenshots/tv-md.png?enhanced';
-  import tvPlayerImage from '$lib/assets/screenshots/tv-player.png?enhanced';
+  import phoneHomeImage from '#lib/assets/screenshots/phone-home.png?enhanced';
+  import phoneLibraryImage from '#lib/assets/screenshots/phone-library.png?enhanced';
+  import phoneMdImage from '#lib/assets/screenshots/phone-md.png?enhanced';
+  import phoneSearchImage from '#lib/assets/screenshots/phone-search.png?enhanced';
+  import tabletHomeImage from '#lib/assets/screenshots/tablet-home.png?enhanced';
+  import tabletLibraryImage from '#lib/assets/screenshots/tablet-library.png?enhanced';
+  import tabletMdImage from '#lib/assets/screenshots/tablet-md.png?enhanced';
+  import tabletPlayerImage from '#lib/assets/screenshots/tablet-player.png?enhanced';
+  import desktopHomeImage from '#lib/assets/screenshots/desktop-home.png?enhanced';
+  import desktopLibraryImage from '#lib/assets/screenshots/desktop-library.png?enhanced';
+  import desktopMdImage from '#lib/assets/screenshots/desktop-md.png?enhanced';
+  import desktopPlayerImage from '#lib/assets/screenshots/desktop-player.png?enhanced';
+  import tvHomeImage from '#lib/assets/screenshots/tv-home.png?enhanced';
+  import tvLibraryImage from '#lib/assets/screenshots/tv-library.png?enhanced';
+  import tvMdImage from '#lib/assets/screenshots/tv-md.png?enhanced';
+  import tvPlayerImage from '#lib/assets/screenshots/tv-player.png?enhanced';
 
   type DeviceType = 'phone' | 'tablet' | 'desktop' | 'tv';
   type DeviceIconComponent = typeof DevicePhoneIcon | typeof DeviceTabletIcon | typeof DesktopIcon | typeof TvIcon;

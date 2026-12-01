@@ -22,13 +22,13 @@ import com.edde746.mpv.LogLevel
 import com.edde746.mpv.MpvEvent
 import com.edde746.mpv.MpvException
 import com.edde746.mpv.MpvPlayer
-import io.github.openmediaclient.plezy.shared.AudioFocusManager
-import io.github.openmediaclient.plezy.shared.FrameRateManager
-import io.github.openmediaclient.plezy.shared.PlayerDelegate
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import io.github.openmediaclient.plezy.shared.AudioFocusManager
+import io.github.openmediaclient.plezy.shared.FrameRateManager
+import io.github.openmediaclient.plezy.shared.PlayerDelegate
 import java.time.Duration
 import java.util.concurrent.CancellationException
 import java.util.concurrent.ConcurrentLinkedQueue

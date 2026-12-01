@@ -1,7 +1,7 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
-  import Logo from '$lib/components/Logo.svelte';
+  import Logo from '#lib/components/Logo.svelte';
 </script>
 
 <svelte:head>

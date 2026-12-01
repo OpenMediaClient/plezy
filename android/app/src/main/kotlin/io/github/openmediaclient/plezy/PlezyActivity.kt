@@ -28,6 +28,13 @@ import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
 import androidx.annotation.RequiresApi
 import com.edde746.mpv.MediaCodecQuery
+import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterTextureView
+import io.flutter.embedding.android.RenderMode
+import io.flutter.embedding.android.TransparencyMode
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.embedding.engine.FlutterShellArgs
+import io.flutter.plugin.common.MethodChannel
 import io.github.openmediaclient.plezy.car.CarRestrictionsMonitor
 import io.github.openmediaclient.plezy.deeplink.DeepLinkPlugin
 import io.github.openmediaclient.plezy.exoplayer.ExoPlayerPlugin
@@ -37,13 +44,6 @@ import io.github.openmediaclient.plezy.shared.AssistiveTechnologyMonitor
 import io.github.openmediaclient.plezy.shared.DeviceQuirks
 import io.github.openmediaclient.plezy.shared.ThemeHelper
 import io.github.openmediaclient.plezy.watchnext.WatchNextPlugin
-import io.flutter.embedding.android.FlutterActivity
-import io.flutter.embedding.android.FlutterTextureView
-import io.flutter.embedding.android.RenderMode
-import io.flutter.embedding.android.TransparencyMode
-import io.flutter.embedding.engine.FlutterEngine
-import io.flutter.embedding.engine.FlutterShellArgs
-import io.flutter.plugin.common.MethodChannel
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.atomic.AtomicBoolean

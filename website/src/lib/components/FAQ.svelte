@@ -1,6 +1,6 @@
 <script lang="ts">
   import { page } from '$app/state';
-  import { faqs } from '$lib/content/faqs';
+  import { faqs } from '#lib/content/faqs.ts';
   import MinusIcon from '~icons/heroicons/minus';
   import PlusIcon from '~icons/heroicons/plus';
   import ScrollReveal from "./ScrollReveal.svelte";

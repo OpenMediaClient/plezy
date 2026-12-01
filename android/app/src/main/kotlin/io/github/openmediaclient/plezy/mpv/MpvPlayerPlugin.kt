@@ -8,15 +8,15 @@ import android.content.res.Configuration
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.util.Log
-import io.github.openmediaclient.plezy.exoplayer.supportedMpvSpdifCodecs
-import io.github.openmediaclient.plezy.shared.PlayerChannelBinding
-import io.github.openmediaclient.plezy.shared.PlayerDebugLog
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import io.github.openmediaclient.plezy.exoplayer.supportedMpvSpdifCodecs
+import io.github.openmediaclient.plezy.shared.PlayerChannelBinding
+import io.github.openmediaclient.plezy.shared.PlayerDebugLog
 import java.util.concurrent.CancellationException
 import java.util.concurrent.atomic.AtomicBoolean
 
