@@ -144,7 +144,7 @@ class PackageDepsReadBackTest(unittest.TestCase):
         result = self._check(correct_metadata())
 
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("survived fpm", result.stdout)
+        self.assertIn(f"survived into all {len(DISTROS)} packages", result.stdout)
         # Version constraints, deb's arch qualifier and rpm's soname decorations
         # are noise around a name, not a different package.
         self.assertNotIn("::error::", result.stderr)
@@ -166,7 +166,7 @@ class PackageDepsReadBackTest(unittest.TestCase):
 
                 self.assertEqual(result.returncode, 1, result.stdout)
                 self.assertIn(f"the {distro} package does not require {dropped}", result.stderr)
-                self.assertNotIn("survived fpm", result.stdout)
+                self.assertNotIn("survived into all", result.stdout)
 
     def test_a_longer_package_name_does_not_satisfy_a_shorter_one(self) -> None:
         """`libegl1-mesa` is not `libegl1`, however much of one it contains."""
@@ -185,7 +185,7 @@ class PackageDepsReadBackTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1, result.stdout)
         self.assertIn(f"{NAME}-linux-x64.rpm", result.stderr)
         self.assertIn("was not produced", result.stderr)
-        self.assertNotIn("survived fpm", result.stdout)
+        self.assertNotIn("survived into all", result.stdout)
 
     def test_an_unreadable_pkginfo_is_not_a_missing_dependency(self) -> None:
         """"the archive member was not found" must stay separable from "fpm dropped everything"."""
@@ -207,7 +207,7 @@ class PackageDepsReadBackTest(unittest.TestCase):
                 absent = self._check(correct_metadata(), install=installed, path="")
                 self.assertEqual(absent.returncode, 1, absent.stdout)
                 self.assertIn(f"{tool} is not installed", absent.stderr)
-                self.assertNotIn("survived fpm", absent.stdout)
+                self.assertNotIn("survived into all", absent.stdout)
 
             with self.subTest(failing=tool):
                 broken = self._check(correct_metadata() | {tool: None})

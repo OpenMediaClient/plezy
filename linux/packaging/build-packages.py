@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
+import argparse
 import os
 import subprocess
 import shutil
 import sys
+import tempfile
 from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).parent.resolve()
@@ -86,10 +88,7 @@ DISTROS = {
         ],
     },
     "rpm": {
-        "type": "rpm",
-        "category": "Multimedia",
         "ext": "rpm",
-        "compression": ["--rpm-compression", "xzmt"],
         # Fedora splits glvnd: libglvnd-egl carries libEGL.so.1 but the
         # libGLdispatch.so.0 it defers to lives in the base libglvnd package.
         "depends": [
@@ -189,13 +188,72 @@ def get_file_mappings() -> list[str]:
     return mappings
 
 
-def build_package(distro: str, version: str):
+def build_rpm(version: str, arch: str, depends: list[str], output: Path, secret: str):
+    rpm_dir = SCRIPT_DIR / 'rpm'
+    sys.path.insert(0, str(rpm_dir))
+    from rpm_signing import PUBLIC_KEY, package_identity, signing_key, verify_packages
+
+    public_key = Path(os.environ.get('PLEZY_RPM_PUBLIC_KEY', PUBLIC_KEY)).resolve()
+    with signing_key(secret, public_key) as (home, fingerprint), tempfile.TemporaryDirectory() as directory:
+        work = Path(directory)
+        stage = work / 'stage'
+        for mapping in get_file_mappings():
+            source, destination = mapping.split('=', 1)
+            path = stage / destination.lstrip('/')
+            if Path(source).is_dir():
+                shutil.copytree(source, path, symlinks=True, dirs_exist_ok=True)
+            else:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(source, path)
+
+        release_files = {
+            f'usr/share/licenses/{APP_ID}/LICENSE': PROJECT_ROOT / 'LICENSE',
+            'etc/yum.repos.d/plezy.repo': rpm_dir / 'plezy.repo',
+            'etc/pki/rpm-gpg/RPM-GPG-KEY-plezy': public_key,
+        }
+        for relative, source in release_files.items():
+            path = stage / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source, path)
+            path.chmod(0o644)
+        for program in (stage / 'usr/bin/plezy', stage / 'opt/plezy/plezy', stage / 'opt/plezy/lib/crashpad_handler'):
+            if program.is_file():
+                program.chmod(0o755)
+
+        subprocess.run([
+            'rpmbuild', '-bb', '--target', arch, '--define', f'_topdir {work}',
+            '--define', f'_tmppath {work}',
+            '--define', f'plezy_stagedir {stage}', '--define', f'plezy_version {version}',
+            '--define', 'plezy_requires ' + ', '.join(depends),
+            str(rpm_dir / 'plezy.spec'),
+        ], check=True)
+        packages = list((work / 'RPMS' / arch).glob('*.rpm'))
+        if len(packages) != 1:
+            raise ValueError(f'Expected one {arch} RPM, got {len(packages)}')
+        package = packages[0]
+        name, _, built_version, _, built_arch = package_identity(package)
+        if (name, built_version, built_arch) != (APP_ID, version, arch):
+            raise ValueError(f'Unexpected package identity in {package.name}')
+        subprocess.run([
+            'rpmsign', '--define', f'_gpg_path {home}', '--define', f'_gpg_name {fingerprint}',
+            '--define', '_gpg_digest_algo sha256', '--addsign', str(package),
+        ], check=True)
+        verify_packages([package], public_key)
+        shutil.move(package, output)
+
+
+def build_package(distro: str, version: str, rpm_signing_key: str):
     """Build a package for the specified distro."""
     config = DISTROS[distro]
     arch = ARCH_MAP[ARCH_SUFFIX][distro]
     output_file = OUTPUT_DIR / f"{ARTIFACT_PREFIX}-linux-{ARCH_SUFFIX}.{config['ext']}"
 
     print(f"Building .{config['ext']} package ({arch})...")
+
+    if distro == 'rpm':
+        build_rpm(version, arch, config['depends'], output_file, rpm_signing_key)
+        print(f"Created: {output_file}")
+        return
 
     cmd = [
         "fpm",
@@ -233,6 +291,10 @@ def build_package(distro: str, version: str):
 
 
 def main():
+    parser = argparse.ArgumentParser(description='Package the resolved Plezy Linux bundle')
+    parser.add_argument('--format', action='append', choices=DISTROS, help='build only the selected format(s)')
+    formats = parser.parse_args().format or list(DISTROS)
+    rpm_signing_key = os.environ.pop('PLEZY_RPM_SIGNING_KEY', '')
     # Verify build exists
     if not BUILD_DIR.exists():
         print(f"Error: Build directory not found at {BUILD_DIR}")
@@ -308,6 +370,8 @@ def main():
             exit(guard_result.returncode)
 
     version = get_version()
+    if 'rpm' in formats and not rpm_signing_key:
+        sys.exit('PLEZY_RPM_SIGNING_KEY is required to build signed RPMs')
     print(f"Building {ARCH_SUFFIX} packages for {METADATA['name']} version {version}")
 
     # Make scripts executable
@@ -317,12 +381,11 @@ def main():
     # Generate icons
     generate_icons()
 
-    # Build all packages
-    for distro in DISTROS:
-        build_package(distro, version)
+    for distro in formats:
+        build_package(distro, version, rpm_signing_key)
 
     print("\nAll packages built successfully!")
-    for f in sorted(OUTPUT_DIR.glob(f"{METADATA['name']}-linux-{ARCH_SUFFIX}.*")):
+    for f in sorted(OUTPUT_DIR.glob(f"{ARTIFACT_PREFIX}-linux-{ARCH_SUFFIX}.*")):
         print(f"  {f}")
 
 

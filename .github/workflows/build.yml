@@ -48,7 +48,7 @@ env:
     libva-dev libvdpau-dev libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev
     libxss-dev libxpresent-dev libxkbcommon-dev libpulse-dev libdbus-1-dev libdrm-dev
     libdisplay-info-dev libgbm-dev libwayland-dev wayland-protocols liblcms2-dev libmujs-dev liblua5.2-dev
-    ruby ruby-dev rubygems build-essential rpm libarchive-tools imagemagick libcurl4-openssl-dev
+    ruby ruby-dev rubygems build-essential libarchive-tools imagemagick libcurl4-openssl-dev
     zsync desktop-file-utils
 
 jobs:
@@ -870,15 +870,15 @@ jobs:
           ARCH_SUFFIX=${{ matrix.arch }} \
           OUTPUT_DIR="$GITHUB_WORKSPACE" \
           PLEZY_SKIP_HOST_DEP_CHECK=1 \
-          python3 linux/packaging/build-packages.py
+          python3 linux/packaging/build-packages.py --format deb --format pacman
 
-      # The depends lists reached fpm above; only the packages it wrote can show
-      # they arrived. Same script the smoke build runs, so the two jobs cannot
+      # Only the finished packages can show that the declared dependencies
+      # arrived. Same script the smoke build runs, so the two jobs cannot
       # drift on what counts as declared - and unlike the smoke build, this one
       # covers arm64 and the artifacts users actually install.
       - name: Verify the declared dependencies reached the package metadata
         shell: bash
-        run: python3 linux/packaging/check-package-deps.py "$GITHUB_WORKSPACE" --arch ${{ matrix.arch }}
+        run: python3 linux/packaging/check-package-deps.py "$GITHUB_WORKSPACE" --arch ${{ matrix.arch }} --format deb --format pacman
 
       - name: Install Flatpak packaging dependencies
         shell: bash
@@ -929,7 +929,6 @@ jobs:
           subject-path: |
             plezy-linux-${{ matrix.arch }}.tar.gz
             plezy-linux-${{ matrix.arch }}.deb
-            plezy-linux-${{ matrix.arch }}.rpm
             plezy-linux-${{ matrix.arch }}.pkg.tar.zst
             plezy-linux-${{ matrix.arch }}.flatpak
             plezy-linux-${{ matrix.arch }}.AppImage
@@ -942,14 +941,74 @@ jobs:
           path: |
             plezy-linux-${{ matrix.arch }}.tar.gz
             plezy-linux-${{ matrix.arch }}.deb
-            plezy-linux-${{ matrix.arch }}.rpm
             plezy-linux-${{ matrix.arch }}.pkg.tar.zst
             plezy-linux-${{ matrix.arch }}.flatpak
             plezy-linux-${{ matrix.arch }}.AppImage
             plezy-linux-${{ matrix.arch }}.AppImage.zsync
 
+  package-rpm:
+    name: Package and sign RPMs
+    needs: [validate-trusted-ref, build-linux]
+    runs-on: ubuntu-24.04
+    container: fedora:44
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Install RPM packaging tools
+        run: dnf -y install createrepo_c gnupg2 ImageMagick python3 rpm-build rpm-sign tar gzip
+
+      - name: Download resolved Linux bundles
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          pattern: linux-*
+          path: artifacts
+
+      - name: Build and verify signed RPMs
+        shell: bash
+        env:
+          PLEZY_RPM_SIGNING_KEY: ${{ secrets.PLEZY_RPM_SIGNING_KEY }}
+        run: |
+          for arch in x64 arm64; do
+            mkdir -p "bundle-$arch" "rpm/linux-$arch"
+            tar -xzf "artifacts/linux-$arch/plezy-linux-$arch.tar.gz" -C "bundle-$arch"
+            BUILD_DIR="$PWD/bundle-$arch" OUTPUT_DIR="$PWD/rpm/linux-$arch" \
+              ARCH_SUFFIX="$arch" PLEZY_SKIP_HOST_DEP_CHECK=1 \
+              python3 linux/packaging/build-packages.py --format rpm
+            python3 linux/packaging/check-package-deps.py "rpm/linux-$arch" --arch "$arch" --format rpm
+          done
+
+      - name: Build signed RPM repository metadata
+        if: inputs.release_tag != ''
+        shell: bash
+        env:
+          PLEZY_RPM_SIGNING_KEY: ${{ secrets.PLEZY_RPM_SIGNING_KEY }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          python3 linux/packaging/rpm/repository.py build \
+            --artifacts rpm --version "$RELEASE_TAG" --output rpm/plezy-rpm-repodata.tar.gz
+
+      - name: Attest the RPMs
+        uses: actions/attest-build-provenance@0f67c3f4856b2e3261c31976d6725780e5e4c373 # v4
+        with:
+          subject-path: rpm/linux-*/*.rpm
+
+      - name: Upload the signed RPMs and repository metadata
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: signed-rpms
+          path: |
+            rpm/linux-*/*.rpm
+            rpm/plezy-rpm-repodata.tar.gz
+          if-no-files-found: error
+
   create-release:
-    needs: [validate-trusted-ref, build-android, build-ios, build-macos, build-windows, package-windows, build-linux]
+    needs: [validate-trusted-ref, build-android, build-ios, build-macos, build-windows, package-windows, build-linux, package-rpm]
     if: ${{ always() && needs.validate-trusted-ref.result == 'success' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && inputs.build_android && inputs.build_ios && inputs.build_macos && inputs.build_windows && inputs.build_linux && inputs.release_tag != '' }}
     runs-on: ubuntu-latest
     permissions:
@@ -1029,6 +1088,12 @@ jobs:
           name: linux-arm64
           path: artifacts/linux-arm64
 
+      - name: Download signed RPMs and repository metadata
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          name: signed-rpms
+          path: artifacts/rpm
+
       - name: Display structure of downloaded files
         run: ls -R artifacts
 
@@ -1093,6 +1158,8 @@ jobs:
             if [ "${{ inputs.build_linux }}" = "true" ]; then
               echo 'artifacts/linux-x64/*'
               echo 'artifacts/linux-arm64/*'
+              echo 'artifacts/rpm/linux-*/*.rpm'
+              echo artifacts/rpm/plezy-rpm-repodata.tar.gz
             fi
             echo appcast.xml
             echo EOF

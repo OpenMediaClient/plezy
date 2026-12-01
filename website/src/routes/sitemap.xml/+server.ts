@@ -1,4 +1,4 @@
-import { ANDROID_INSTALL_URL, SITE_URL } from '#lib/content/downloads.ts';
+import { ANDROID_INSTALL_URL, RPM_INSTALL_URL, SITE_URL } from '#lib/content/downloads.ts';
 
 export const prerender = true;
 
@@ -8,5 +8,6 @@ export function GET() {
   <url><loc>${SITE_URL}/</loc></url>
   <url><loc>${SITE_URL}/privacy/</loc></url>
   <url><loc>${ANDROID_INSTALL_URL}</loc></url>
+  <url><loc>${RPM_INSTALL_URL}</loc></url>
 </urlset>\n`, { headers: { 'Content-Type': 'application/xml; charset=utf-8' } });
 }

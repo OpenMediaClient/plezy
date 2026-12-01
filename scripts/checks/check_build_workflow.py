@@ -316,11 +316,18 @@ require(
     "release workflow runs must expose their tag in the run name",
 )
 
+rpm = job("package-rpm")
+require("container: fedora:44" in rpm, "RPMs must be packaged in Fedora 44")
+require(
+    "needs: [validate-trusted-ref, build-linux]" in rpm,
+    "RPM packaging must use the trusted Linux release bundles",
+)
+
 release = job("create-release")
 require(
-    "needs: [validate-trusted-ref, build-android, build-ios, build-macos, build-windows, package-windows, build-linux]"
+    "needs: [validate-trusted-ref, build-android, build-ios, build-macos, build-windows, package-windows, build-linux, package-rpm]"
     in release,
-    "release dependencies must include the trust gate, both architecture matrices, and Windows packaging",
+    "release dependencies must include the trust gate, architecture matrices, and Windows and RPM packaging",
 )
 for artifact in (
     "android-apk",
@@ -329,6 +336,7 @@ for artifact in (
     "windows-installer",
     "linux-x64",
     "linux-arm64",
+    "signed-rpms",
 ):
     require(f"name: {artifact}" in release, f"release download lost {artifact}")
 

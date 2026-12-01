@@ -4,7 +4,7 @@
   import LinuxIcon from "~icons/devicon-plain/linux";
   import ChevronDownIcon from "~icons/heroicons/chevron-down-solid";
   import WindowsIcon from "./WindowsIcon.svelte";
-  import { ANDROID_INSTALL_URL, linuxArchitectures, releaseAsset } from "#lib/content/downloads.ts";
+  import { ANDROID_INSTALL_URL, RPM_INSTALL_URL, linuxArchitectures, releaseAsset } from "#lib/content/downloads.ts";
 
   const componentId = $props.id();
   const linuxPanelId = `${componentId}-linux-downloads`;
@@ -86,6 +86,8 @@
             </a>
           {/each}
         {/each}
+        <div class="linux-separator" aria-hidden="true"></div>
+        <a href={RPM_INSTALL_URL} onclick={() => { linuxOpen = false; }} class="linux-menu-item">RPM repository</a>
       </div>
     </div>
   </div>

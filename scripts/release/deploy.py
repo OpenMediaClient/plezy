@@ -75,6 +75,7 @@ RELEASE_ASSET_NAMES = frozenset(
         "plezy-linux-x64.rpm",
         "plezy-linux-x64.tar.gz",
         "plezy-macos.dmg",
+        "plezy-rpm-repodata.tar.gz",
         "plezy-windows-installer.exe",
     }
 )

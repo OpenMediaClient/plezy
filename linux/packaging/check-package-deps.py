@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read the declared dependencies back out of the packages fpm just produced.
+"""Read the declared dependencies back out of the built packages.
 
 check-bundle-host-deps.py proves the depends lists in build-packages.py cover
 every library the staged bundle loads from the host. Nothing proved those lists
@@ -100,6 +100,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("directory", type=Path, help="where build-packages.py wrote the packages")
     parser.add_argument("--arch", default="x64", help="the ARCH_SUFFIX the packages were built with")
+    parser.add_argument("--format", action="append", choices=("deb", "rpm", "pacman"),
+                        help="check only the selected format(s)")
     parser.add_argument("--root", type=Path, default=PROJECT_ROOT, help="repository root")
     arguments = parser.parse_args()
 
@@ -110,7 +112,9 @@ def main() -> int:
     if not packaging.DISTROS:
         errors.append("build-packages.py defines no package formats, so there was nothing to read back")
 
-    for distro, config in packaging.DISTROS.items():
+    formats = arguments.format or list(packaging.DISTROS)
+    for distro in formats:
+        config = packaging.DISTROS[distro]
         package = arguments.directory / f"{packaging.ARTIFACT_PREFIX}-linux-{arguments.arch}.{config['ext']}"
         if not package.is_file():
             errors.append(f"{package} was not produced")
@@ -140,7 +144,7 @@ def main() -> int:
     if errors:
         return 1
 
-    print(f"every dependency build-packages.py declares survived fpm into all {len(packaging.DISTROS)} packages")
+    print(f"every dependency build-packages.py declares survived into all {len(formats)} packages")
     return 0
 
 
