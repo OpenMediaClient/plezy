@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { resolve } from '$app/paths';
   import Logo from './Logo.svelte';
 </script>
 
@@ -10,8 +11,8 @@
     </div>
 
     <nav class="footer-nav" aria-label="Footer navigation">
-      <a href="https://github.com/edde746/plezy" target="_blank" rel="noopener noreferrer">GitHub</a>
-      <a href="/privacy">Privacy</a>
+      <a href="https://github.com/OpenMediaClient/plezy" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <a href={resolve('/privacy')}>Privacy</a>
       <a href="#home">Back to top</a>
     </nav>
   </div>
