@@ -17,7 +17,7 @@ test('links Android and Android TV downloads to the Plezy F-Droid repository', a
 });
 
 describe('Linux download inventory', () => {
-	test('keeps a unique four-format artifact matrix for x64 and ARM64', () => {
+	test('lists six unique formats in download menu order for x64 and ARM64', () => {
 		const artifactNames = linuxArchitectures.map((architecture) =>
 			architecture.formats.map(({ url }) => url.slice(url.lastIndexOf('/') + 1))
 		);
@@ -25,14 +25,18 @@ describe('Linux download inventory', () => {
 		expect(linuxArchitectures.map(({ label }) => label)).toEqual(['x64 (Intel/AMD)', 'ARM64']);
 		expect(artifactNames).toEqual([
 			[
-				'plezy-linux-x64.deb',
 				'plezy-linux-x64.rpm',
+				'plezy-linux-x64.deb',
+				'plezy-linux-x64.flatpak',
+				'plezy-linux-x64.AppImage',
 				'plezy-linux-x64.pkg.tar.zst',
 				'plezy-linux-x64.tar.gz'
 			],
 			[
-				'plezy-linux-arm64.deb',
 				'plezy-linux-arm64.rpm',
+				'plezy-linux-arm64.deb',
+				'plezy-linux-arm64.flatpak',
+				'plezy-linux-arm64.AppImage',
 				'plezy-linux-arm64.pkg.tar.zst',
 				'plezy-linux-arm64.tar.gz'
 			]
@@ -41,7 +45,7 @@ describe('Linux download inventory', () => {
 		const urls = linuxArchitectures.flatMap((architecture) =>
 			architecture.formats.map(({ url }) => url)
 		);
-		expect(new Set(urls).size).toBe(8);
+		expect(new Set(urls).size).toBe(12);
 		expect(
 			urls.every((url) =>
 				url.startsWith('https://github.com/OpenMediaClient/plezy/releases/latest/download/')

@@ -9,8 +9,10 @@ export const releaseAsset = (name: string) =>
 
 // All architectures ship the same formats.
 const LINUX_FORMATS = [
-  { label: '.deb (Debian/Ubuntu)', extension: 'deb' },
   { label: '.rpm (Fedora/RHEL)', extension: 'rpm' },
+  { label: '.deb (Debian/Ubuntu)', extension: 'deb' },
+  { label: 'Flatpak', extension: 'flatpak' },
+  { label: 'AppImage', extension: 'AppImage' },
   { label: '.pkg.tar.zst (Arch)', extension: 'pkg.tar.zst' },
   { label: '.tar.gz (Portable)', extension: 'tar.gz' },
 ];

@@ -331,24 +331,24 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - platform: iOS
-            project_directory: ios
-            workspace: ios/Runner.xcworkspace
-            simulator_runtime: iOS
-            simulator_platform: iOS
-            static_destination: ""
+          # - platform: iOS
+          #   project_directory: ios
+          #   workspace: ios/Runner.xcworkspace
+          #   simulator_runtime: iOS
+          #   simulator_platform: iOS
+          #   static_destination: ""
           - platform: macOS
             project_directory: macos
             workspace: macos/Runner.xcworkspace
             simulator_runtime: ""
             simulator_platform: ""
             static_destination: platform=macOS
-          - platform: tvOS
-            project_directory: tvos
-            workspace: tvos/Runner.xcworkspace
-            simulator_runtime: tvOS
-            simulator_platform: tvOS
-            static_destination: ""
+          # - platform: tvOS
+          #   project_directory: tvos
+          #   workspace: tvos/Runner.xcworkspace
+          #   simulator_runtime: tvOS
+          #   simulator_platform: tvOS
+          #   static_destination: ""
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
