@@ -71,6 +71,7 @@ jobs:
           RCLONE_CONFIG_R2_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_R2_ACCESS_KEY_ID }}
           RCLONE_CONFIG_R2_SECRET_ACCESS_KEY: ${{ secrets.CLOUDFLARE_R2_SECRET_ACCESS_KEY }}
           RCLONE_CONFIG_R2_NO_CHECK_BUCKET: 'true'
+          RCLONE_CONFIG_R2_NO_HEAD: 'true'
           RCLONE_CONFIG_R2_REGION: auto
         run: python3 linux/packaging/flatpak/upload-repo.py "$RUNNER_TEMP/flatpak-repo" r2:plezy-flatpak
 
