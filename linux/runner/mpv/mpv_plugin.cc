@@ -466,6 +466,9 @@ static void render_video_plane(MpvPlugin* self, gboolean force) {
         if (self->rect_apply_deferred) {
           self->rect_apply_deferred = FALSE;
           apply_pending_rect(self);
+          // The completed swap used the old rectangle. A paused player may
+          // have no decoded frame to trigger a redraw at the new size.
+          self->plane_needs_render = TRUE;
         }
         if (self->hdr_start_deferred) {
           self->hdr_start_deferred = FALSE;
