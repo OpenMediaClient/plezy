@@ -499,10 +499,11 @@ final class MpvPlayerContractTests: XCTestCase {
     pump(0.5)
     let pausedAt = try timePos(core)
     XCTAssertSuccess(awaitProperty(core, name: "speed", value: "2"))
-    XCTAssertEqual(try timePos(core), pausedAt, accuracy: speedWriteJumpTolerance)
+    let positionAfterWrite = try timePos(core)
+    XCTAssertEqual(positionAfterWrite, pausedAt, accuracy: speedWriteJumpTolerance)
     pump(0.5)
     XCTAssertSuccess(awaitProperty(core, name: "pause", value: "no"))
-    try assertPlaysAtDoubleSpeed(core)
+    try assertPlaysAtDoubleSpeed(core, after: positionAfterWrite)
   }
 
   func testSpeedWrittenWhilePlayingTakesEffectAtOnce() throws {
@@ -511,8 +512,9 @@ final class MpvPlayerContractTests: XCTestCase {
 
     let changedFrom = try timePos(core)
     XCTAssertSuccess(awaitProperty(core, name: "speed", value: "2"))
-    XCTAssertEqual(try timePos(core), changedFrom, accuracy: speedWriteJumpTolerance)
-    try assertPlaysAtDoubleSpeed(core)
+    let positionAfterWrite = try timePos(core)
+    XCTAssertEqual(positionAfterWrite, changedFrom, accuracy: speedWriteJumpTolerance)
+    try assertPlaysAtDoubleSpeed(core, after: positionAfterWrite)
   }
 
   func testOlderPauseReplyCannotOverwriteNewerUserIntent() {
@@ -1076,9 +1078,16 @@ final class MpvPlayerContractTests: XCTestCase {
     XCTAssertTrue(core.initialize())
     core.command(["loadfile", file.path])
     XCTAssertSuccess(awaitProperty(core, name: "pause", value: "no"))
-    pump(3)
+    do {
+      _ = try XCTUnwrap(
+        waitForPlaybackPosition(core, atLeast: 3),
+        "Silent playback did not advance far enough to fill the audio buffer"
+      )
+    } catch {
+      stopSilentPlayback(core, file: file)
+      throw error
+    }
     XCTAssertEqual(try awaitGetProperty(core, name: "current-ao").get(), "avfoundation")
-    XCTAssertGreaterThan(try timePos(core), 2)
     return (core, file)
   }
 
@@ -1088,20 +1097,35 @@ final class MpvPlayerContractTests: XCTestCase {
     try? FileManager.default.removeItem(at: file)
   }
 
-  /// Measures from a second after the caller's write or resume, once output
-  /// has restarted, over three seconds: time-pos advances in steps of up to a
-  /// second at 2x, so a shorter span reads well off the rate. Playback left at
-  /// 1x reads about 1.
+  private func waitForPlaybackPosition(_ core: MpvPlayerCoreBase, atLeast target: Double) -> Double? {
+    let deadline = ProcessInfo.processInfo.systemUptime + 10
+    repeat {
+      if let value = try? awaitGetProperty(core, name: "time-pos").get(),
+        let position = Double(value), position >= target {
+        return position
+      }
+      pump(0.25)
+    } while ProcessInfo.processInfo.systemUptime < deadline
+    return nil
+  }
+
+  /// Wait for playback to advance after the write or resume before measuring.
+  /// A three-second sample accommodates time-pos steps of up to a second at 2x.
   private func assertPlaysAtDoubleSpeed(
     _ core: MpvPlayerCoreBase,
+    after positionAfterWrite: Double,
     file: StaticString = #filePath,
     line: UInt = #line
   ) throws {
-    pump(1)
-    let startPosition = try timePos(core)
-    let startedAt = Date()
+    let startPosition = try XCTUnwrap(
+      waitForPlaybackPosition(core, atLeast: positionAfterWrite + 1),
+      "Playback did not advance after the speed write",
+      file: file, line: line
+    )
+    let clock = ProcessInfo.processInfo
+    let startedAt = clock.systemUptime
     pump(3)
-    let rate = (try timePos(core) - startPosition) / Date().timeIntervalSince(startedAt)
+    let rate = (try timePos(core) - startPosition) / (clock.systemUptime - startedAt)
     XCTAssertEqual(rate, 2, accuracy: 0.5, "Playback rate after the speed write", file: file, line: line)
   }
 
