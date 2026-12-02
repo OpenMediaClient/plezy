@@ -29,7 +29,9 @@ A modern client for Plex, Jellyfin, and Emby on desktop, mobile, and TV. Built w
 | Platform | Download |
 | --- | --- |
 | Linux | RPM · [x64](https://github.com/edde746/plezy/releases/latest/download/plezy-linux-x64.rpm) · [arm64](https://github.com/edde746/plezy/releases/latest/download/plezy-linux-arm64.rpm)<br>DEB · [x64](https://github.com/edde746/plezy/releases/latest/download/plezy-linux-x64.deb) · [arm64](https://github.com/edde746/plezy/releases/latest/download/plezy-linux-arm64.deb)<br>Arch (.pkg.tar.zst) · [x64](https://github.com/edde746/plezy/releases/latest/download/plezy-linux-x64.pkg.tar.zst) · [arm64](https://github.com/edde746/plezy/releases/latest/download/plezy-linux-arm64.pkg.tar.zst)<br>AppImage · [x64](https://github.com/edde746/plezy/releases/latest/download/plezy-linux-x64.AppImage) · [arm64](https://github.com/edde746/plezy/releases/latest/download/plezy-linux-arm64.AppImage)<br>Flatpak · [x64](https://github.com/edde746/plezy/releases/latest/download/plezy-linux-x64.flatpak) · [arm64](https://github.com/edde746/plezy/releases/latest/download/plezy-linux-arm64.flatpak)<br>Portable tar.gz · [x64](https://github.com/edde746/plezy/releases/latest/download/plezy-linux-x64.tar.gz) · [arm64](https://github.com/edde746/plezy/releases/latest/download/plezy-linux-arm64.tar.gz) |
+| Windows | [EXE installer](https://github.com/OpenMediaClient/plezy/releases/latest/download/plezy-windows-installer.exe) |
 | macOS | [DMG (x64, arm64)](https://github.com/edde746/plezy/releases/latest/download/plezy-macos.dmg) |
+| iOS | [IPA](https://github.com/OpenMediaClient/plezy/releases/latest/download/plezy-ios.ipa) |
 
 ## Features
 
