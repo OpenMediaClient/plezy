@@ -18,7 +18,7 @@ class ReleaseWorkflowTest(unittest.TestCase):
         self.assertEqual(['published'], dispatcher['on']['release']['types'])
         self.assertIn('!github.event.release.prerelease', dispatcher['jobs']['publish']['if'])
 
-    def test_worker_deployment_refreshes_pages_only_after_both_downloads_are_ready(self) -> None:
+    def test_worker_deployment_refreshes_pages_with_worker_download_links(self) -> None:
         root = Path(__file__).resolve().parents[3]
         workflow = yaml.load(
             (root / '.github/workflows/deploy-flatpak-downloads.yml').read_text(encoding='utf-8'),
@@ -26,40 +26,17 @@ class ReleaseWorkflowTest(unittest.TestCase):
         )
         deploy = workflow['jobs']['deploy']
         steps = deploy['steps']
-        worker = next(step for step in steps if 'wrangler@' in step.get('run', ''))
-        refresh = next((step for step in steps if 'gh workflow run pages.yml' in step.get('run', '')), None)
-        self.assertIsNotNone(refresh, 'the Worker workflow must refresh the Pages website')
+        worker = next(step for step in steps if 'versions deploy' in step.get('run', ''))
+        refresh = next(step for step in steps if 'gh workflow run pages.yml' in step.get('run', ''))
         self.assertLess(steps.index(worker), steps.index(refresh))
-        self.assertEqual(refresh['working-directory'], 'website')
+        self.assertNotIn('continue-on-error', worker)
+        self.assertNotIn('if', refresh)
         self.assertEqual(deploy['permissions']['actions'], 'write')
+        self.assertEqual(refresh['run'], 'gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main')
 
-        with tempfile.TemporaryDirectory() as temporary:
-            tools = Path(temporary)
-            dispatched = tools / 'dispatch'
-            commands = {
-                'bun': '[ "$*" = "scripts/check-flatpak-redirects.ts" ] || exit 2\n'
-                       'printf "%s\\n" "$FLATPAK_TEST_READY"',
-                'gh': 'printf "%s\\n" "$@" > "$FLATPAK_TEST_DISPATCH"',
-                'sleep': 'exit 0',
-            }
-            for name, command in commands.items():
-                tool = tools / name
-                tool.write_text(f'#!/bin/sh\n{command}\n')
-                tool.chmod(0o755)
-            for ready in ('false', 'true'):
-                with self.subTest(ready=ready):
-                    result = subprocess.run(['bash', '-e', '-c', refresh['run']], text=True, capture_output=True, env={
-                        **os.environ, 'PATH': f"{tools}:{os.environ['PATH']}",
-                        'GITHUB_REPOSITORY': 'OpenMediaClient/plezy', 'FLATPAK_TEST_READY': ready,
-                        'FLATPAK_TEST_DISPATCH': str(dispatched),
-                    })
-                    if ready == 'true':
-                        self.assertEqual(result.returncode, 0, result.stderr)
-                        self.assertEqual(dispatched.read_text().splitlines(),
-                                         ['workflow', 'run', 'pages.yml', '--repo', 'OpenMediaClient/plezy', '--ref', 'main'])
-                    else:
-                        self.assertNotEqual(result.returncode, 0)
-                        self.assertFalse(dispatched.exists())
+        pages = yaml.load((root / '.github/workflows/pages.yml').read_text(encoding='utf-8'), Loader=yaml.BaseLoader)
+        build = next(step for step in pages['jobs']['build']['steps'] if 'build_pages.sh' in step.get('run', ''))
+        self.assertEqual(build.get('env', {}).get('VITE_FLATPAK_DOWNLOAD_REDIRECT'), 'true')
 
     def test_release_workflow_publishes_r2_then_promotes_the_release_and_dispatches_pages(self) -> None:
         root = Path(__file__).resolve().parents[3]
