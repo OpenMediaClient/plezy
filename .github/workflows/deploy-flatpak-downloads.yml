@@ -24,10 +24,16 @@ jobs:
         run: node --test redirect.test.mjs
 
       - name: Deploy the download Worker
+        shell: bash
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_R2_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_WORKERS_API_TOKEN }}
-        run: npx --yes wrangler@4.126.0 deploy
+        run: |
+          wrangler=(npx --yes wrangler@4.126.0)
+          output=$(mktemp "$RUNNER_TEMP/plezy-worker-version.XXXXXX")
+          WRANGLER_OUTPUT_FILE_PATH="$output" "${wrangler[@]}" versions upload
+          version=$(jq -ers 'map(select(.type == "version-upload")) | last | .version_id | strings | select(length > 0)' "$output")
+          "${wrangler[@]}" versions deploy "$version@100%" --yes
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:

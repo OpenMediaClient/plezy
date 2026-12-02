@@ -1,6 +1,6 @@
 # Plezy Website
 
-Source for [plezy.app](https://plezy.app), built with SvelteKit and exported as a static site.
+Source for [the Plezy website](https://openmediaclient.github.io/plezy/), built with SvelteKit and exported as a static site.
 
 ## Development
 
