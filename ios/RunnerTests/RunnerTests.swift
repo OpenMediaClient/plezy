@@ -1101,7 +1101,8 @@ final class MpvPlayerContractTests: XCTestCase {
     let deadline = ProcessInfo.processInfo.systemUptime + 10
     repeat {
       if let value = try? awaitGetProperty(core, name: "time-pos").get(),
-        let position = Double(value), position >= target {
+        let position = Double(value), position >= target
+      {
         return position
       }
       pump(0.25)
