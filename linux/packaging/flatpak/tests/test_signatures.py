@@ -22,6 +22,12 @@ class RepositoryHandler(SimpleHTTPRequestHandler):
         self.missing_paths = missing_paths
         super().__init__(*args, **kwargs)
 
+    def do_GET(self):
+        if self.headers.get("User-Agent", "").startswith("Python-urllib/"):
+            self.send_error(403)
+            return
+        super().do_GET()
+
     def log_message(self, format, *args):
         pass
 

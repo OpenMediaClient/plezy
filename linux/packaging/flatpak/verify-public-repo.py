@@ -17,7 +17,10 @@ def verify_public_metadata(repository: Path, url: str) -> None:
     files.extend(path.relative_to(repository).as_posix() for path in sorted((repository / "summaries").iterdir()))
     for name in files:
         expected = (repository / name).read_bytes()
-        request = Request(urljoin(url, name), headers={"Cache-Control": "no-cache"})
+        request = Request(urljoin(url, name), headers={
+            "Cache-Control": "no-cache",
+            "User-Agent": "Plezy-Flatpak-Publisher",
+        })
         try:
             with urlopen(request, timeout=15) as response:
                 if response.read(len(expected) + 1) != expected:
