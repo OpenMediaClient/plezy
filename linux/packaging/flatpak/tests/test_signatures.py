@@ -17,9 +17,17 @@ PACKAGING = Path(__file__).resolve().parents[1]
 APP_ID = "io.github.openmediaclient.plezy"
 
 
-class QuietHandler(SimpleHTTPRequestHandler):
+class RepositoryHandler(SimpleHTTPRequestHandler):
+    def __init__(self, *args, missing_paths, **kwargs):
+        self.missing_paths = missing_paths
+        super().__init__(*args, **kwargs)
+
     def log_message(self, format, *args):
         pass
+
+    def log_request(self, code="-", size="-"):
+        if code == 404:
+            self.missing_paths.append(self.path)
 
 
 @unittest.skipUnless(all(shutil.which(tool) for tool in ("gpg", "gpgconf", "flatpak", "ostree")), "Flatpak signing tools required")
@@ -172,7 +180,9 @@ class BundleSignatureTest(unittest.TestCase):
         checksum = entry.split()[-2]
         payload = f"objects/{checksum[:2]}/{checksum[2:]}.filez"
 
-        with ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=served)) as server:
+        missing_paths = []
+        handler = partial(RepositoryHandler, directory=served, missing_paths=missing_paths)
+        with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
             thread = Thread(target=server.serve_forever, daemon=True)
             thread.start()
             try:
@@ -184,7 +194,7 @@ class BundleSignatureTest(unittest.TestCase):
                     missing = self.command(*verify, check=False)
                     shutil.copyfile(published / payload, served / payload)
                     self.assertNotEqual(missing.returncode, 0)
-                    self.assertIn(payload.encode(), missing.stderr)
+                    self.assertIn(f"/{payload}", missing_paths)
                 with self.subTest("stale summary index"):
                     (served / "summary.idx").write_bytes(b"stale index")
                     stale = self.command(*verify, check=False)
