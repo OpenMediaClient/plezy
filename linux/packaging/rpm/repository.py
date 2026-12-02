@@ -165,7 +165,7 @@ def fetch_repository(destination: Path) -> None:
         # The standalone download can bootstrap the repo before the RPM is installed.
         configuration = ConfigParser(interpolation=None)
         configuration.read(RPM_DIR / 'plezy.repo', encoding='utf-8')
-        repo = configuration['openmediaclient-plezy']
+        repo = configuration['plezy']
         repo['gpgkey'] = f"{repo['baseurl'].rstrip('/')}/{PUBLIC_KEY.name}"
         with (destination / 'plezy.repo').open('w', encoding='utf-8') as output:
             configuration.write(output, space_around_delimiters=False)

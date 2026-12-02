@@ -1,5 +1,5 @@
-[openmediaclient-plezy]
-name=Plezy (OpenMediaClient)
+[plezy]
+name=Plezy
 baseurl=https://openmediaclient.github.io/plezy/rpm/
 enabled=1
 gpgcheck=1
