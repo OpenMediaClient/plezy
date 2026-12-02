@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Guard the architecture matrices and release contract in build.yml."""
 
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
+import runpy
 import sys
 
 from workflow_yaml import iter_uses_references, job_block
@@ -230,6 +231,15 @@ for expected in (
     )
 
 linux = job("build-linux")
+flatpak_arches = runpy.run_path(str(ROOT / "linux/packaging/flatpak/config.py"))["ARCHITECTURES"]
+require(set(re.findall(r"(?m)^          - arch: (\S+)$", linux)) == flatpak_arches.keys(),
+        "the Linux build matrix must match the Flatpak architectures")
+linux_upload = named_step(linux, "Upload Linux ${{ matrix.arch }} artifacts")
+require(
+    "uses: actions/upload-artifact@" in linux_upload and "name: linux-${{ matrix.arch }}" in linux_upload
+    and re.search(r"(?m)^            plezy-linux-\$\{\{ matrix\.arch \}\}\.flatpak$", linux_upload) is not None,
+    "Linux Flatpak artifact upload must include the bundle for each architecture",
+)
 require("runs-on: ${{ matrix.runner }}" in linux, "Linux must use its matrix runner")
 require("fail-fast: false" in linux, "Linux matrix must not cancel its other architecture")
 require(
@@ -334,19 +344,43 @@ for artifact in (
     "ios-ipa",
     "macos-dmg",
     "windows-installer",
-    "linux-x64",
-    "linux-arm64",
     "signed-rpms",
 ):
     require(f"name: {artifact}" in release, f"release download lost {artifact}")
 
 appcast = named_step(release, "Generate appcast.xml")
+release_files = named_step(release, "Collect release files")
+release_action = named_step(release, "Create Release")
+require(
+    "        id: release-files\n" in release_files
+    and "        if:" not in release_files
+    and "        if:" not in release_action
+    and "        uses: softprops/action-gh-release@" in release_action
+    and "          files: ${{ steps.release-files.outputs.files }}\n" in release_action,
+    "draft release must upload the collected release files",
+)
+release_globs = re.findall(r"(?m)^ +echo ['\"]?(artifacts/[^\s'\"]+)['\"]?$", release_files)
+for arch in flatpak_arches:
+    filename = f"plezy-linux-{arch}.flatpak"
+    download = named_step(release, f"Download Linux {arch} artifacts")
+    directory = re.search(r"(?m)^          path: (\S+)$", download)
+    require(
+        "        if: ${{ inputs.build_linux }}\n" in download
+        and "        uses: actions/download-artifact@" in download
+        and f"          name: linux-{arch}\n" in download and directory is not None,
+        f"draft release must download the Linux {arch} artifact when building Linux",
+    )
+    require(
+        directory is not None and any((PurePosixPath(directory.group(1)) / filename).match(pattern)
+                                      for pattern in release_globs),
+        f"draft release must collect {filename} from its Linux artifact",
+    )
 require(
     "        if:" not in appcast
     and "artifacts/windows-installer/win-ed-signature.txt" in appcast
     and "plezy-windows-installer.exe" in appcast
     and 'sparkle:edSignature="${WIN_ED_SIG}"' in appcast
-    and "echo appcast.xml" in named_step(release, "Collect release files"),
+    and "echo appcast.xml" in release_files,
     "every release must ship an appcast with the signed Windows installer",
 )
 

@@ -8,6 +8,10 @@ on:
         description: Tag for a draft release; omit to build Actions artifacts only
         default: ''
         type: string
+      release_notes:
+        description: Finalized Markdown changelog for a tagged release
+        default: ''
+        type: string
       build_android:
         description: Build Android
         default: true
@@ -884,13 +888,34 @@ jobs:
         shell: bash
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends flatpak flatpak-builder
+          sudo apt-get install -y --no-install-recommends appstream appstream-compose cmark flatpak flatpak-builder gnupg
           flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
           flatpak install --user --noninteractive -y flathub org.freedesktop.Platform//25.08 org.freedesktop.Sdk//25.08
 
+      - name: Prepare Flatpak release notes
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_NOTES: ${{ inputs.release_notes }}
+        if: inputs.release_tag != ''
+        run: |
+          printf '%s\n' "$RELEASE_NOTES" > "$RUNNER_TEMP/flatpak-release-notes.md"
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" -H 'Accept: application/vnd.github.full+json' > "$RUNNER_TEMP/flatpak-history.json"
+
       - name: Build Flatpak bundle
         shell: bash
-        run: python3 linux/packaging/build-flatpak.py --bundle "$BUNDLE_DIR" --arch ${{ matrix.arch }} --output "$GITHUB_WORKSPACE"
+        env:
+          ARCH: ${{ matrix.arch }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          FLATPAK_GPG_PRIVATE_KEY: ${{ inputs.release_tag != '' && secrets.FLATPAK_GPG_PRIVATE_KEY || '' }}
+        run: |
+          builder=(python3 linux/packaging/build-flatpak.py --bundle "$BUNDLE_DIR" --arch "$ARCH" --output "$GITHUB_WORKSPACE")
+          if [[ -n "$RELEASE_TAG" ]]; then
+            bash linux/packaging/flatpak/with-signing-key.sh "${builder[@]}" \
+              --release-notes "$RUNNER_TEMP/flatpak-release-notes.md" --release-history "$RUNNER_TEMP/flatpak-history.json"
+          else
+            "${builder[@]}"
+          fi
 
       - name: Verify installed Flatpak runtime dependencies
         shell: bash
@@ -1011,6 +1036,9 @@ jobs:
     needs: [validate-trusted-ref, build-android, build-ios, build-macos, build-windows, package-windows, build-linux, package-rpm]
     if: ${{ always() && needs.validate-trusted-ref.result == 'success' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && inputs.build_android && inputs.build_ios && inputs.build_macos && inputs.build_windows && inputs.build_linux && inputs.release_tag != '' }}
     runs-on: ubuntu-latest
+    concurrency:
+      group: plezy-release-${{ inputs.release_tag }}
+      cancel-in-progress: false
     permissions:
       contents: write
     steps:
@@ -1034,6 +1062,7 @@ jobs:
       - name: Validate release tag
         if: ${{ inputs.release_tag != '' }}
         env:
+          GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.release_tag }}
           VERSION: ${{ steps.version.outputs.version }}
         run: |
@@ -1043,6 +1072,12 @@ jobs:
           fi
           if [[ "$RELEASE_TAG" != "$VERSION" ]]; then
             echo "Release tag $RELEASE_TAG does not match pubspec version $VERSION." >&2
+            exit 1
+          fi
+          published=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '.[] | select(.draft == false).tag_name')
+          if grep -Fxq -- "$RELEASE_TAG" <<<"$published"; then
+            echo "Release $RELEASE_TAG is already published. Use a new version." >&2
             exit 1
           fi
 
@@ -1171,6 +1206,7 @@ jobs:
           files: ${{ steps.release-files.outputs.files }}
           draft: true
           prerelease: false
+          body: ${{ inputs.release_notes }}
           name: ${{ inputs.release_tag }}
           tag_name: ${{ inputs.release_tag }}
           target_commitish: ${{ github.sha }}

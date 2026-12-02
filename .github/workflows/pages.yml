@@ -78,6 +78,8 @@ jobs:
         shell: bash
         run: |
           (cd website && bun install --frozen-lockfile)
+          redirect_ready=$(cd website && bun scripts/check-flatpak-redirects.ts)
+          export VITE_FLATPAK_DOWNLOAD_REDIRECT="$redirect_ready"
           bash scripts/fdroid/build_pages.sh "$RUNNER_TEMP/fdroid" "$RUNNER_TEMP/rpm"
 
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5

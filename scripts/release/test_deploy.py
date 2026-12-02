@@ -80,7 +80,7 @@ class BuildFarmTest(unittest.TestCase):
             phases=["farm_start", "farm_wait"],
         )
 
-    def test_start_passes_release_tag_and_records_only_the_new_run(self) -> None:
+    def test_start_sends_the_staged_notes_with_the_release_tag(self) -> None:
         state = State(version="2.15.0", build_number=131)
         state.data["release_sha"] = "abc123"
         responses = [
@@ -114,15 +114,20 @@ class BuildFarmTest(unittest.TestCase):
                 ),
             ),
         ]
-        with (
-            mock.patch.object(deploy, "run", side_effect=responses) as run_command,
-            mock.patch.object(deploy.time, "sleep"),
-            mock.patch.object(state, "save"),
-        ):
-            deploy.phase_farm_start(self._context(state))
+        with tempfile.TemporaryDirectory() as notes_dir:
+            notes = Path(notes_dir) / "github.md"
+            notes.write_text("## New\n\n- Improved playback.\n", encoding="utf-8")
+            with (
+                mock.patch.object(deploy, "NOTES_DIR", notes.parent),
+                mock.patch.object(deploy, "run", side_effect=responses) as run_command,
+                mock.patch.object(deploy.time, "sleep"),
+                mock.patch.object(state, "save"),
+            ):
+                deploy.phase_farm_start(self._context(state))
 
         dispatch = run_command.call_args_list[1].args[0]
         self.assertIn("release_tag=2.15.0", dispatch)
+        self.assertIn(f"release_notes=@{notes}", dispatch)
         self.assertEqual(state.data["farm_run_id"], 11)
 
     def test_start_resumes_discovery_without_dispatching_twice(self) -> None:
@@ -203,29 +208,33 @@ class GitHubReleaseTest(unittest.TestCase):
         )
 
     @staticmethod
-    def _release_info(assets: set[str]) -> SimpleNamespace:
+    def _release_info(assets: set[str], body: str = "Release notes\n") -> SimpleNamespace:
         return SimpleNamespace(
             returncode=0,
             stdout=json.dumps(
                 {
                     "isDraft": True,
                     "targetCommitish": "abc123",
+                    "body": body,
                     "assets": [{"name": name} for name in sorted(assets)],
                 }
             ),
         )
 
-    def test_verifies_workflow_assets_then_attaches_notes(self) -> None:
-        responses = [
-            self._release_info(set(deploy.RELEASE_ASSET_NAMES)),
-            SimpleNamespace(returncode=0, stdout=""),
-        ]
-        with mock.patch.object(deploy, "run", side_effect=responses) as run_command:
+    def test_accepts_draft_notes_included_by_the_build(self) -> None:
+        response = self._release_info(set(deploy.RELEASE_ASSET_NAMES))
+        with mock.patch.object(deploy, "run", return_value=response) as run_command:
             deploy.phase_release(self._context())
 
-        edit = run_command.call_args_list[1].args[0]
-        self.assertEqual(edit[:4], ["gh", "release", "edit", "2.15.0"])
-        self.assertIn(str(self._notes_dir / "github.md"), edit)
+        run_command.assert_called_once()
+
+    def test_rejects_notes_changed_after_the_build(self) -> None:
+        response = self._release_info(set(deploy.RELEASE_ASSET_NAMES), "Original signed notes")
+        with mock.patch.object(deploy, "run", return_value=response) as run_command:
+            with self.assertRaisesRegex(DeployError, "release notes differ"):
+                deploy.phase_release(self._context())
+
+        run_command.assert_called_once()
 
     def test_rejects_incomplete_draft_before_editing(self) -> None:
         for missing in ("plezy-macos.dmg", "appcast.xml", "plezy-windows-installer.exe"):
@@ -240,6 +249,25 @@ class GitHubReleaseTest(unittest.TestCase):
                         deploy.phase_release(self._context())
 
                 run_command.assert_called_once()
+
+    def test_publish_leaves_the_release_as_a_draft_when_flatpak_publication_fails(self) -> None:
+        responses = [
+            SimpleNamespace(stdout=json.dumps({"isDraft": True, "body": "Final notes"})),
+            SimpleNamespace(stdout=json.dumps({"workflow_run_id": 132})),
+            DeployError("R2 publication failed"),
+        ]
+        with (
+            mock.patch.object(deploy, "run", side_effect=responses) as run_command,
+            mock.patch.object(deploy, "require_tool"),
+        ):
+            with self.assertRaisesRegex(DeployError, "R2 publication failed"):
+                deploy.phase_publish(self._context())
+
+        self.assertIn("repos/OpenMediaClient/plezy/actions/workflows/publish-flatpak.yml/dispatches",
+                      run_command.call_args_list[1].args[0])
+        self.assertEqual(run_command.call_args.args[0],
+                         ["gh", "run", "watch", "132", "--repo", "OpenMediaClient/plezy", "--exit-status"])
+        self.assertFalse(any("--draft=false" in call.args[0] for call in run_command.call_args_list))
 
 
 class StateTest(unittest.TestCase):
@@ -382,13 +410,19 @@ class DeferredPhaseTest(unittest.TestCase):
 
         with (
             mock.patch.object(deploy.Context, "confirm", return_value=True),
-            mock.patch.object(deploy, "run") as run_command,
+            mock.patch.object(deploy, "require_tool"),
+            mock.patch.object(deploy, "run", side_effect=[
+                SimpleNamespace(stdout=json.dumps({"isDraft": True, "body": "Final notes"})),
+                SimpleNamespace(stdout=json.dumps({"workflow_run_id": 132})),
+                SimpleNamespace(stdout=""),
+            ]) as run_command,
         ):
             deploy.phase_publish(ctx)
 
-        run_command.assert_called_once_with(
-            ["gh", "release", "edit", "2.15.0", "--draft=false"]
-        )
+        self.assertFalse(any(call.args[0][0] == "git" for call in run_command.call_args_list))
+        self.assertIn("inputs[release_tag]=2.15.0", run_command.call_args_list[1].args[0])
+        self.assertEqual(run_command.call_args.args[0],
+                         ["gh", "run", "watch", "132", "--repo", "OpenMediaClient/plezy", "--exit-status"])
 
 class SplitPhaseListsTest(unittest.TestCase):
     def test_splits_commas_and_repeats(self) -> None:

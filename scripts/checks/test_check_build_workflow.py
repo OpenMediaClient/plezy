@@ -59,6 +59,47 @@ class BuildWorkflowGuardTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("architecture matrix checks passed", result.stdout)
 
+    def test_flatpak_missing_from_linux_artifacts_is_rejected(self) -> None:
+        head, upload = self._workflow().split("      - name: Upload Linux ${{ matrix.arch }} artifacts", 1)
+        changed = upload.replace("            plezy-linux-${{ matrix.arch }}.flatpak\n", "", 1)
+        self.assertNotEqual(changed, upload)
+
+        result = self._run(head + "      - name: Upload Linux ${{ matrix.arch }} artifacts" + changed)
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Flatpak artifact upload", result.stderr)
+
+    def test_flatpak_missing_from_the_draft_collection_is_rejected(self) -> None:
+        baseline = self._workflow()
+        changed = baseline.replace("              echo 'artifacts/linux-arm64/*'\n", "", 1)
+        self.assertNotEqual(changed, baseline)
+
+        result = self._run(changed)
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("draft release must collect plezy-linux-arm64.flatpak", result.stderr)
+
+    def test_draft_release_cannot_skip_a_flatpak_artifact_download(self) -> None:
+        baseline = self._workflow()
+        step = "      - name: Download Linux arm64 artifacts\n"
+        changed = baseline.replace(step + "        if: ${{ inputs.build_linux }}", step + "        if: ${{ false }}", 1)
+        self.assertNotEqual(changed, baseline)
+
+        result = self._run(changed)
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("draft release must download the Linux arm64 artifact", result.stderr)
+
+    def test_draft_release_must_upload_the_collected_files(self) -> None:
+        baseline = self._workflow()
+        changed = baseline.replace("          files: ${{ steps.release-files.outputs.files }}", "          files: appcast.xml", 1)
+        self.assertNotEqual(changed, baseline)
+
+        result = self._run(changed)
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("draft release must upload the collected release files", result.stderr)
+
     def test_upstream_symbol_upload_repository_is_rejected(self) -> None:
         workflow = self._workflow().replace(
             "if: github.repository == 'OpenMediaClient/plezy' && vars.ENABLE_BUGS",

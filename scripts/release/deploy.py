@@ -9,8 +9,8 @@ Phases (in order):
     bump        bump pubspec version, commit, push
     farm_start  trigger .github/workflows/build.yml for a tagged draft release
     farm_wait   wait for the build workflow
-    release     verify the draft release and attach release notes
-    publish     publish the GitHub release
+    release     verify the draft release and its finalized notes
+    publish     publish the Flatpak repository and then the GitHub release
 
 The Plezy F-Droid repository picks up the signed Android APKs after publication.
 State is checkpointed to build/deploy/state.json. Rerun the release command to
@@ -371,6 +371,9 @@ def phase_farm_start(ctx: Context) -> None:
         previous_ids = set(dispatch.get("previousRunIds", []))
         log("farm: resuming run discovery after an interrupted dispatch")
     else:
+        notes = NOTES_DIR / "github.md"
+        if not notes.is_file() or not notes.read_text(encoding="utf-8").strip():
+            raise DeployError(f"farm: stage the finalized release notes at {notes} before building")
         previous = run(
             [
                 "gh",
@@ -406,6 +409,8 @@ def phase_farm_start(ctx: Context) -> None:
                 "main",
                 "--field",
                 f"release_tag={ctx.tag}",
+                "--field",
+                f"release_notes=@{notes}",
             ]
         )
     log("farm: waiting for the workflow run to appear")
@@ -480,7 +485,7 @@ def phase_farm_wait(ctx: Context) -> None:
 
 
 def phase_release(ctx: Context) -> None:
-    if dry_guard(ctx, "verify the build workflow's draft release and attach release notes"):
+    if dry_guard(ctx, "verify the build workflow's draft release and finalized notes"):
         return
     result = run(
         [
@@ -489,7 +494,7 @@ def phase_release(ctx: Context) -> None:
             "view",
             ctx.tag,
             "--json",
-            "isDraft,targetCommitish,assets",
+            "isDraft,targetCommitish,assets,body",
         ],
         capture=True,
         check=False,
@@ -524,18 +529,8 @@ def phase_release(ctx: Context) -> None:
     body = NOTES_DIR / "github.md"
     if not body.is_file():
         raise DeployError(f"release: notes not found at {body}")
-    run(
-        [
-            "gh",
-            "release",
-            "edit",
-            ctx.tag,
-            "--title",
-            ctx.version,
-            "--notes-file",
-            str(body),
-        ]
-    )
+    if (info.get("body") or "").strip() != body.read_text(encoding="utf-8").strip():
+        raise DeployError("release: release notes differ from the draft; rebuild with the finalized notes")
     log(f"release: verified draft {ctx.tag} with {len(actual_assets)} assets")
 
 
@@ -545,13 +540,24 @@ def phase_release(ctx: Context) -> None:
 
 
 def phase_publish(ctx: Context) -> None:
-    if dry_guard(ctx, "publish the GitHub release"):
+    if dry_guard(ctx, "publish the Flatpak repository and then the GitHub release"):
         return
     if not ctx.confirm(f"Publish GitHub release {ctx.tag}?"):
         log("publish: skipped; rerun with --only publish when ready")
         raise PhaseDeferred
 
-    run(["gh", "release", "edit", ctx.tag, "--draft=false"])
+    draft = json.loads(run([
+        "gh", "release", "view", ctx.tag, "--repo", REPO, "--json", "isDraft",
+    ], capture=True, echo=False).stdout)
+    if not draft["isDraft"]:
+        log(f"publish: release {ctx.tag} is already live")
+        return
+    dispatch = run([
+        "gh", "api", "--method", "POST", f"repos/{REPO}/actions/workflows/publish-flatpak.yml/dispatches",
+        "-f", "ref=main", "-F", "return_run_details=true", "-f", f"inputs[release_tag]={ctx.tag}",
+    ], capture=True)
+    run_id = json.loads(dispatch.stdout)["workflow_run_id"]
+    run(["gh", "run", "watch", str(run_id), "--repo", REPO, "--exit-status"])
     log(f"publish: release {ctx.tag} is live")
 
 

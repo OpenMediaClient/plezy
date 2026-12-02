@@ -8,6 +8,9 @@ export const RPM_INSTALL_URL = `${SITE_URL}/rpm/`;
 export const releaseAsset = (name: string) =>
   `https://github.com/OpenMediaClient/plezy/releases/latest/download/${name}`;
 
+export const flatpakDownloadRedirect = (name: string) =>
+  `https://plezy.starlitluna.com/flatpak/download/latest/${name}`;
+
 // All architectures ship the same formats.
 const LINUX_FORMATS = [
   { label: '.rpm (Fedora/RHEL)', extension: 'rpm' },
@@ -23,8 +26,9 @@ export const linuxArchitectures = [
   { slug: 'arm64', label: 'ARM64' },
 ].map(({ slug, label }) => ({
   label,
-  formats: LINUX_FORMATS.map((format) => ({
-    label: format.label,
-    url: releaseAsset(`plezy-linux-${slug}.${format.extension}`),
-  })),
+  formats: LINUX_FORMATS.map(({ label, extension }) => {
+    const name = `plezy-linux-${slug}.${extension}`;
+    const redirect = extension === 'flatpak' && import.meta.env.VITE_FLATPAK_DOWNLOAD_REDIRECT === 'true';
+    return { label, url: redirect ? flatpakDownloadRedirect(name) : releaseAsset(name) };
+  }),
 }));

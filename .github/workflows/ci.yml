@@ -620,6 +620,28 @@ jobs:
           python3 -m unittest discover -s scripts/fdroid/tests
 
 
+  flatpak:
+    name: Flatpak release checks
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Install Flatpak test tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cmark flatpak gnupg ostree python3-gi rclone
+
+      - name: Test Flatpak signing and release publication
+        run: |
+          /usr/bin/python3 -m unittest discover -s linux/packaging/flatpak/tests
+          /usr/bin/python3 -m unittest scripts.release.test_deploy
+          node --test linux/packaging/flatpak/worker/redirect.test.mjs
+
+
   # The only job that checks packaging against a real artifact. build.yml also
   # packages Linux, but refuses any ref but refs/heads/main, and
   # check_linux_package_deps.py can only compare a hand-written list against

@@ -76,6 +76,7 @@ class PagesArtifactTest(unittest.TestCase):
             result = subprocess.run(
                 ["bash", "scripts/fdroid/build_pages.sh", str(fixture), str(rpm)],
                 cwd=PROJECT_DIR, capture_output=True, text=True,
+                env={**os.environ, "VITE_FLATPAK_DOWNLOAD_REDIRECT": "true"},
             )
             self.assertEqual(0, result.returncode, result.stderr)
 
@@ -96,6 +97,17 @@ class PagesArtifactTest(unittest.TestCase):
                 rpm_page.links,
             )
         self.assertIn(f"{SITE_URL}/rpm/RPM-GPG-KEY-plezy", rpm_page.links)
+
+        home_page = PageAssets()
+        home_page.feed((artifact / "index.html").read_text(encoding="utf-8"))
+        for arch in ("x64", "arm64"):
+            github_download = "https://github.com/OpenMediaClient/plezy/releases/latest/download"
+            self.assertIn(
+                f"https://plezy.starlitluna.com/flatpak/download/latest/plezy-linux-{arch}.flatpak", home_page.links,
+            )
+            self.assertNotIn(f"{github_download}/plezy-linux-{arch}.flatpak", home_page.links)
+            for extension in ("rpm", "deb", "AppImage", "pkg.tar.zst", "tar.gz"):
+                self.assertIn(f"{github_download}/plezy-linux-{arch}.{extension}", home_page.links)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,13 @@
+{
+  "name": "plezy-flatpak-downloads",
+  "main": "redirect.mjs",
+  "compatibility_date": "2026-08-26",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    {
+      "pattern": "plezy.starlitluna.com/flatpak/download/*",
+      "zone_name": "starlitluna.com"
+    }
+  ]
+}
