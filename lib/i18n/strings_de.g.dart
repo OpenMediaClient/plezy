@@ -1821,7 +1821,6 @@ class _Translations$watchTogether$de extends Translations$watchTogether$en {
 	@override String get codeCopied => 'Raumcode kopiert';
 	@override String get shareInvite => 'Einladung teilen';
 	@override String get inviteCopied => 'Einladung kopiert. Füge sie in eine Nachricht ein.';
-	@override String inviteMessage({required Object code}) => 'Komm in meinen Raum für Gemeinsam Schauen in Plezy: Öffne „Gemeinsam Schauen“, wähle „Raum beitreten“ und gib ${code} ein.';
 	@override String get openSessionControls => 'Sitzungssteuerung für Gemeinsam Schauen öffnen';
 	@override String get reconnecting => 'Verbindung wird wiederhergestellt …';
 	@override String get reconnectingDescription => 'Die Verbindung wurde unterbrochen. Du trittst dem Raum automatisch wieder bei.';
@@ -3146,6 +3145,7 @@ class _Translations$watchTogether$errors$de extends Translations$watchTogether$e
 	// Translations
 	@override String get invalidCode => 'Das ist kein Raumcode. Codes bestehen aus 6 Buchstaben und Ziffern, ohne 0, 1, I, L oder O.';
 	@override String get roomNotFound => 'Es gibt keinen Raum mit diesem Code. Möglicherweise wurde er beendet.';
+	@override String get inviteRelayMismatch => 'Diese Einladung verwendet ein anderes Relay. Stelle für Gemeinsam Schauen das Relay des Gastgebers ein und versuche es erneut.';
 	@override String get roomFull => 'Dieser Raum ist voll.';
 	@override String get roomLocked => 'Der Host hat diesen Raum gesperrt.';
 	@override String get relayFull => 'Gemeinsam Schauen ist gerade ausgelastet. Versuche es später erneut.';
@@ -5040,7 +5040,6 @@ extension on TranslationsDe {
 			'watchTogether.codeCopied' => 'Raumcode kopiert',
 			'watchTogether.shareInvite' => 'Einladung teilen',
 			'watchTogether.inviteCopied' => 'Einladung kopiert. Füge sie in eine Nachricht ein.',
-			'watchTogether.inviteMessage' => ({required Object code}) => 'Komm in meinen Raum für Gemeinsam Schauen in Plezy: Öffne „Gemeinsam Schauen“, wähle „Raum beitreten“ und gib ${code} ein.',
 			'watchTogether.openSessionControls' => 'Sitzungssteuerung für Gemeinsam Schauen öffnen',
 			'watchTogether.reconnecting' => 'Verbindung wird wiederhergestellt …',
 			'watchTogether.reconnectingDescription' => 'Die Verbindung wurde unterbrochen. Du trittst dem Raum automatisch wieder bei.',
@@ -5153,6 +5152,7 @@ extension on TranslationsDe {
 			'watchTogether.ended.lost' => 'Verbindung zum Raum verloren',
 			'watchTogether.errors.invalidCode' => 'Das ist kein Raumcode. Codes bestehen aus 6 Buchstaben und Ziffern, ohne 0, 1, I, L oder O.',
 			'watchTogether.errors.roomNotFound' => 'Es gibt keinen Raum mit diesem Code. Möglicherweise wurde er beendet.',
+			'watchTogether.errors.inviteRelayMismatch' => 'Diese Einladung verwendet ein anderes Relay. Stelle für Gemeinsam Schauen das Relay des Gastgebers ein und versuche es erneut.',
 			'watchTogether.errors.roomFull' => 'Dieser Raum ist voll.',
 			'watchTogether.errors.roomLocked' => 'Der Host hat diesen Raum gesperrt.',
 			'watchTogether.errors.relayFull' => 'Gemeinsam Schauen ist gerade ausgelastet. Versuche es später erneut.',

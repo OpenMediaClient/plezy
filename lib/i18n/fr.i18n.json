@@ -1825,7 +1825,6 @@
     "codeCopied": "Code du salon copié",
     "shareInvite": "Partager l’invitation",
     "inviteCopied": "Invitation copiée. Collez-la dans un message.",
-    "inviteMessage": "Rejoignez mon salon Regarder ensemble dans Plezy : ouvrez « Regarder ensemble », choisissez « Rejoindre un salon » et saisissez ${code}.",
     "openSessionControls": "Ouvrir les commandes de la session Regarder ensemble",
     "reconnecting": "Reconnexion...",
     "reconnectingDescription": "La connexion a été interrompue. Vous rejoindrez le salon automatiquement.",
@@ -1946,6 +1945,7 @@
     "errors": {
       "invalidCode": "Ce n’est pas un code de salon. Les codes comportent 6 lettres et chiffres, sans 0, 1, I, L ni O.",
       "roomNotFound": "Aucun salon ne correspond à ce code. Il a peut-être été fermé.",
+      "inviteRelayMismatch": "Cette invitation utilise un autre relais. Configurez le visionnage en groupe pour utiliser le relais de l’hôte, puis réessayez.",
       "roomFull": "Ce salon est complet.",
       "roomLocked": "L’hôte a verrouillé ce salon.",
       "relayFull": "Le service Regarder ensemble est saturé pour le moment. Réessayez plus tard.",

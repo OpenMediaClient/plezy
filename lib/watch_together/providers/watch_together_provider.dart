@@ -26,6 +26,11 @@ typedef WatchPartyTransport = ({owp.Relays relays, owp.WebSocketConnector connec
 
 typedef UnregisterRoomDeparture = void Function({Future<void>? pendingDeparture});
 
+/// The recipient is configured for a different relay from the invited room.
+final class WatchInviteRelayMismatch implements Exception {
+  const WatchInviteRelayMismatch();
+}
+
 /// Opens [copy] for the room: in place in an open player, or by pushing one.
 /// Returns whether it is opening.
 typedef ChoiceOpener = Future<bool> Function(WatchCopy copy);
@@ -104,7 +109,9 @@ class WatchTogetherProvider extends ChangeNotifier {
   final LibraryResolver _resolver;
 
   owp.WatchParty<WatchCopy>? _party;
+  String? _partyInviteRelay;
   int _partyRequest = 0;
+  int _pendingRoomAttempts = 0;
   bool _quitting = false;
   bool _pendingRoomControlDefault = false;
   StreamSubscription<owp.PartyState<WatchCopy>>? _stateSubscription;
@@ -230,8 +237,7 @@ class WatchTogetherProvider extends ChangeNotifier {
   // ---------------------------------------------------------------------------
   // Rooms
 
-  owp.Relays _currentRelays() {
-    final base = _customRelayBaseUrl();
+  owp.Relays _relaysFor(String? base) {
     final cached = _relays;
     if (cached != null && cached.base == base) return cached.relays;
     final relays = relaysFor(base);
@@ -242,18 +248,30 @@ class WatchTogetherProvider extends ChangeNotifier {
   /// The relay setting's scope, for recent rooms.
   String get relayScope => relayScopeOf(_customRelayBaseUrl());
 
+  /// The active room's relay, even if the relay setting has changed.
+  String? get roomInviteRelay {
+    final code = roomCode;
+    return code != null && _party?.state.room?.code == code ? _partyInviteRelay : null;
+  }
+
   /// The self-hosted relay's base URL rooms use; null for the public relays.
   String? get customRelayBaseUrl => _customRelayBaseUrl();
 
   /// The profile whose recent rooms this provider remembers.
   String? get profileId => _profileId();
 
-  Future<owp.WatchParty<WatchCopy>> _newParty({required bool canCreateRoom}) async {
+  Future<owp.WatchParty<WatchCopy>> _newParty({required bool canCreateRoom, String? inviteRelay}) async {
     final request = ++_partyRequest;
     _checkRoomSetup(request);
     await _closeParty();
+    _checkRoomSetup(request);
+    final relayBase = _customRelayBaseUrl();
+    final partyInviteRelay = relayBase ?? publicInviteRelay;
+    if (inviteRelay != null && inviteRelay != partyInviteRelay) {
+      throw const WatchInviteRelayMismatch();
+    }
     final name = _sanitizedName(_displayName());
-    final relays = _transport?.relays ?? _currentRelays();
+    final relays = _transport?.relays ?? _relaysFor(relayBase);
     final client = await _clientName();
     _checkRoomSetup(request);
     final party = owp.WatchParty<WatchCopy>(
@@ -265,6 +283,7 @@ class WatchTogetherProvider extends ChangeNotifier {
       nowMs: _transport?.nowMs,
     );
     _party = party;
+    _partyInviteRelay = partyInviteRelay;
     _openedKey = null;
     _playBlocked = false;
     var awaitingFirstRoom = canCreateRoom;
@@ -309,21 +328,33 @@ class WatchTogetherProvider extends ChangeNotifier {
   /// Creates a room and joins it as host; returns its code. Throws
   /// [owp.PartyException] with the SDK's code when it fails.
   Future<String> createRoom() async {
-    final code = await _logFailure('create', () async => (await _newParty(canCreateRoom: true)).create());
+    final code = await _attemptRoom('create', () async => (await _newParty(canCreateRoom: true)).create());
     await _rememberRoom(code);
     _shareOpenPlayer();
     return code;
+  }
+
+  /// Joins an invited room while keeping any existing membership or attempt intact.
+  Future<void> joinInvitedRoom(String code, {required String relay}) async {
+    final connection = _party?.state.connection;
+    if (connection == owp.Connection.connected || connection == owp.Connection.reconnecting) {
+      throw const owp.PartyException(owp.ErrorCode.alreadyInRoom, 'already in a room');
+    }
+    if (_pendingRoomAttempts != 0) return;
+    await _joinRoom(code, create: false, inviteRelay: relay);
   }
 
   /// Joins the room with [code] as typed or pasted. With [create], a code
   /// that names no room gets a new room with that code, and this user hosts
   /// it as after [createRoom]. Throws [owp.PartyException] with the SDK's
   /// code when it fails.
-  Future<void> joinRoom(String code, {bool create = false}) async {
+  Future<void> joinRoom(String code, {bool create = false}) => _joinRoom(code, create: create);
+
+  Future<void> _joinRoom(String code, {required bool create, String? inviteRelay}) async {
     final normalized = normalizeRoomCode(code);
     if (normalized == null) throw const owp.PartyException(owp.ErrorCode.invalidCode, 'not a room code');
-    final party = await _logFailure(create ? 'join or create' : 'join', () async {
-      final party = await _newParty(canCreateRoom: create);
+    final party = await _attemptRoom(create ? 'join or create' : 'join', () async {
+      final party = await _newParty(canCreateRoom: create, inviteRelay: inviteRelay);
       await party.join(normalized, create: create);
       return party;
     });
@@ -331,9 +362,9 @@ class WatchTogetherProvider extends ChangeNotifier {
     if (create && party.state.isHost && party.state.media == null) _shareOpenPlayer();
   }
 
-  /// Logs why a create or join failed, from setting up the party to the
-  /// relay's answer: the user sees only the code's text.
-  Future<T> _logFailure<T>(String action, Future<T> Function() attempt) async {
+  /// Tracks creates and joins from setup through the relay's answer.
+  Future<T> _attemptRoom<T>(String action, Future<T> Function() attempt) async {
+    _pendingRoomAttempts++;
     try {
       return await attempt();
     } on owp.PartyException catch (error) {
@@ -342,6 +373,8 @@ class WatchTogetherProvider extends ChangeNotifier {
         appLogger.w('WatchTogether: $action failed on $relays: ${error.code}: ${error.message}');
       }
       rethrow;
+    } finally {
+      _pendingRoomAttempts--;
     }
   }
 
@@ -859,6 +892,7 @@ class WatchTogetherProvider extends ChangeNotifier {
     final party = _party;
     if (party == null) return;
     _party = null;
+    _partyInviteRelay = null;
     _pendingRoomControlDefault = false;
     _attached = false;
     // Cancelling stops the profile's callbacks at once, even when the relay

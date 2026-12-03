@@ -44,10 +44,27 @@ String? canonicalRelayBaseUrl(String input) {
 owp.Relays relaysFor(String? customBaseUrl) =>
     customBaseUrl == null ? owp.Relays.public() : owp.Relays.at(customBaseUrl);
 
+const publicInviteRelay = 'public';
+
 /// A stable key for the relay network a room code belongs to, so recent rooms
 /// of one relay setting don't show under another.
 String relayScopeOf(String? customBaseUrl) =>
-    customBaseUrl == null ? 'public' : sha256.convert(utf8.encode(customBaseUrl)).toString();
+    customBaseUrl == null ? publicInviteRelay : sha256.convert(utf8.encode(customBaseUrl)).toString();
+
+/// The invite's relay base URL, or the public relay marker, in URL-safe Base64.
+String encodeInviteRelay(String relay) => base64UrlEncode(utf8.encode(relay)).replaceAll('=', '');
+
+/// Decodes an unpadded URL-safe Base64 relay into a canonical base URL or the
+/// public relay marker. Returns null for an invalid value.
+String? decodeInviteRelay(String encoded) {
+  try {
+    final relay = utf8.decode(base64.decode(base64.normalize(encoded)));
+    if (encodeInviteRelay(relay) != encoded) return null;
+    return relay == publicInviteRelay ? relay : canonicalRelayBaseUrl(relay);
+  } on FormatException {
+    return null;
+  }
+}
 
 /// The SDK's own WebSocket connect for [relays], plus the log line it lacks:
 /// the SDK reduces every failed connect to `unreachable`, and drops why

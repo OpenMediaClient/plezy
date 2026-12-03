@@ -1831,7 +1831,6 @@ class _Translations$watchTogether$pt_PT extends Translations$watchTogether$pt {
 	@override String get codeCopied => 'Código da sala copiado';
 	@override String get shareInvite => 'Partilhar convite';
 	@override String get inviteCopied => 'Convite copiado. Cole-o numa mensagem.';
-	@override String inviteMessage({required Object code}) => 'Entra na minha sala do Ver juntos no Plezy: abre "Ver juntos", escolhe "Entrar na sala" e introduz ${code}.';
 	@override String get openSessionControls => 'Abrir os controlos da sessão Ver juntos';
 	@override String get reconnecting => 'A voltar a ligar...';
 	@override String get reconnectingDescription => 'A ligação caiu. Vai voltar à sala automaticamente.';
@@ -3184,6 +3183,7 @@ class _Translations$watchTogether$errors$pt_PT extends Translations$watchTogethe
 	// Translations
 	@override String get invalidCode => 'Isto não é um código de sala. Os códigos têm 6 letras e números, sem 0, 1, I, L ou O.';
 	@override String get roomNotFound => 'Nenhuma sala tem esse código. Pode ter sido encerrada.';
+	@override String get inviteRelayMismatch => 'Este convite usa outro relay. Configure o Ver juntos para usar o relay do anfitrião e tente novamente.';
 	@override String get roomFull => 'Esta sala está cheia.';
 	@override String get roomLocked => 'O anfitrião bloqueou esta sala.';
 	@override String get relayFull => 'O Ver juntos está sobrecarregado de momento. Tente novamente mais tarde.';
@@ -5087,7 +5087,6 @@ extension on TranslationsPtPt {
 			'watchTogether.codeCopied' => 'Código da sala copiado',
 			'watchTogether.shareInvite' => 'Partilhar convite',
 			'watchTogether.inviteCopied' => 'Convite copiado. Cole-o numa mensagem.',
-			'watchTogether.inviteMessage' => ({required Object code}) => 'Entra na minha sala do Ver juntos no Plezy: abre "Ver juntos", escolhe "Entrar na sala" e introduz ${code}.',
 			'watchTogether.openSessionControls' => 'Abrir os controlos da sessão Ver juntos',
 			'watchTogether.reconnecting' => 'A voltar a ligar...',
 			'watchTogether.reconnectingDescription' => 'A ligação caiu. Vai voltar à sala automaticamente.',
@@ -5200,6 +5199,7 @@ extension on TranslationsPtPt {
 			'watchTogether.ended.lost' => 'A ligação com a sala foi perdida',
 			'watchTogether.errors.invalidCode' => 'Isto não é um código de sala. Os códigos têm 6 letras e números, sem 0, 1, I, L ou O.',
 			'watchTogether.errors.roomNotFound' => 'Nenhuma sala tem esse código. Pode ter sido encerrada.',
+			'watchTogether.errors.inviteRelayMismatch' => 'Este convite usa outro relay. Configure o Ver juntos para usar o relay do anfitrião e tente novamente.',
 			'watchTogether.errors.roomFull' => 'Esta sala está cheia.',
 			'watchTogether.errors.roomLocked' => 'O anfitrião bloqueou esta sala.',
 			'watchTogether.errors.relayFull' => 'O Ver juntos está sobrecarregado de momento. Tente novamente mais tarde.',

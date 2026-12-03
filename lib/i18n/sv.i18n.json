@@ -1825,7 +1825,6 @@
     "codeCopied": "Rumskod kopierad",
     "shareInvite": "Dela inbjudan",
     "inviteCopied": "Inbjudan kopierad. Klistra in den i ett meddelande.",
-    "inviteMessage": "Gå med i mitt Titta tillsammans-rum i Plezy: öppna Titta tillsammans, välj Gå med i rum och ange ${code}.",
     "openSessionControls": "Öppna sessionskontroller för Titta tillsammans",
     "reconnecting": "Återansluter...",
     "reconnectingDescription": "Anslutningen bröts. Du går automatiskt med i rummet igen.",
@@ -1946,6 +1945,7 @@
     "errors": {
       "invalidCode": "Det är inte en rumskod. Koder består av 6 bokstäver och siffror, utan 0, 1, I, L eller O.",
       "roomNotFound": "Inget rum har den koden. Det kan ha avslutats.",
+      "inviteRelayMismatch": "Den här inbjudan använder en annan reläserver. Ställ in Titta tillsammans på värdens reläserver och försök igen.",
       "roomFull": "Rummet är fullt.",
       "roomLocked": "Värden har låst rummet.",
       "relayFull": "Titta tillsammans är hårt belastat just nu. Försök igen senare.",

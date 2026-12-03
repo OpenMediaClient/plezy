@@ -1821,7 +1821,6 @@ class _Translations$watchTogether$fr extends Translations$watchTogether$en {
 	@override String get codeCopied => 'Code du salon copié';
 	@override String get shareInvite => 'Partager l’invitation';
 	@override String get inviteCopied => 'Invitation copiée. Collez-la dans un message.';
-	@override String inviteMessage({required Object code}) => 'Rejoignez mon salon Regarder ensemble dans Plezy : ouvrez « Regarder ensemble », choisissez « Rejoindre un salon » et saisissez ${code}.';
 	@override String get openSessionControls => 'Ouvrir les commandes de la session Regarder ensemble';
 	@override String get reconnecting => 'Reconnexion...';
 	@override String get reconnectingDescription => 'La connexion a été interrompue. Vous rejoindrez le salon automatiquement.';
@@ -3146,6 +3145,7 @@ class _Translations$watchTogether$errors$fr extends Translations$watchTogether$e
 	// Translations
 	@override String get invalidCode => 'Ce n’est pas un code de salon. Les codes comportent 6 lettres et chiffres, sans 0, 1, I, L ni O.';
 	@override String get roomNotFound => 'Aucun salon ne correspond à ce code. Il a peut-être été fermé.';
+	@override String get inviteRelayMismatch => 'Cette invitation utilise un autre relais. Configurez le visionnage en groupe pour utiliser le relais de l’hôte, puis réessayez.';
 	@override String get roomFull => 'Ce salon est complet.';
 	@override String get roomLocked => 'L’hôte a verrouillé ce salon.';
 	@override String get relayFull => 'Le service Regarder ensemble est saturé pour le moment. Réessayez plus tard.';
@@ -5040,7 +5040,6 @@ extension on TranslationsFr {
 			'watchTogether.codeCopied' => 'Code du salon copié',
 			'watchTogether.shareInvite' => 'Partager l’invitation',
 			'watchTogether.inviteCopied' => 'Invitation copiée. Collez-la dans un message.',
-			'watchTogether.inviteMessage' => ({required Object code}) => 'Rejoignez mon salon Regarder ensemble dans Plezy : ouvrez « Regarder ensemble », choisissez « Rejoindre un salon » et saisissez ${code}.',
 			'watchTogether.openSessionControls' => 'Ouvrir les commandes de la session Regarder ensemble',
 			'watchTogether.reconnecting' => 'Reconnexion...',
 			'watchTogether.reconnectingDescription' => 'La connexion a été interrompue. Vous rejoindrez le salon automatiquement.',
@@ -5153,6 +5152,7 @@ extension on TranslationsFr {
 			'watchTogether.ended.lost' => 'Connexion au salon perdue',
 			'watchTogether.errors.invalidCode' => 'Ce n’est pas un code de salon. Les codes comportent 6 lettres et chiffres, sans 0, 1, I, L ni O.',
 			'watchTogether.errors.roomNotFound' => 'Aucun salon ne correspond à ce code. Il a peut-être été fermé.',
+			'watchTogether.errors.inviteRelayMismatch' => 'Cette invitation utilise un autre relais. Configurez le visionnage en groupe pour utiliser le relais de l’hôte, puis réessayez.',
 			'watchTogether.errors.roomFull' => 'Ce salon est complet.',
 			'watchTogether.errors.roomLocked' => 'L’hôte a verrouillé ce salon.',
 			'watchTogether.errors.relayFull' => 'Le service Regarder ensemble est saturé pour le moment. Réessayez plus tard.',

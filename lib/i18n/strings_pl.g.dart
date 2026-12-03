@@ -1839,7 +1839,6 @@ class _Translations$watchTogether$pl extends Translations$watchTogether$en {
 	@override String get codeCopied => 'Skopiowano kod pokoju';
 	@override String get shareInvite => 'Udostępnij zaproszenie';
 	@override String get inviteCopied => 'Skopiowano zaproszenie. Wklej je do wiadomości.';
-	@override String inviteMessage({required Object code}) => 'Dołącz do mojego pokoju „Oglądaj razem” w Plezy: otwórz „Oglądaj razem”, wybierz „Dołącz do pokoju” i wpisz kod ${code}.';
 	@override String get openSessionControls => 'Otwórz sterowanie sesją „Oglądaj razem”';
 	@override String get reconnecting => 'Ponowne łączenie...';
 	@override String get reconnectingDescription => 'Połączenie zostało przerwane. Ponowne dołączenie do pokoju nastąpi automatycznie.';
@@ -3170,6 +3169,7 @@ class _Translations$watchTogether$errors$pl extends Translations$watchTogether$e
 	// Translations
 	@override String get invalidCode => 'To nie jest kod pokoju. Kod składa się z 6 liter i cyfr, z pominięciem 0, 1, I, L i O.';
 	@override String get roomNotFound => 'Nie ma pokoju o tym kodzie. Mógł już zostać zamknięty.';
+	@override String get inviteRelayMismatch => 'To zaproszenie używa innego serwera pośredniczącego. Ustaw w funkcji Oglądaj razem serwer gospodarza i spróbuj ponownie.';
 	@override String get roomFull => 'Ten pokój jest pełny.';
 	@override String get roomLocked => 'Gospodarz zablokował ten pokój.';
 	@override String get relayFull => 'Funkcja „Oglądaj razem” jest teraz przeciążona. Spróbuj ponownie później.';
@@ -5064,7 +5064,6 @@ extension on TranslationsPl {
 			'watchTogether.codeCopied' => 'Skopiowano kod pokoju',
 			'watchTogether.shareInvite' => 'Udostępnij zaproszenie',
 			'watchTogether.inviteCopied' => 'Skopiowano zaproszenie. Wklej je do wiadomości.',
-			'watchTogether.inviteMessage' => ({required Object code}) => 'Dołącz do mojego pokoju „Oglądaj razem” w Plezy: otwórz „Oglądaj razem”, wybierz „Dołącz do pokoju” i wpisz kod ${code}.',
 			'watchTogether.openSessionControls' => 'Otwórz sterowanie sesją „Oglądaj razem”',
 			'watchTogether.reconnecting' => 'Ponowne łączenie...',
 			'watchTogether.reconnectingDescription' => 'Połączenie zostało przerwane. Ponowne dołączenie do pokoju nastąpi automatycznie.',
@@ -5177,6 +5176,7 @@ extension on TranslationsPl {
 			'watchTogether.ended.lost' => 'Utracono połączenie z pokojem',
 			'watchTogether.errors.invalidCode' => 'To nie jest kod pokoju. Kod składa się z 6 liter i cyfr, z pominięciem 0, 1, I, L i O.',
 			'watchTogether.errors.roomNotFound' => 'Nie ma pokoju o tym kodzie. Mógł już zostać zamknięty.',
+			'watchTogether.errors.inviteRelayMismatch' => 'To zaproszenie używa innego serwera pośredniczącego. Ustaw w funkcji Oglądaj razem serwer gospodarza i spróbuj ponownie.',
 			'watchTogether.errors.roomFull' => 'Ten pokój jest pełny.',
 			'watchTogether.errors.roomLocked' => 'Gospodarz zablokował ten pokój.',
 			'watchTogether.errors.relayFull' => 'Funkcja „Oglądaj razem” jest teraz przeciążona. Spróbuj ponownie później.',

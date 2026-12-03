@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 
 import '../../focus/focusable_button.dart';
 import '../../i18n/strings.g.dart';
+import '../../services/deep_links/deep_link.dart';
 import '../../utils/dialogs.dart';
 import '../../utils/snackbar_helper.dart';
 import '../../widgets/app_icon.dart';
@@ -180,9 +181,10 @@ Future<void> copyRoomCode(BuildContext context, String formattedCode) async {
   if (context.mounted) showAppSnackBar(context, t.watchTogether.codeCopied);
 }
 
-/// Puts an invite naming the room code on the clipboard, for a message.
-Future<void> shareRoomInvite(BuildContext context, String formattedCode) async {
-  await Clipboard.setData(ClipboardData(text: t.watchTogether.inviteMessage(code: formattedCode)));
+/// Copies the link for joining the current room.
+Future<void> shareRoomInvite(BuildContext context, String formattedCode, String relay) async {
+  final link = WatchTogetherLink(code: formattedCode, relay: relay);
+  await Clipboard.setData(ClipboardData(text: link.toUri().toString()));
   if (context.mounted) showAppSnackBar(context, t.watchTogether.inviteCopied);
 }
 
@@ -197,6 +199,7 @@ class WatchRoomHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final provider = context.watch<WatchTogetherProvider>();
     final code = provider.formattedRoomCode ?? '';
+    final relay = provider.roomInviteRelay;
     final theme = Theme.of(context);
     final hostName = provider.host?.name;
     return Column(
@@ -226,7 +229,7 @@ class WatchRoomHeader extends StatelessWidget {
             WatchButton(
               label: t.watchTogether.shareInvite,
               icon: Symbols.share_rounded,
-              onPressed: () => unawaited(shareRoomInvite(context, code)),
+              onPressed: relay == null ? null : () => unawaited(shareRoomInvite(context, code, relay)),
             ),
           ],
         ),

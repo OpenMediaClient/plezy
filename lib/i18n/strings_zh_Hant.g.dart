@@ -1813,7 +1813,6 @@ class _Translations$watchTogether$zh_Hant extends Translations$watchTogether$zh 
 	@override String get codeCopied => '房間代碼已複製';
 	@override String get shareInvite => '分享邀請';
 	@override String get inviteCopied => '已複製邀請。請將其貼到訊息中。';
-	@override String inviteMessage({required Object code}) => '來 Plezy 加入我的「一起看」房間：開啟「一起看」，選擇「加入房間」，然後輸入 ${code}。';
 	@override String get openSessionControls => '開啟「一起看」工作階段控制面板';
 	@override String get reconnecting => '正在重新連線…';
 	@override String get reconnectingDescription => '連線已中斷。您將自動重新加入房間。';
@@ -3135,6 +3134,7 @@ class _Translations$watchTogether$errors$zh_Hant extends Translations$watchToget
 	// Translations
 	@override String get invalidCode => '這不是有效的房間代碼。代碼由 6 個字母與數字組成，不含 0、1、I、L 或 O。';
 	@override String get roomNotFound => '沒有使用此代碼的房間。房間可能已結束。';
+	@override String get inviteRelayMismatch => '此邀請使用其他中繼伺服器。請將「一起看」設為使用房主的中繼伺服器，再試一次。';
 	@override String get roomFull => '該房間已滿。';
 	@override String get roomLocked => '主持人已鎖定該房間。';
 	@override String get relayFull => '「一起看」目前忙碌中。請稍後再試。';
@@ -5029,7 +5029,6 @@ extension on TranslationsZhHant {
 			'watchTogether.codeCopied' => '房間代碼已複製',
 			'watchTogether.shareInvite' => '分享邀請',
 			'watchTogether.inviteCopied' => '已複製邀請。請將其貼到訊息中。',
-			'watchTogether.inviteMessage' => ({required Object code}) => '來 Plezy 加入我的「一起看」房間：開啟「一起看」，選擇「加入房間」，然後輸入 ${code}。',
 			'watchTogether.openSessionControls' => '開啟「一起看」工作階段控制面板',
 			'watchTogether.reconnecting' => '正在重新連線…',
 			'watchTogether.reconnectingDescription' => '連線已中斷。您將自動重新加入房間。',
@@ -5142,6 +5141,7 @@ extension on TranslationsZhHant {
 			'watchTogether.ended.lost' => '與房間的連線已中斷',
 			'watchTogether.errors.invalidCode' => '這不是有效的房間代碼。代碼由 6 個字母與數字組成，不含 0、1、I、L 或 O。',
 			'watchTogether.errors.roomNotFound' => '沒有使用此代碼的房間。房間可能已結束。',
+			'watchTogether.errors.inviteRelayMismatch' => '此邀請使用其他中繼伺服器。請將「一起看」設為使用房主的中繼伺服器，再試一次。',
 			'watchTogether.errors.roomFull' => '該房間已滿。',
 			'watchTogether.errors.roomLocked' => '主持人已鎖定該房間。',
 			'watchTogether.errors.relayFull' => '「一起看」目前忙碌中。請稍後再試。',

@@ -1,7 +1,8 @@
 import Foundation
 
-/// Keeps incoming `plezy:` links single-shot without suppressing a deliberate
-/// second open forever. All access is confined to the main thread by the host.
+/// Retains incoming `plezy:` links and coalesces repeats while delivery is
+/// pending. Dart handles deliberate reopens of acknowledged room invites.
+/// All access is confined to the main thread by the host.
 final class DeepLinkDeliveryCoordinator {
   struct Event: Equatable {
     let url: String
@@ -50,7 +51,9 @@ final class DeepLinkDeliveryCoordinator {
       // A retained failed delivery is retryable when no send is active.
       return liveDeliveryEnabled && inFlight == nil ? beginDelivery(pending) : .duplicate
     }
-    if let lastDelivered, isDuplicate(url: url, at: timestamp, of: lastDelivered) {
+    if let lastDelivered, isDuplicate(url: url, at: timestamp, of: lastDelivered),
+      URLComponents(string: url)?.host?.lowercased() != "watch-together"
+    {
       return .duplicate
     }
 

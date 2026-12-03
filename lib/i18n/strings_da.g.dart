@@ -1821,7 +1821,6 @@ class _Translations$watchTogether$da extends Translations$watchTogether$en {
 	@override String get codeCopied => 'Rumkode kopieret';
 	@override String get shareInvite => 'Del invitation';
 	@override String get inviteCopied => 'Invitation kopieret. Indsæt den i en besked.';
-	@override String inviteMessage({required Object code}) => 'Deltag i mit Se sammen-rum i Plezy: Åbn "Se sammen", vælg "Deltag i rum", og indtast ${code}.';
 	@override String get openSessionControls => 'Åbn sessionsstyring for Se sammen';
 	@override String get reconnecting => 'Genopretter forbindelse...';
 	@override String get reconnectingDescription => 'Forbindelsen blev afbrudt. Du kommer automatisk ind i rummet igen.';
@@ -3146,6 +3145,7 @@ class _Translations$watchTogether$errors$da extends Translations$watchTogether$e
 	// Translations
 	@override String get invalidCode => 'Det er ikke en rumkode. Koder består af 6 bogstaver og tal uden 0, 1, I, L eller O.';
 	@override String get roomNotFound => 'Intet rum har den kode. Det er muligvis afsluttet.';
+	@override String get inviteRelayMismatch => 'Denne invitation bruger en anden relayserver. Vælg værtens relayserver i Se sammen, og prøv igen.';
 	@override String get roomFull => 'Rummet er fuldt.';
 	@override String get roomLocked => 'Værten har låst rummet.';
 	@override String get relayFull => 'Der er travlt på Se sammen lige nu. Prøv igen senere.';
@@ -5040,7 +5040,6 @@ extension on TranslationsDa {
 			'watchTogether.codeCopied' => 'Rumkode kopieret',
 			'watchTogether.shareInvite' => 'Del invitation',
 			'watchTogether.inviteCopied' => 'Invitation kopieret. Indsæt den i en besked.',
-			'watchTogether.inviteMessage' => ({required Object code}) => 'Deltag i mit Se sammen-rum i Plezy: Åbn "Se sammen", vælg "Deltag i rum", og indtast ${code}.',
 			'watchTogether.openSessionControls' => 'Åbn sessionsstyring for Se sammen',
 			'watchTogether.reconnecting' => 'Genopretter forbindelse...',
 			'watchTogether.reconnectingDescription' => 'Forbindelsen blev afbrudt. Du kommer automatisk ind i rummet igen.',
@@ -5153,6 +5152,7 @@ extension on TranslationsDa {
 			'watchTogether.ended.lost' => 'Mistede forbindelsen til rummet',
 			'watchTogether.errors.invalidCode' => 'Det er ikke en rumkode. Koder består af 6 bogstaver og tal uden 0, 1, I, L eller O.',
 			'watchTogether.errors.roomNotFound' => 'Intet rum har den kode. Det er muligvis afsluttet.',
+			'watchTogether.errors.inviteRelayMismatch' => 'Denne invitation bruger en anden relayserver. Vælg værtens relayserver i Se sammen, og prøv igen.',
 			'watchTogether.errors.roomFull' => 'Rummet er fuldt.',
 			'watchTogether.errors.roomLocked' => 'Værten har låst rummet.',
 			'watchTogether.errors.relayFull' => 'Der er travlt på Se sammen lige nu. Prøv igen senere.',

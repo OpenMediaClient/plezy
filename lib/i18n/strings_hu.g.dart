@@ -1821,7 +1821,6 @@ class _Translations$watchTogether$hu extends Translations$watchTogether$en {
 	@override String get codeCopied => 'Szobakód másolva';
 	@override String get shareInvite => 'Meghívó megosztása';
 	@override String get inviteCopied => 'Meghívó másolva. Illeszd be egy üzenetbe.';
-	@override String inviteMessage({required Object code}) => 'Csatlakozz a Watch Together-szobámhoz a Plezyben: nyisd meg a Watch Together (Közös nézés) menüt, válaszd a Csatlakozás szobához lehetőséget, és írd be ezt a kódot: ${code}.';
 	@override String get openSessionControls => 'Watch Together munkamenet-vezérlők megnyitása';
 	@override String get reconnecting => 'Újracsatlakozás...';
 	@override String get reconnectingDescription => 'Megszakadt a kapcsolat. Automatikusan visszacsatlakozol a szobához.';
@@ -3146,6 +3145,7 @@ class _Translations$watchTogether$errors$hu extends Translations$watchTogether$e
 	// Translations
 	@override String get invalidCode => 'Ez nem szobakód. A kód 6 betűből és számjegyből áll, 0, 1, I, L és O nélkül.';
 	@override String get roomNotFound => 'Nincs ilyen kódú szoba. Lehet, hogy már bezárták.';
+	@override String get inviteRelayMismatch => 'Ez a meghívó másik közvetítőszervert használ. A közös nézés beállításaiban válaszd ki a házigazda szerverét, majd próbáld újra.';
 	@override String get roomFull => 'Ez a szoba megtelt.';
 	@override String get roomLocked => 'A házigazda zárolta ezt a szobát.';
 	@override String get relayFull => 'A Watch Together jelenleg túlterhelt. Próbáld újra később.';
@@ -5040,7 +5040,6 @@ extension on TranslationsHu {
 			'watchTogether.codeCopied' => 'Szobakód másolva',
 			'watchTogether.shareInvite' => 'Meghívó megosztása',
 			'watchTogether.inviteCopied' => 'Meghívó másolva. Illeszd be egy üzenetbe.',
-			'watchTogether.inviteMessage' => ({required Object code}) => 'Csatlakozz a Watch Together-szobámhoz a Plezyben: nyisd meg a Watch Together (Közös nézés) menüt, válaszd a Csatlakozás szobához lehetőséget, és írd be ezt a kódot: ${code}.',
 			'watchTogether.openSessionControls' => 'Watch Together munkamenet-vezérlők megnyitása',
 			'watchTogether.reconnecting' => 'Újracsatlakozás...',
 			'watchTogether.reconnectingDescription' => 'Megszakadt a kapcsolat. Automatikusan visszacsatlakozol a szobához.',
@@ -5153,6 +5152,7 @@ extension on TranslationsHu {
 			'watchTogether.ended.lost' => 'Megszakadt a kapcsolat a szobával',
 			'watchTogether.errors.invalidCode' => 'Ez nem szobakód. A kód 6 betűből és számjegyből áll, 0, 1, I, L és O nélkül.',
 			'watchTogether.errors.roomNotFound' => 'Nincs ilyen kódú szoba. Lehet, hogy már bezárták.',
+			'watchTogether.errors.inviteRelayMismatch' => 'Ez a meghívó másik közvetítőszervert használ. A közös nézés beállításaiban válaszd ki a házigazda szerverét, majd próbáld újra.',
 			'watchTogether.errors.roomFull' => 'Ez a szoba megtelt.',
 			'watchTogether.errors.roomLocked' => 'A házigazda zárolta ezt a szobát.',
 			'watchTogether.errors.relayFull' => 'A Watch Together jelenleg túlterhelt. Próbáld újra később.',

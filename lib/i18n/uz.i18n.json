@@ -1825,7 +1825,6 @@
     "codeCopied": "Xona kodi nusxalandi",
     "shareInvite": "Taklifni ulashish",
     "inviteCopied": "Taklif nusxalandi. Uni xabarga joylashtiring.",
-    "inviteMessage": "Plezy-dagi \"Birgalikda tomosha qilish\" xonamga qoʻshiling: \"Birgalikda tomosha qilish\" boʻlimini oching, \"Xonaga qoʻshilish\" tugmasini tanlang va ${code} kodini kiriting.",
     "openSessionControls": "Boshqaruv elementlarini ochish",
     "reconnecting": "Qayta ulanmoqda...",
     "reconnectingDescription": "Ulanish uzildi. Xonaga avtomatik ravishda qayta qoʻshilasiz.",
@@ -1946,6 +1945,7 @@
     "errors": {
       "invalidCode": "Bu xona kodi emas. Kodlar 6 ta harf va raqamdan iborat boʻlib, ularda 0, 1, I, L yoki O boʻlmaydi.",
       "roomNotFound": "Bunday kodli xona yoʻq. U yakunlangan boʻlishi mumkin.",
+      "inviteRelayMismatch": "Bu taklif boshqa retranslyatordan foydalanadi. Birga tomosha qilish sozlamalarida mezbonning retranslyatorini tanlab, qayta urinib koʻring.",
       "roomFull": "Bu xona toʻla.",
       "roomLocked": "Tashkilotchi bu xonani qulflagan.",
       "relayFull": "Birgalikda tomosha qilish xizmati hozir band. Keyinroq qaytadan urinib koʻring.",

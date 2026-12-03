@@ -16,25 +16,35 @@ wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev, _In_ wchar_t* command
   // created. (On a stock engine the flag is a no-op and compositing breaks.)
   ::SetEnvironmentVariableW(L"FLUTTER_WINDOWS_DCOMP", L"1");
 
+  std::vector<std::string> command_line_arguments = GetCommandLineArguments();
+  std::string deep_link;
+  for (const auto& argument : command_line_arguments) {
+    if (FlutterWindow::IsDeepLink(argument)) deep_link = argument;
+  }
+
   HANDLE mutex = CreateMutex(nullptr, TRUE, L"io.github.openmediaclient.plezy.SingleInstance");
+  if (!mutex) return EXIT_FAILURE;
   if (GetLastError() == ERROR_ALREADY_EXISTS) {
-    HWND existing = FindWindow(L"FLUTTER_RUNNER_WIN32_WINDOW", L"Plezy");
-    if (existing && IsWindowVisible(existing)) {
-      ShowWindow(existing, SW_RESTORE);
-      SetForegroundWindow(existing);
-      CloseHandle(mutex);
-      return EXIT_SUCCESS;
-    }
-    // A hidden (or already destroyed) window is either still starting - it
-    // shows itself on its first frame - or exiting: the exit path hides the
-    // window before a teardown of up to 15 s. Restoring it would bring back a
-    // window that is about to vanish. Wait for the other instance instead:
-    // if it is exiting, it releases the mutex and this launch takes over.
-    constexpr DWORD kExitingInstanceWaitMs = 20000;
-    const DWORD wait = WaitForSingleObject(mutex, kExitingInstanceWaitMs);
+    // A hidden window may still be starting or may be shutting down. Wait for
+    // it to show, or take over once it exits and releases the mutex.
+    constexpr DWORD kInstanceWaitMs = 20000;
+    constexpr DWORD kWindowPollMs = 100;
+    const ULONGLONG deadline = GetTickCount64() + kInstanceWaitMs;
+    DWORD wait;
+    do {
+      HWND existing = FindWindow(L"FLUTTER_RUNNER_WIN32_WINDOW", L"Plezy");
+      if (existing && IsWindowVisible(existing) &&
+          (deep_link.empty() || FlutterWindow::ForwardDeepLink(existing, deep_link))) {
+        if (IsIconic(existing)) ShowWindow(existing, SW_RESTORE);
+        SetForegroundWindow(existing);
+        CloseHandle(mutex);
+        return EXIT_SUCCESS;
+      }
+      wait = WaitForSingleObject(mutex, kWindowPollMs);
+    } while (wait == WAIT_TIMEOUT && GetTickCount64() < deadline);
     if (wait != WAIT_OBJECT_0 && wait != WAIT_ABANDONED) {
       CloseHandle(mutex);
-      return EXIT_SUCCESS;
+      return deep_link.empty() ? EXIT_SUCCESS : EXIT_FAILURE;
     }
   }
 
@@ -60,11 +70,9 @@ wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev, _In_ wchar_t* command
   // with Skia; keep it until Impeller composites the alpha correctly.
   project.set_impeller_switch(flutter::ImpellerSwitch::Disabled);
 
-  std::vector<std::string> command_line_arguments = GetCommandLineArguments();
-
   project.set_dart_entrypoint_arguments(std::move(command_line_arguments));
 
-  FlutterWindow window(project);
+  FlutterWindow window(project, std::move(deep_link));
   Win32Window::Point origin(10, 10);
   Win32Window::Size size(1280, 720);
   if (!window.Create(L"Plezy", origin, size)) {

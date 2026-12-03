@@ -1839,7 +1839,6 @@ class _Translations$watchTogether$ru extends Translations$watchTogether$en {
 	@override String get codeCopied => 'Код комнаты скопирован';
 	@override String get shareInvite => 'Поделиться приглашением';
 	@override String get inviteCopied => 'Приглашение скопировано. Вставьте его в сообщение.';
-	@override String inviteMessage({required Object code}) => 'Присоединяйтесь к совместному просмотру в Plezy: откройте «Смотреть вместе», выберите «Войти в комнату» и введите ${code}.';
 	@override String get openSessionControls => 'Открыть управление сессией «Смотреть вместе»';
 	@override String get reconnecting => 'Переподключение...';
 	@override String get reconnectingDescription => 'Соединение прервалось. Вы автоматически вернётесь в комнату.';
@@ -3170,6 +3169,7 @@ class _Translations$watchTogether$errors$ru extends Translations$watchTogether$e
 	// Translations
 	@override String get invalidCode => 'Это не код комнаты. Код состоит из 6 букв и цифр, без 0, 1, I, L и O.';
 	@override String get roomNotFound => 'Комнаты с таким кодом нет. Возможно, она уже закрыта.';
+	@override String get inviteRelayMismatch => 'Это приглашение использует другой ретранслятор. Выберите ретранслятор ведущего в настройках совместного просмотра и попробуйте снова.';
 	@override String get roomFull => 'Эта комната заполнена.';
 	@override String get roomLocked => 'Организатор заблокировал эту комнату.';
 	@override String get relayFull => 'Сервис «Смотреть вместе» сейчас перегружен. Попробуйте позже.';
@@ -5064,7 +5064,6 @@ extension on TranslationsRu {
 			'watchTogether.codeCopied' => 'Код комнаты скопирован',
 			'watchTogether.shareInvite' => 'Поделиться приглашением',
 			'watchTogether.inviteCopied' => 'Приглашение скопировано. Вставьте его в сообщение.',
-			'watchTogether.inviteMessage' => ({required Object code}) => 'Присоединяйтесь к совместному просмотру в Plezy: откройте «Смотреть вместе», выберите «Войти в комнату» и введите ${code}.',
 			'watchTogether.openSessionControls' => 'Открыть управление сессией «Смотреть вместе»',
 			'watchTogether.reconnecting' => 'Переподключение...',
 			'watchTogether.reconnectingDescription' => 'Соединение прервалось. Вы автоматически вернётесь в комнату.',
@@ -5177,6 +5176,7 @@ extension on TranslationsRu {
 			'watchTogether.ended.lost' => 'Соединение с комнатой потеряно',
 			'watchTogether.errors.invalidCode' => 'Это не код комнаты. Код состоит из 6 букв и цифр, без 0, 1, I, L и O.',
 			'watchTogether.errors.roomNotFound' => 'Комнаты с таким кодом нет. Возможно, она уже закрыта.',
+			'watchTogether.errors.inviteRelayMismatch' => 'Это приглашение использует другой ретранслятор. Выберите ретранслятор ведущего в настройках совместного просмотра и попробуйте снова.',
 			'watchTogether.errors.roomFull' => 'Эта комната заполнена.',
 			'watchTogether.errors.roomLocked' => 'Организатор заблокировал эту комнату.',
 			'watchTogether.errors.relayFull' => 'Сервис «Смотреть вместе» сейчас перегружен. Попробуйте позже.',

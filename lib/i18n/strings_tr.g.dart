@@ -1821,7 +1821,6 @@ class _Translations$watchTogether$tr extends Translations$watchTogether$en {
 	@override String get codeCopied => 'Oda kodu kopyalandı';
 	@override String get shareInvite => 'Daveti Paylaş';
 	@override String get inviteCopied => 'Davet kopyalandı. Bir mesaja yapıştırın.';
-	@override String inviteMessage({required Object code}) => 'Plezy\'de Birlikte İzle odama katıl: Birlikte İzle\'yi aç, Odaya Katıl seçeneğini seç ve ${code} kodunu gir.';
 	@override String get openSessionControls => 'Birlikte İzle oturum kontrollerini aç';
 	@override String get reconnecting => 'Yeniden bağlanılıyor...';
 	@override String get reconnectingDescription => 'Bağlantı koptu. Odaya otomatik olarak yeniden katılacaksınız.';
@@ -3146,6 +3145,7 @@ class _Translations$watchTogether$errors$tr extends Translations$watchTogether$e
 	// Translations
 	@override String get invalidCode => 'Bu bir oda kodu değil. Kodlar 0, 1, I, L veya O içermeyen 6 harf ve rakamdan oluşur.';
 	@override String get roomNotFound => 'Bu koda sahip bir oda yok. Sonlandırılmış olabilir.';
+	@override String get inviteRelayMismatch => 'Bu davet farklı bir aktarma sunucusu kullanıyor. Birlikte İzle ayarlarında oda sahibinin sunucusunu seçip tekrar deneyin.';
 	@override String get roomFull => 'Bu oda dolu.';
 	@override String get roomLocked => 'Kurucu bu odayı kilitledi.';
 	@override String get relayFull => 'Birlikte İzle şu anda yoğun. Daha sonra tekrar deneyin.';
@@ -5040,7 +5040,6 @@ extension on TranslationsTr {
 			'watchTogether.codeCopied' => 'Oda kodu kopyalandı',
 			'watchTogether.shareInvite' => 'Daveti Paylaş',
 			'watchTogether.inviteCopied' => 'Davet kopyalandı. Bir mesaja yapıştırın.',
-			'watchTogether.inviteMessage' => ({required Object code}) => 'Plezy\'de Birlikte İzle odama katıl: Birlikte İzle\'yi aç, Odaya Katıl seçeneğini seç ve ${code} kodunu gir.',
 			'watchTogether.openSessionControls' => 'Birlikte İzle oturum kontrollerini aç',
 			'watchTogether.reconnecting' => 'Yeniden bağlanılıyor...',
 			'watchTogether.reconnectingDescription' => 'Bağlantı koptu. Odaya otomatik olarak yeniden katılacaksınız.',
@@ -5153,6 +5152,7 @@ extension on TranslationsTr {
 			'watchTogether.ended.lost' => 'Odayla bağlantı koptu',
 			'watchTogether.errors.invalidCode' => 'Bu bir oda kodu değil. Kodlar 0, 1, I, L veya O içermeyen 6 harf ve rakamdan oluşur.',
 			'watchTogether.errors.roomNotFound' => 'Bu koda sahip bir oda yok. Sonlandırılmış olabilir.',
+			'watchTogether.errors.inviteRelayMismatch' => 'Bu davet farklı bir aktarma sunucusu kullanıyor. Birlikte İzle ayarlarında oda sahibinin sunucusunu seçip tekrar deneyin.',
 			'watchTogether.errors.roomFull' => 'Bu oda dolu.',
 			'watchTogether.errors.roomLocked' => 'Kurucu bu odayı kilitledi.',
 			'watchTogether.errors.relayFull' => 'Birlikte İzle şu anda yoğun. Daha sonra tekrar deneyin.',

@@ -1821,7 +1821,6 @@ class _Translations$watchTogether$nb extends Translations$watchTogether$en {
 	@override String get codeCopied => 'Romkode kopiert';
 	@override String get shareInvite => 'Del invitasjon';
 	@override String get inviteCopied => 'Invitasjon kopiert. Lim den inn i en melding.';
-	@override String inviteMessage({required Object code}) => 'Bli med i Se sammen-rommet mitt i Plezy: åpne Se sammen, velg «Bli med i rom» og skriv inn ${code}.';
 	@override String get openSessionControls => 'Åpne øktkontroller for Se sammen';
 	@override String get reconnecting => 'Kobler til på nytt...';
 	@override String get reconnectingDescription => 'Tilkoblingen ble brutt. Du blir automatisk med i rommet igjen.';
@@ -3146,6 +3145,7 @@ class _Translations$watchTogether$errors$nb extends Translations$watchTogether$e
 	// Translations
 	@override String get invalidCode => 'Det er ikke en romkode. Koder har 6 bokstaver og sifre, uten 0, 1, I, L eller O.';
 	@override String get roomNotFound => 'Ingen rom har den koden. Det kan være avsluttet.';
+	@override String get inviteRelayMismatch => 'Denne invitasjonen bruker en annen reléserver. Still inn Se sammen til å bruke vertens reléserver, og prøv igjen.';
 	@override String get roomFull => 'Rommet er fullt.';
 	@override String get roomLocked => 'Verten har låst rommet.';
 	@override String get relayFull => 'Se sammen er opptatt akkurat nå. Prøv igjen senere.';
@@ -5040,7 +5040,6 @@ extension on TranslationsNb {
 			'watchTogether.codeCopied' => 'Romkode kopiert',
 			'watchTogether.shareInvite' => 'Del invitasjon',
 			'watchTogether.inviteCopied' => 'Invitasjon kopiert. Lim den inn i en melding.',
-			'watchTogether.inviteMessage' => ({required Object code}) => 'Bli med i Se sammen-rommet mitt i Plezy: åpne Se sammen, velg «Bli med i rom» og skriv inn ${code}.',
 			'watchTogether.openSessionControls' => 'Åpne øktkontroller for Se sammen',
 			'watchTogether.reconnecting' => 'Kobler til på nytt...',
 			'watchTogether.reconnectingDescription' => 'Tilkoblingen ble brutt. Du blir automatisk med i rommet igjen.',
@@ -5153,6 +5152,7 @@ extension on TranslationsNb {
 			'watchTogether.ended.lost' => 'Mistet tilkoblingen til rommet',
 			'watchTogether.errors.invalidCode' => 'Det er ikke en romkode. Koder har 6 bokstaver og sifre, uten 0, 1, I, L eller O.',
 			'watchTogether.errors.roomNotFound' => 'Ingen rom har den koden. Det kan være avsluttet.',
+			'watchTogether.errors.inviteRelayMismatch' => 'Denne invitasjonen bruker en annen reléserver. Still inn Se sammen til å bruke vertens reléserver, og prøv igjen.',
 			'watchTogether.errors.roomFull' => 'Rommet er fullt.',
 			'watchTogether.errors.roomLocked' => 'Verten har låst rommet.',
 			'watchTogether.errors.relayFull' => 'Se sammen er opptatt akkurat nå. Prøv igjen senere.',

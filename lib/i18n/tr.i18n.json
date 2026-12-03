@@ -1825,7 +1825,6 @@
     "codeCopied": "Oda kodu kopyalandı",
     "shareInvite": "Daveti Paylaş",
     "inviteCopied": "Davet kopyalandı. Bir mesaja yapıştırın.",
-    "inviteMessage": "Plezy'de Birlikte İzle odama katıl: Birlikte İzle'yi aç, Odaya Katıl seçeneğini seç ve ${code} kodunu gir.",
     "openSessionControls": "Birlikte İzle oturum kontrollerini aç",
     "reconnecting": "Yeniden bağlanılıyor...",
     "reconnectingDescription": "Bağlantı koptu. Odaya otomatik olarak yeniden katılacaksınız.",
@@ -1946,6 +1945,7 @@
     "errors": {
       "invalidCode": "Bu bir oda kodu değil. Kodlar 0, 1, I, L veya O içermeyen 6 harf ve rakamdan oluşur.",
       "roomNotFound": "Bu koda sahip bir oda yok. Sonlandırılmış olabilir.",
+      "inviteRelayMismatch": "Bu davet farklı bir aktarma sunucusu kullanıyor. Birlikte İzle ayarlarında oda sahibinin sunucusunu seçip tekrar deneyin.",
       "roomFull": "Bu oda dolu.",
       "roomLocked": "Kurucu bu odayı kilitledi.",
       "relayFull": "Birlikte İzle şu anda yoğun. Daha sonra tekrar deneyin.",

@@ -34,9 +34,8 @@ class DeepLinkSession {
 
 /// Receives `plezy://` links from the platform and hands each to its owner.
 ///
-/// The native side (Android `DeepLinkPlugin`, the shared Apple
-/// `DeepLinkPlugin`) keeps a link until this service accepts it, so a link
-/// that launched the app waits for [fetchInitialLink].
+/// The native side keeps a link until this service accepts it, so a link that
+/// launched the app waits for [fetchInitialLink].
 ///
 /// One link is pending at a time; a newer link replaces it. A link that
 /// names a profile is applied first: at startup by SetupScreen, which
@@ -63,8 +62,7 @@ class DeepLinkService {
 
   static final DeepLinkService instance = DeepLinkService._(
     const MethodChannel('com.plezy/deep_link'),
-    // Windows and Linux register no URL scheme yet.
-    Platform.isAndroid || Platform.isIOS || Platform.isMacOS,
+    Platform.isAndroid || Platform.isIOS || Platform.isMacOS || Platform.isLinux || Platform.isWindows,
   );
 
   final MethodChannel _channel;
@@ -104,7 +102,7 @@ class DeepLinkService {
     if (!_platformDelivers) return;
     try {
       final url = await _channel.invokeMethod<String>('getInitialLink');
-      if (url != null) receive(url);
+      if (url != null) _receive(url, fromInitialRead: true);
     } on MissingPluginException {
       // Not registered on this platform build.
     } catch (e, stackTrace) {
@@ -113,16 +111,19 @@ class DeepLinkService {
   }
 
   /// Accepts [url] from any source.
-  void receive(String url) {
-    // A link the platform sent while Dart was starting can arrive twice:
-    // replayed on the channel and again as the launch link.
-    if (url == _lastUrl && _sinceLastUrl.elapsed < duplicateWindow) return;
+  void receive(String url) => _receive(url, fromInitialRead: false);
+
+  void _receive(String url, {required bool fromInitialRead}) {
+    final link = DeepLink.tryParse(url);
+    // The room handles repeated opens once its profile session is ready. The
+    // launch read can still repeat a link already delivered by the platform.
+    final isWarmInvite = link is WatchTogetherLink && _session != null && !fromInitialRead;
+    if (!isWarmInvite && url == _lastUrl && _sinceLastUrl.elapsed < duplicateWindow) return;
     _lastUrl = url;
     _sinceLastUrl
       ..reset()
       ..start();
 
-    final link = DeepLink.tryParse(url);
     if (link == null) {
       appLogger.w('Deep link: not a valid Plezy link (host "${Uri.tryParse(url)?.host}")');
       _report(t.deepLinks.invalid);

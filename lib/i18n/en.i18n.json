@@ -1825,7 +1825,6 @@
     "codeCopied": "Room code copied",
     "shareInvite": "Share Invite",
     "inviteCopied": "Invite copied. Paste it into a message.",
-    "inviteMessage": "Join my Watch Together room in Plezy: open Watch Together, choose Join Room and enter ${code}.",
     "openSessionControls": "Open Watch Together session controls",
     "reconnecting": "Reconnecting...",
     "reconnectingDescription": "The connection dropped. You rejoin the room automatically.",
@@ -1946,6 +1945,7 @@
     "errors": {
       "invalidCode": "That isn't a room code. Codes have 6 letters and digits, without 0, 1, I, L or O.",
       "roomNotFound": "No room has that code. It may have ended.",
+      "inviteRelayMismatch": "This invite uses a different relay. Set Watch Together to use the host's relay and try again.",
       "roomFull": "That room is full.",
       "roomLocked": "The host locked that room.",
       "relayFull": "Watch Together is busy right now. Try again later.",

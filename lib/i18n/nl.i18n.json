@@ -1825,7 +1825,6 @@
     "codeCopied": "Kamercode gekopieerd",
     "shareInvite": "Uitnodiging delen",
     "inviteCopied": "Uitnodiging gekopieerd. Plak deze in een bericht.",
-    "inviteMessage": "Neem deel aan mijn Samen kijken-kamer in Plezy: open Samen kijken, kies \"Deelnemen aan kamer\" en voer ${code} in.",
     "openSessionControls": "Bediening voor Samen kijken openen",
     "reconnecting": "Opnieuw verbinden...",
     "reconnectingDescription": "De verbinding is verbroken. Je neemt automatisch weer deel aan de kamer.",
@@ -1946,6 +1945,7 @@
     "errors": {
       "invalidCode": "Dat is geen kamercode. Codes bestaan uit 6 letters en cijfers, zonder 0, 1, I, L of O.",
       "roomNotFound": "Er is geen kamer met die code. Mogelijk is de kamer gesloten.",
+      "inviteRelayMismatch": "Deze uitnodiging gebruikt een andere relay. Stel Samen kijken in op de relay van de host en probeer het opnieuw.",
       "roomFull": "Die kamer is vol.",
       "roomLocked": "De host heeft die kamer vergrendeld.",
       "relayFull": "Samen kijken is momenteel druk. Probeer het later opnieuw.",

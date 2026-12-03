@@ -1821,7 +1821,6 @@ class _Translations$watchTogether$az extends Translations$watchTogether$en {
 	@override String get codeCopied => 'Otaq kodu kopyalandı';
 	@override String get shareInvite => 'Dəvəti paylaş';
 	@override String get inviteCopied => 'Dəvət kopyalandı. Onu mesaja yapışdırın.';
-	@override String inviteMessage({required Object code}) => 'Plezy-də Birlikdə İzlə otağıma qoşul: Birlikdə İzlə bölməsini aç, "Otağa qoşul" düyməsinə bas və ${code} kodunu daxil et.';
 	@override String get openSessionControls => 'Birlikdə İzlə seans idarəetmələrini aç';
 	@override String get reconnecting => 'Yenidən qoşulunur...';
 	@override String get reconnectingDescription => 'Əlaqə kəsildi. Otağa avtomatik olaraq yenidən qoşulacaqsınız.';
@@ -3146,6 +3145,7 @@ class _Translations$watchTogether$errors$az extends Translations$watchTogether$e
 	// Translations
 	@override String get invalidCode => 'Bu, otaq kodu deyil. Kodlar 0, 1, I, L və ya O olmadan 6 hərf və rəqəmdən ibarətdir.';
 	@override String get roomNotFound => 'Bu kodla otaq yoxdur. O, bağlanmış ola bilər.';
+	@override String get inviteRelayMismatch => 'Bu dəvət başqa retranslyatordan istifadə edir. Birgə İzləmə ayarlarında ev sahibinin retranslyatorunu seçib yenidən cəhd edin.';
 	@override String get roomFull => 'Bu otaq doludur.';
 	@override String get roomLocked => 'Təşkilatçı bu otağı kilidləyib.';
 	@override String get relayFull => 'Birlikdə İzlə hazırda məşğuldur. Sonra yenidən cəhd edin.';
@@ -5040,7 +5040,6 @@ extension on TranslationsAz {
 			'watchTogether.codeCopied' => 'Otaq kodu kopyalandı',
 			'watchTogether.shareInvite' => 'Dəvəti paylaş',
 			'watchTogether.inviteCopied' => 'Dəvət kopyalandı. Onu mesaja yapışdırın.',
-			'watchTogether.inviteMessage' => ({required Object code}) => 'Plezy-də Birlikdə İzlə otağıma qoşul: Birlikdə İzlə bölməsini aç, "Otağa qoşul" düyməsinə bas və ${code} kodunu daxil et.',
 			'watchTogether.openSessionControls' => 'Birlikdə İzlə seans idarəetmələrini aç',
 			'watchTogether.reconnecting' => 'Yenidən qoşulunur...',
 			'watchTogether.reconnectingDescription' => 'Əlaqə kəsildi. Otağa avtomatik olaraq yenidən qoşulacaqsınız.',
@@ -5153,6 +5152,7 @@ extension on TranslationsAz {
 			'watchTogether.ended.lost' => 'Otaqla əlaqə kəsildi',
 			'watchTogether.errors.invalidCode' => 'Bu, otaq kodu deyil. Kodlar 0, 1, I, L və ya O olmadan 6 hərf və rəqəmdən ibarətdir.',
 			'watchTogether.errors.roomNotFound' => 'Bu kodla otaq yoxdur. O, bağlanmış ola bilər.',
+			'watchTogether.errors.inviteRelayMismatch' => 'Bu dəvət başqa retranslyatordan istifadə edir. Birgə İzləmə ayarlarında ev sahibinin retranslyatorunu seçib yenidən cəhd edin.',
 			'watchTogether.errors.roomFull' => 'Bu otaq doludur.',
 			'watchTogether.errors.roomLocked' => 'Təşkilatçı bu otağı kilidləyib.',
 			'watchTogether.errors.relayFull' => 'Birlikdə İzlə hazırda məşğuldur. Sonra yenidən cəhd edin.',

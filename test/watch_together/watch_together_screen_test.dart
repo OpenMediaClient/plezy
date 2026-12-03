@@ -357,7 +357,7 @@ void main() {
   });
 
   group('in a room', () {
-    _screenTest('Copy Code and Share Invite put the formatted code on the clipboard', (tester, world) async {
+    _screenTest('Copy Code puts the formatted code on the clipboard', (tester, world) async {
       final copied = mockWatchClipboard();
       final host = world.host();
       await world.settle(host.createRoom());
@@ -366,12 +366,6 @@ void main() {
       await _tap(tester, find.text(t.watchTogether.copyCode));
       expect(copied, ['K7M-Q2X']);
       expect(find.text(t.watchTogether.codeCopied), findsOneWidget);
-
-      await tester.pump(const Duration(seconds: 10));
-      await settleWatchFrames(tester);
-      await _tap(tester, find.text(t.watchTogether.shareInvite));
-      expect(copied.last, t.watchTogether.inviteMessage(code: 'K7M-Q2X'));
-      expect(find.text(t.watchTogether.inviteCopied), findsOneWidget);
     });
 
     _screenTest('participants: who hosts, who is you, and each one app, connection, player and match', (

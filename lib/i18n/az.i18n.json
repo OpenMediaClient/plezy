@@ -1825,7 +1825,6 @@
     "codeCopied": "Otaq kodu kopyalandı",
     "shareInvite": "Dəvəti paylaş",
     "inviteCopied": "Dəvət kopyalandı. Onu mesaja yapışdırın.",
-    "inviteMessage": "Plezy-də Birlikdə İzlə otağıma qoşul: Birlikdə İzlə bölməsini aç, \"Otağa qoşul\" düyməsinə bas və ${code} kodunu daxil et.",
     "openSessionControls": "Birlikdə İzlə seans idarəetmələrini aç",
     "reconnecting": "Yenidən qoşulunur...",
     "reconnectingDescription": "Əlaqə kəsildi. Otağa avtomatik olaraq yenidən qoşulacaqsınız.",
@@ -1946,6 +1945,7 @@
     "errors": {
       "invalidCode": "Bu, otaq kodu deyil. Kodlar 0, 1, I, L və ya O olmadan 6 hərf və rəqəmdən ibarətdir.",
       "roomNotFound": "Bu kodla otaq yoxdur. O, bağlanmış ola bilər.",
+      "inviteRelayMismatch": "Bu dəvət başqa retranslyatordan istifadə edir. Birgə İzləmə ayarlarında ev sahibinin retranslyatorunu seçib yenidən cəhd edin.",
       "roomFull": "Bu otaq doludur.",
       "roomLocked": "Təşkilatçı bu otağı kilidləyib.",
       "relayFull": "Birlikdə İzlə hazırda məşğuldur. Sonra yenidən cəhd edin.",

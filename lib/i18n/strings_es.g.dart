@@ -1821,7 +1821,6 @@ class _Translations$watchTogether$es extends Translations$watchTogether$en {
 	@override String get codeCopied => 'Código de sala copiado';
 	@override String get shareInvite => 'Compartir invitación';
 	@override String get inviteCopied => 'Invitación copiada. Pégala en un mensaje.';
-	@override String inviteMessage({required Object code}) => 'Únete a mi sala de Ver juntos en Plezy: abre «Ver juntos», elige «Unirse a una sala» e introduce ${code}.';
 	@override String get openSessionControls => 'Abrir los controles de la sesión de Ver juntos';
 	@override String get reconnecting => 'Reconectando...';
 	@override String get reconnectingDescription => 'Se perdió la conexión. Volverás a unirte a la sala automáticamente.';
@@ -3146,6 +3145,7 @@ class _Translations$watchTogether$errors$es extends Translations$watchTogether$e
 	// Translations
 	@override String get invalidCode => 'Eso no es un código de sala. Los códigos tienen 6 letras y dígitos, sin 0, 1, I, L ni O.';
 	@override String get roomNotFound => 'Ninguna sala tiene ese código. Puede que haya finalizado.';
+	@override String get inviteRelayMismatch => 'Esta invitación usa otro servidor de retransmisión. Configura Ver juntos para usar el servidor del anfitrión y vuelve a intentarlo.';
 	@override String get roomFull => 'Esa sala está llena.';
 	@override String get roomLocked => 'El anfitrión bloqueó esa sala.';
 	@override String get relayFull => 'Ver juntos está saturado en este momento. Inténtalo de nuevo más tarde.';
@@ -5040,7 +5040,6 @@ extension on TranslationsEs {
 			'watchTogether.codeCopied' => 'Código de sala copiado',
 			'watchTogether.shareInvite' => 'Compartir invitación',
 			'watchTogether.inviteCopied' => 'Invitación copiada. Pégala en un mensaje.',
-			'watchTogether.inviteMessage' => ({required Object code}) => 'Únete a mi sala de Ver juntos en Plezy: abre «Ver juntos», elige «Unirse a una sala» e introduce ${code}.',
 			'watchTogether.openSessionControls' => 'Abrir los controles de la sesión de Ver juntos',
 			'watchTogether.reconnecting' => 'Reconectando...',
 			'watchTogether.reconnectingDescription' => 'Se perdió la conexión. Volverás a unirte a la sala automáticamente.',
@@ -5153,6 +5152,7 @@ extension on TranslationsEs {
 			'watchTogether.ended.lost' => 'Se perdió la conexión con la sala',
 			'watchTogether.errors.invalidCode' => 'Eso no es un código de sala. Los códigos tienen 6 letras y dígitos, sin 0, 1, I, L ni O.',
 			'watchTogether.errors.roomNotFound' => 'Ninguna sala tiene ese código. Puede que haya finalizado.',
+			'watchTogether.errors.inviteRelayMismatch' => 'Esta invitación usa otro servidor de retransmisión. Configura Ver juntos para usar el servidor del anfitrión y vuelve a intentarlo.',
 			'watchTogether.errors.roomFull' => 'Esa sala está llena.',
 			'watchTogether.errors.roomLocked' => 'El anfitrión bloqueó esa sala.',
 			'watchTogether.errors.relayFull' => 'Ver juntos está saturado en este momento. Inténtalo de nuevo más tarde.',

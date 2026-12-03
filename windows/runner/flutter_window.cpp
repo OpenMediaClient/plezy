@@ -1,6 +1,8 @@
 #include "flutter_window.h"
 
+#include <cstring>
 #include <optional>
+#include <utility>
 
 #include "flutter/generated_plugin_registrant.h"
 #include "mpv/display_mode_manager.h"
@@ -8,6 +10,9 @@
 
 static constexpr wchar_t kWindowPlacementKey[] = L"Software\\Plezy";
 static constexpr wchar_t kWindowPlacementValue[] = L"WindowPlacement";
+static constexpr ULONG_PTR kDeepLinkMessage = 0x504C5A59;
+// A Windows command line allows at most 32,767 UTF-16 code units.
+static constexpr DWORD kMaxDeepLinkBytes = 4 * 32767;
 
 static UINT_PTR g_saveTimerId = 0;
 static HWND g_mainHwnd = nullptr;
@@ -136,7 +141,23 @@ static void DebounceSaveWindowPlacement(HWND hwnd) {
   g_saveTimerId = SetTimer(nullptr, 0, 500, SaveTimerProc);
 }
 
-FlutterWindow::FlutterWindow(const flutter::DartProject& project) : project_(project) {}
+FlutterWindow::FlutterWindow(const flutter::DartProject& project, std::string initial_link)
+    : project_(project), pending_deep_link_(std::move(initial_link)) {}
+
+bool FlutterWindow::IsDeepLink(const std::string& url) {
+  constexpr char kScheme[] = "plezy://";
+  return url.size() <= kMaxDeepLinkBytes && url.find('\0') == std::string::npos &&
+         _strnicmp(url.c_str(), kScheme, sizeof(kScheme) - 1) == 0;
+}
+
+bool FlutterWindow::ForwardDeepLink(HWND window, const std::string& url) {
+  COPYDATASTRUCT data{kDeepLinkMessage, static_cast<DWORD>(url.size()), const_cast<char*>(url.data())};
+  DWORD_PTR accepted = FALSE;
+  return SendMessageTimeoutW(
+             window, WM_COPYDATA, 0, reinterpret_cast<LPARAM>(&data), SMTO_ABORTIFHUNG | SMTO_BLOCK | SMTO_ERRORONEXIT,
+             1000, &accepted) &&
+         accepted == TRUE;
+}
 
 FlutterWindow::~FlutterWindow() {
   // Clear the controller before destroying its child HWND can re-enter the
@@ -165,6 +186,7 @@ bool FlutterWindow::OnCreate() {
       flutter_controller_->engine()->GetRegistrarForPlugin("MpvAudioPlayerPlugin"));
 
   RegisterWindowChannel();
+  RegisterDeepLinkChannel();
 
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
@@ -198,6 +220,8 @@ void FlutterWindow::OnDestroy() {
   }
 
   window_channel_ = nullptr;
+  deep_link_channel_ = nullptr;
+  deep_links_ready_ = false;
 
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
@@ -208,6 +232,17 @@ void FlutterWindow::OnDestroy() {
 
 LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message, WPARAM const wparam, LPARAM const lparam) noexcept {
+  if (message == WM_COPYDATA) {
+    const auto* data = reinterpret_cast<const COPYDATASTRUCT*>(lparam);
+    if (data && data->dwData == kDeepLinkMessage) {
+      if (!data->lpData || data->cbData == 0 || data->cbData > kMaxDeepLinkBytes) return FALSE;
+      std::string url(static_cast<const char*>(data->lpData), data->cbData);
+      if (!IsDeepLink(url)) return FALSE;
+      ReceiveDeepLink(std::move(url));
+      return TRUE;
+    }
+  }
+
   // Give Flutter, including plugins, an opportunity to handle window messages.
   if (flutter_controller_) {
     std::optional<LRESULT> result = flutter_controller_->HandleTopLevelWindowProc(hwnd, message, wparam, lparam);
@@ -236,6 +271,33 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message, WPARAM const wparam
   }
 
   return Win32Window::MessageHandler(hwnd, message, wparam, lparam);
+}
+
+void FlutterWindow::RegisterDeepLinkChannel() {
+  deep_link_channel_ = std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
+      flutter_controller_->engine()->messenger(), "com.plezy/deep_link", &flutter::StandardMethodCodec::GetInstance());
+  deep_link_channel_->SetMethodCallHandler([this](const auto& call, auto result) {
+    if (call.method_name() != "getInitialLink") {
+      result->NotImplemented();
+      return;
+    }
+    // Dart installs its onLink handler before requesting the launch URL.
+    deep_links_ready_ = true;
+    if (pending_deep_link_.empty()) {
+      result->Success();
+    } else {
+      result->Success(flutter::EncodableValue(std::exchange(pending_deep_link_, std::string{})));
+    }
+  });
+}
+
+void FlutterWindow::ReceiveDeepLink(std::string url) {
+  if (!deep_links_ready_) {
+    pending_deep_link_ = std::move(url);
+    return;
+  }
+  flutter::EncodableMap arguments{{flutter::EncodableValue("url"), flutter::EncodableValue(std::move(url))}};
+  deep_link_channel_->InvokeMethod("onLink", std::make_unique<flutter::EncodableValue>(std::move(arguments)));
 }
 
 // ---------------------------------------------------------------------------

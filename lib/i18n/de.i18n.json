@@ -1825,7 +1825,6 @@
     "codeCopied": "Raumcode kopiert",
     "shareInvite": "Einladung teilen",
     "inviteCopied": "Einladung kopiert. Füge sie in eine Nachricht ein.",
-    "inviteMessage": "Komm in meinen Raum für Gemeinsam Schauen in Plezy: Öffne „Gemeinsam Schauen“, wähle „Raum beitreten“ und gib ${code} ein.",
     "openSessionControls": "Sitzungssteuerung für Gemeinsam Schauen öffnen",
     "reconnecting": "Verbindung wird wiederhergestellt …",
     "reconnectingDescription": "Die Verbindung wurde unterbrochen. Du trittst dem Raum automatisch wieder bei.",
@@ -1946,6 +1945,7 @@
     "errors": {
       "invalidCode": "Das ist kein Raumcode. Codes bestehen aus 6 Buchstaben und Ziffern, ohne 0, 1, I, L oder O.",
       "roomNotFound": "Es gibt keinen Raum mit diesem Code. Möglicherweise wurde er beendet.",
+      "inviteRelayMismatch": "Diese Einladung verwendet ein anderes Relay. Stelle für Gemeinsam Schauen das Relay des Gastgebers ein und versuche es erneut.",
       "roomFull": "Dieser Raum ist voll.",
       "roomLocked": "Der Host hat diesen Raum gesperrt.",
       "relayFull": "Gemeinsam Schauen ist gerade ausgelastet. Versuche es später erneut.",

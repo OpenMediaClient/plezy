@@ -1821,7 +1821,6 @@ class _Translations$watchTogether$kk extends Translations$watchTogether$en {
 	@override String get codeCopied => 'Бөлме коды көшірілді';
 	@override String get shareInvite => 'Шақыру жіберу';
 	@override String get inviteCopied => 'Шақыру көшірілді. Оны хабарламаға қойыңыз.';
-	@override String inviteMessage({required Object code}) => 'Plezy-дегі «Бірге көру» бөлмеме қосылыңыз: «Бірге көру» бөлімін ашып, «Бөлмеге қосылу» түймесін таңдаңыз да, ${code} кодын енгізіңіз.';
 	@override String get openSessionControls => 'Басқару элементтерін ашу';
 	@override String get reconnecting => 'Қайта қосылуда...';
 	@override String get reconnectingDescription => 'Байланыс үзілді. Бөлмеге автоматты түрде қайта қосыласыз.';
@@ -3146,6 +3145,7 @@ class _Translations$watchTogether$errors$kk extends Translations$watchTogether$e
 	// Translations
 	@override String get invalidCode => 'Бұл бөлме коды емес. Кодтар 6 әріп пен цифрдан тұрады, оларда 0, 1, I, L немесе O болмайды.';
 	@override String get roomNotFound => 'Бұл кодпен бөлме жоқ. Ол жабылған болуы мүмкін.';
+	@override String get inviteRelayMismatch => 'Бұл шақыру басқа реледі пайдаланады. «Бірге көру» параметрлерінде бөлме иесінің релесін таңдап, қайталап көріңіз.';
 	@override String get roomFull => 'Бұл бөлме толы.';
 	@override String get roomLocked => 'Ұйымдастырушы бұл бөлмені бұғаттады.';
 	@override String get relayFull => 'Бірге көру қызметі қазір шамадан тыс жүктелген. Кейінірек қайталап көріңіз.';
@@ -5040,7 +5040,6 @@ extension on TranslationsKk {
 			'watchTogether.codeCopied' => 'Бөлме коды көшірілді',
 			'watchTogether.shareInvite' => 'Шақыру жіберу',
 			'watchTogether.inviteCopied' => 'Шақыру көшірілді. Оны хабарламаға қойыңыз.',
-			'watchTogether.inviteMessage' => ({required Object code}) => 'Plezy-дегі «Бірге көру» бөлмеме қосылыңыз: «Бірге көру» бөлімін ашып, «Бөлмеге қосылу» түймесін таңдаңыз да, ${code} кодын енгізіңіз.',
 			'watchTogether.openSessionControls' => 'Басқару элементтерін ашу',
 			'watchTogether.reconnecting' => 'Қайта қосылуда...',
 			'watchTogether.reconnectingDescription' => 'Байланыс үзілді. Бөлмеге автоматты түрде қайта қосыласыз.',
@@ -5153,6 +5152,7 @@ extension on TranslationsKk {
 			'watchTogether.ended.lost' => 'Бөлмемен байланыс үзілді',
 			'watchTogether.errors.invalidCode' => 'Бұл бөлме коды емес. Кодтар 6 әріп пен цифрдан тұрады, оларда 0, 1, I, L немесе O болмайды.',
 			'watchTogether.errors.roomNotFound' => 'Бұл кодпен бөлме жоқ. Ол жабылған болуы мүмкін.',
+			'watchTogether.errors.inviteRelayMismatch' => 'Бұл шақыру басқа реледі пайдаланады. «Бірге көру» параметрлерінде бөлме иесінің релесін таңдап, қайталап көріңіз.',
 			'watchTogether.errors.roomFull' => 'Бұл бөлме толы.',
 			'watchTogether.errors.roomLocked' => 'Ұйымдастырушы бұл бөлмені бұғаттады.',
 			'watchTogether.errors.relayFull' => 'Бірге көру қызметі қазір шамадан тыс жүктелген. Кейінірек қайталап көріңіз.',

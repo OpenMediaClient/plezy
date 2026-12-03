@@ -1825,7 +1825,6 @@
     "codeCopied": "Szobakód másolva",
     "shareInvite": "Meghívó megosztása",
     "inviteCopied": "Meghívó másolva. Illeszd be egy üzenetbe.",
-    "inviteMessage": "Csatlakozz a Watch Together-szobámhoz a Plezyben: nyisd meg a Watch Together (Közös nézés) menüt, válaszd a Csatlakozás szobához lehetőséget, és írd be ezt a kódot: ${code}.",
     "openSessionControls": "Watch Together munkamenet-vezérlők megnyitása",
     "reconnecting": "Újracsatlakozás...",
     "reconnectingDescription": "Megszakadt a kapcsolat. Automatikusan visszacsatlakozol a szobához.",
@@ -1946,6 +1945,7 @@
     "errors": {
       "invalidCode": "Ez nem szobakód. A kód 6 betűből és számjegyből áll, 0, 1, I, L és O nélkül.",
       "roomNotFound": "Nincs ilyen kódú szoba. Lehet, hogy már bezárták.",
+      "inviteRelayMismatch": "Ez a meghívó másik közvetítőszervert használ. A közös nézés beállításaiban válaszd ki a házigazda szerverét, majd próbáld újra.",
       "roomFull": "Ez a szoba megtelt.",
       "roomLocked": "A házigazda zárolta ezt a szobát.",
       "relayFull": "A Watch Together jelenleg túlterhelt. Próbáld újra később.",
