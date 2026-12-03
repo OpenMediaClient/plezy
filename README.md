@@ -140,7 +140,7 @@ A modern client for Plex, Jellyfin, and Emby on desktop, mobile, and TV. Built w
 
 ## plezy:// links
 
-Links start Plezy from outside the app. Any link may add `profile=<profile>`: a profile id, a Plex Home user UUID, or a display name (ignoring case; it must match one profile). Plezy switches to that profile first, and a protected profile still asks for its PIN. A link replaces whatever is playing.
+Links start Plezy from outside the app. Any link may add `profile=<profile>`: a profile id, a Plex Home user UUID, or a display name (ignoring case; it must match one profile). Plezy switches to that profile first, and a protected profile still asks for its PIN. Playback links replace whatever is playing.
 
 | Link | Does |
 |---|---|
@@ -148,8 +148,9 @@ Links start Plezy from outside the app. Any link may add `profile=<profile>`: a 
 | `plezy://play?server=<server>&id=<item>` | Plays one item on one server, any backend |
 | `plezy://play?type=movie\|show&tmdb=<n>` | Plays a title from whichever server has it. Use `tmdb`, `tvdb`, `imdb=tt<n>`, or `plex=<hash>` (the Plex GUID without `plex://movie/`) |
 | `plezy://live?channel=<channel>` | Tunes a Live TV channel by key, number, or call sign. Optional `server=<server>` and `start=beginning\|live` |
+| `plezy://watch-together?code=K7M-Q2X` | Joins an existing Watch Together room by code |
 
-For a show, `mode=next` (the default) plays the next episode to watch, and `mode=shuffle` plays the show shuffled. The menu of any movie, show, or episode has **Show link**, and each profile's menu in **Switch Profile** has **Show profile link**. Both show the link as text and a QR code.
+For a show, `mode=next` (the default) plays the next episode to watch, and `mode=shuffle` plays the show shuffled. The menu of any movie, show, or episode has **Show link**, and each profile's menu in **Switch Profile** has **Show profile link**. Both show the link as text and a QR code. **Share Invite** copies the link for the current Watch Together room.
 
 ```sh
 # Android / Android TV, over adb (Home Assistant: remote.turn_on with activity: plezy://...)
