@@ -32,7 +32,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/OpenMediaClient/mpv-build",
       "state" : {
-        "revision" : "ec8e5d4697758c1fdd5a5531b54ec71186feadd7"
+        "revision" : "132c36e5a276dbcd9de5a086652d6301a9566d04"
       }
     },
     {
