@@ -1809,7 +1809,6 @@ class _Translations$watchTogether$ja extends Translations$watchTogether$en {
 	@override String get codeCopied => 'ルームコードをコピーしました';
 	@override String get shareInvite => '招待を共有';
 	@override String get inviteCopied => '招待をコピーしました。メッセージに貼り付けてください。';
-	@override String inviteMessage({required Object code}) => 'Plezyの「一緒に見る」ルームに参加しませんか？「一緒に見る」を開いて「ルームに参加」を選び、${code}を入力してください。';
 	@override String get openSessionControls => '「一緒に見る」セッションのコントロールを開く';
 	@override String get reconnecting => '再接続中…';
 	@override String get reconnectingDescription => '接続が切断されました。自動的にルームに再参加します。';
@@ -3131,6 +3130,7 @@ class _Translations$watchTogether$errors$ja extends Translations$watchTogether$e
 	// Translations
 	@override String get invalidCode => 'ルームコードではありません。コードは0、1、I、L、Oを含まない6文字の英数字です。';
 	@override String get roomNotFound => 'そのコードのルームはありません。終了した可能性があります。';
+	@override String get inviteRelayMismatch => 'この招待は別のリレーを使用しています。「一緒に見る」でホストのリレーを設定してから、もう一度お試しください。';
 	@override String get roomFull => 'そのルームは満員です。';
 	@override String get roomLocked => 'ホストがそのルームをロックしています。';
 	@override String get relayFull => '「一緒に見る」は現在混み合っています。しばらくしてからもう一度お試しください。';
@@ -5022,7 +5022,6 @@ extension on TranslationsJa {
 			'watchTogether.codeCopied' => 'ルームコードをコピーしました',
 			'watchTogether.shareInvite' => '招待を共有',
 			'watchTogether.inviteCopied' => '招待をコピーしました。メッセージに貼り付けてください。',
-			'watchTogether.inviteMessage' => ({required Object code}) => 'Plezyの「一緒に見る」ルームに参加しませんか？「一緒に見る」を開いて「ルームに参加」を選び、${code}を入力してください。',
 			'watchTogether.openSessionControls' => '「一緒に見る」セッションのコントロールを開く',
 			'watchTogether.reconnecting' => '再接続中…',
 			'watchTogether.reconnectingDescription' => '接続が切断されました。自動的にルームに再参加します。',
@@ -5135,6 +5134,7 @@ extension on TranslationsJa {
 			'watchTogether.ended.lost' => 'ルームとの接続が切れました',
 			'watchTogether.errors.invalidCode' => 'ルームコードではありません。コードは0、1、I、L、Oを含まない6文字の英数字です。',
 			'watchTogether.errors.roomNotFound' => 'そのコードのルームはありません。終了した可能性があります。',
+			'watchTogether.errors.inviteRelayMismatch' => 'この招待は別のリレーを使用しています。「一緒に見る」でホストのリレーを設定してから、もう一度お試しください。',
 			'watchTogether.errors.roomFull' => 'そのルームは満員です。',
 			'watchTogether.errors.roomLocked' => 'ホストがそのルームをロックしています。',
 			'watchTogether.errors.relayFull' => '「一緒に見る」は現在混み合っています。しばらくしてからもう一度お試しください。',

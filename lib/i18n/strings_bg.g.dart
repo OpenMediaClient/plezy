@@ -1818,7 +1818,6 @@ class _Translations$watchTogether$bg extends Translations$watchTogether$en {
 	@override String get codeCopied => 'Кодът на стаята е копиран';
 	@override String get shareInvite => 'Сподели покана';
 	@override String get inviteCopied => 'Поканата е копирана. Поставете я в съобщение.';
-	@override String inviteMessage({required Object code}) => 'Присъедини се към моята стая в Plezy: отвори „Гледане заедно“, избери „Присъедини се към стая“ и въведи ${code}.';
 	@override String get openSessionControls => 'Отвори контролите за сесията „Гледане заедно“';
 	@override String get reconnecting => 'Повторно свързване...';
 	@override String get reconnectingDescription => 'Връзката прекъсна. Ще се присъедините отново към стаята автоматично.';
@@ -3143,6 +3142,7 @@ class _Translations$watchTogether$errors$bg extends Translations$watchTogether$e
 	// Translations
 	@override String get invalidCode => 'Това не е код на стая. Кодовете се състоят от 6 букви и цифри, без 0, 1, I, L или O.';
 	@override String get roomNotFound => 'Няма стая с този код. Може вече да е закрита.';
+	@override String get inviteRelayMismatch => 'Тази покана използва друг релеен сървър. Настройте съвместното гледане да използва сървъра на домакина и опитайте отново.';
 	@override String get roomFull => 'Тази стая е пълна.';
 	@override String get roomLocked => 'Организаторът е заключил тази стая.';
 	@override String get relayFull => 'Услугата „Гледане заедно“ в момента е претоварена. Опитайте отново по-късно.';
@@ -5034,7 +5034,6 @@ extension on TranslationsBg {
 			'watchTogether.codeCopied' => 'Кодът на стаята е копиран',
 			'watchTogether.shareInvite' => 'Сподели покана',
 			'watchTogether.inviteCopied' => 'Поканата е копирана. Поставете я в съобщение.',
-			'watchTogether.inviteMessage' => ({required Object code}) => 'Присъедини се към моята стая в Plezy: отвори „Гледане заедно“, избери „Присъедини се към стая“ и въведи ${code}.',
 			'watchTogether.openSessionControls' => 'Отвори контролите за сесията „Гледане заедно“',
 			'watchTogether.reconnecting' => 'Повторно свързване...',
 			'watchTogether.reconnectingDescription' => 'Връзката прекъсна. Ще се присъедините отново към стаята автоматично.',
@@ -5147,6 +5146,7 @@ extension on TranslationsBg {
 			'watchTogether.ended.lost' => 'Връзката със стаята беше загубена',
 			'watchTogether.errors.invalidCode' => 'Това не е код на стая. Кодовете се състоят от 6 букви и цифри, без 0, 1, I, L или O.',
 			'watchTogether.errors.roomNotFound' => 'Няма стая с този код. Може вече да е закрита.',
+			'watchTogether.errors.inviteRelayMismatch' => 'Тази покана използва друг релеен сървър. Настройте съвместното гледане да използва сървъра на домакина и опитайте отново.',
 			'watchTogether.errors.roomFull' => 'Тази стая е пълна.',
 			'watchTogether.errors.roomLocked' => 'Организаторът е заключил тази стая.',
 			'watchTogether.errors.relayFull' => 'Услугата „Гледане заедно“ в момента е претоварена. Опитайте отново по-късно.',

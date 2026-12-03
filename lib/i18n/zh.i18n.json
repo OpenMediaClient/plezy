@@ -1811,7 +1811,6 @@
     "codeCopied": "房间代码已复制",
     "shareInvite": "分享邀请",
     "inviteCopied": "邀请已复制。请将其粘贴到消息中。",
-    "inviteMessage": "加入我在 Plezy 中的“一起看”房间：打开“一起看”，选择“加入房间”，然后输入 ${code}。",
     "openSessionControls": "打开“一起看”会话控制",
     "reconnecting": "正在重新连接…",
     "reconnectingDescription": "连接已中断。你将自动重新加入房间。",
@@ -1931,6 +1930,7 @@
     "errors": {
       "invalidCode": "这不是房间代码。代码由 6 位字母和数字组成，不含 0、1、I、L 或 O。",
       "roomNotFound": "没有使用此代码的房间。该房间可能已结束。",
+      "inviteRelayMismatch": "此邀请使用了其他中继服务器。请将“一起看”设为使用房主的中继服务器，然后重试。",
       "roomFull": "该房间已满。",
       "roomLocked": "主持人已锁定该房间。",
       "relayFull": "“一起看”当前繁忙。请稍后再试。",

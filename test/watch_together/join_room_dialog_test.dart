@@ -149,7 +149,7 @@ void main() {
     expect(_field(tester).text, 'K7M', reason: 'the typed code stays');
   });
 
-  _dialogTest('Paste finds the code in the app invite and in a message written around it', (tester, world) async {
+  _dialogTest('Paste finds the code by itself and in a message written around it', (tester, world) async {
     await _openDialog(tester, world.guest());
 
     Future<String> pasted(String clipboard) async {
@@ -159,7 +159,7 @@ void main() {
       return _field(tester).text;
     }
 
-    expect(await pasted(t.watchTogether.inviteMessage(code: 'K7M-Q2X')), 'K7M-Q2X');
+    expect(await pasted('Join my Watch Together room in Plezy with code K7M-Q2X.'), 'K7M-Q2X');
     expect(await pasted('  k7mq2x\n'), 'K7M-Q2X');
     expect(await pasted('room: K7M\u2011Q2X'), 'K7M-Q2X', reason: 'a non-breaking hyphen is a separator');
     expect(await pasted('Movie starts at 8, the code is k7m-q2x'), 'K7M-Q2X');

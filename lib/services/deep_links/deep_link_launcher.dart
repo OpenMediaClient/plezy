@@ -20,7 +20,6 @@ import '../../utils/live_tv_player_navigation.dart';
 import '../../utils/snackbar_helper.dart';
 import '../../utils/video_player_navigation.dart';
 import '../../watch_together/providers/watch_together_provider.dart';
-import '../../watch_together/services/watch_party_relays.dart';
 import '../../watch_together/widgets/watch_labels.dart';
 import '../catalog/plex_catalog_source.dart';
 import '../data_aggregation_service.dart';
@@ -41,18 +40,17 @@ Future<void> launchDeepLink(BuildContext context, DeepLink link, {required bool 
       await _launchPlayLink(context, link, isOffline: isOffline);
     case LiveLink():
       await _launchLiveLink(context, link, isOffline: isOffline);
-    case WatchTogetherLink(:final code):
-      await _joinWatchTogether(context, code);
+    case WatchTogetherLink():
+      await _joinWatchTogether(context, link);
   }
 }
 
-Future<void> _joinWatchTogether(BuildContext context, String code) async {
+Future<void> _joinWatchTogether(BuildContext context, WatchTogetherLink link) async {
   final watchTogether = context.read<WatchTogetherProvider>();
-  final currentCode = watchTogether.roomCode;
-  if (currentCode != null && normalizeRoomCode(code) == currentCode) return;
-
   try {
-    await watchTogether.joinRoom(code, create: false);
+    await watchTogether.joinInvitedRoom(link.code, relay: link.relay);
+  } on WatchInviteRelayMismatch {
+    if (context.mounted) showGlobalErrorSnackBar(t.watchTogether.errors.inviteRelayMismatch);
   } on owp.PartyException catch (error) {
     if (context.mounted && error.code != owp.ErrorCode.cancelled) {
       showGlobalErrorSnackBar(watchErrorText(error.code));

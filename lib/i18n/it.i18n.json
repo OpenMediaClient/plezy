@@ -1822,7 +1822,6 @@
     "codeCopied": "Codice stanza copiato",
     "shareInvite": "Condividi invito",
     "inviteCopied": "Invito copiato. Incollalo in un messaggio.",
-    "inviteMessage": "Unisciti alla mia stanza di Guarda insieme su Plezy: apri «Guarda insieme», scegli «Unisciti a una stanza» e inserisci ${code}.",
     "openSessionControls": "Apri i controlli della sessione di Guarda insieme",
     "reconnecting": "Riconnessione...",
     "reconnectingDescription": "La connessione si è interrotta. Rientrerai automaticamente nella stanza.",
@@ -1943,6 +1942,7 @@
     "errors": {
       "invalidCode": "Questo non è un codice stanza. I codici sono composti da 6 lettere e cifre, senza 0, 1, I, L o O.",
       "roomNotFound": "Nessuna stanza ha questo codice. Potrebbe essere stata chiusa.",
+      "inviteRelayMismatch": "Questo invito usa un relay diverso. Imposta Guarda insieme per usare il relay dell’host e riprova.",
       "roomFull": "La stanza è piena.",
       "roomLocked": "L'host ha bloccato la stanza.",
       "relayFull": "Guarda insieme è momentaneamente sovraccarico. Riprova più tardi.",

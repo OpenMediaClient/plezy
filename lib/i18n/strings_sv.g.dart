@@ -1818,7 +1818,6 @@ class _Translations$watchTogether$sv extends Translations$watchTogether$en {
 	@override String get codeCopied => 'Rumskod kopierad';
 	@override String get shareInvite => 'Dela inbjudan';
 	@override String get inviteCopied => 'Inbjudan kopierad. Klistra in den i ett meddelande.';
-	@override String inviteMessage({required Object code}) => 'Gå med i mitt Titta tillsammans-rum i Plezy: öppna Titta tillsammans, välj Gå med i rum och ange ${code}.';
 	@override String get openSessionControls => 'Öppna sessionskontroller för Titta tillsammans';
 	@override String get reconnecting => 'Återansluter...';
 	@override String get reconnectingDescription => 'Anslutningen bröts. Du går automatiskt med i rummet igen.';
@@ -3143,6 +3142,7 @@ class _Translations$watchTogether$errors$sv extends Translations$watchTogether$e
 	// Translations
 	@override String get invalidCode => 'Det är inte en rumskod. Koder består av 6 bokstäver och siffror, utan 0, 1, I, L eller O.';
 	@override String get roomNotFound => 'Inget rum har den koden. Det kan ha avslutats.';
+	@override String get inviteRelayMismatch => 'Den här inbjudan använder en annan reläserver. Ställ in Titta tillsammans på värdens reläserver och försök igen.';
 	@override String get roomFull => 'Rummet är fullt.';
 	@override String get roomLocked => 'Värden har låst rummet.';
 	@override String get relayFull => 'Titta tillsammans är hårt belastat just nu. Försök igen senare.';
@@ -5034,7 +5034,6 @@ extension on TranslationsSv {
 			'watchTogether.codeCopied' => 'Rumskod kopierad',
 			'watchTogether.shareInvite' => 'Dela inbjudan',
 			'watchTogether.inviteCopied' => 'Inbjudan kopierad. Klistra in den i ett meddelande.',
-			'watchTogether.inviteMessage' => ({required Object code}) => 'Gå med i mitt Titta tillsammans-rum i Plezy: öppna Titta tillsammans, välj Gå med i rum och ange ${code}.',
 			'watchTogether.openSessionControls' => 'Öppna sessionskontroller för Titta tillsammans',
 			'watchTogether.reconnecting' => 'Återansluter...',
 			'watchTogether.reconnectingDescription' => 'Anslutningen bröts. Du går automatiskt med i rummet igen.',
@@ -5147,6 +5146,7 @@ extension on TranslationsSv {
 			'watchTogether.ended.lost' => 'Anslutningen till rummet bröts',
 			'watchTogether.errors.invalidCode' => 'Det är inte en rumskod. Koder består av 6 bokstäver och siffror, utan 0, 1, I, L eller O.',
 			'watchTogether.errors.roomNotFound' => 'Inget rum har den koden. Det kan ha avslutats.',
+			'watchTogether.errors.inviteRelayMismatch' => 'Den här inbjudan använder en annan reläserver. Ställ in Titta tillsammans på värdens reläserver och försök igen.',
 			'watchTogether.errors.roomFull' => 'Rummet är fullt.',
 			'watchTogether.errors.roomLocked' => 'Värden har låst rummet.',
 			'watchTogether.errors.relayFull' => 'Titta tillsammans är hårt belastat just nu. Försök igen senare.',

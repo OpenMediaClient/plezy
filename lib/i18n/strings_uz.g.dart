@@ -1818,7 +1818,6 @@ class _Translations$watchTogether$uz extends Translations$watchTogether$en {
 	@override String get codeCopied => 'Xona kodi nusxalandi';
 	@override String get shareInvite => 'Taklifni ulashish';
 	@override String get inviteCopied => 'Taklif nusxalandi. Uni xabarga joylashtiring.';
-	@override String inviteMessage({required Object code}) => 'Plezy-dagi "Birgalikda tomosha qilish" xonamga qoʻshiling: "Birgalikda tomosha qilish" boʻlimini oching, "Xonaga qoʻshilish" tugmasini tanlang va ${code} kodini kiriting.';
 	@override String get openSessionControls => 'Boshqaruv elementlarini ochish';
 	@override String get reconnecting => 'Qayta ulanmoqda...';
 	@override String get reconnectingDescription => 'Ulanish uzildi. Xonaga avtomatik ravishda qayta qoʻshilasiz.';
@@ -3143,6 +3142,7 @@ class _Translations$watchTogether$errors$uz extends Translations$watchTogether$e
 	// Translations
 	@override String get invalidCode => 'Bu xona kodi emas. Kodlar 6 ta harf va raqamdan iborat boʻlib, ularda 0, 1, I, L yoki O boʻlmaydi.';
 	@override String get roomNotFound => 'Bunday kodli xona yoʻq. U yakunlangan boʻlishi mumkin.';
+	@override String get inviteRelayMismatch => 'Bu taklif boshqa retranslyatordan foydalanadi. Birga tomosha qilish sozlamalarida mezbonning retranslyatorini tanlab, qayta urinib koʻring.';
 	@override String get roomFull => 'Bu xona toʻla.';
 	@override String get roomLocked => 'Tashkilotchi bu xonani qulflagan.';
 	@override String get relayFull => 'Birgalikda tomosha qilish xizmati hozir band. Keyinroq qaytadan urinib koʻring.';
@@ -5034,7 +5034,6 @@ extension on TranslationsUz {
 			'watchTogether.codeCopied' => 'Xona kodi nusxalandi',
 			'watchTogether.shareInvite' => 'Taklifni ulashish',
 			'watchTogether.inviteCopied' => 'Taklif nusxalandi. Uni xabarga joylashtiring.',
-			'watchTogether.inviteMessage' => ({required Object code}) => 'Plezy-dagi "Birgalikda tomosha qilish" xonamga qoʻshiling: "Birgalikda tomosha qilish" boʻlimini oching, "Xonaga qoʻshilish" tugmasini tanlang va ${code} kodini kiriting.',
 			'watchTogether.openSessionControls' => 'Boshqaruv elementlarini ochish',
 			'watchTogether.reconnecting' => 'Qayta ulanmoqda...',
 			'watchTogether.reconnectingDescription' => 'Ulanish uzildi. Xonaga avtomatik ravishda qayta qoʻshilasiz.',
@@ -5147,6 +5146,7 @@ extension on TranslationsUz {
 			'watchTogether.ended.lost' => 'Xona bilan aloqa uzildi',
 			'watchTogether.errors.invalidCode' => 'Bu xona kodi emas. Kodlar 6 ta harf va raqamdan iborat boʻlib, ularda 0, 1, I, L yoki O boʻlmaydi.',
 			'watchTogether.errors.roomNotFound' => 'Bunday kodli xona yoʻq. U yakunlangan boʻlishi mumkin.',
+			'watchTogether.errors.inviteRelayMismatch' => 'Bu taklif boshqa retranslyatordan foydalanadi. Birga tomosha qilish sozlamalarida mezbonning retranslyatorini tanlab, qayta urinib koʻring.',
 			'watchTogether.errors.roomFull' => 'Bu xona toʻla.',
 			'watchTogether.errors.roomLocked' => 'Tashkilotchi bu xonani qulflagan.',
 			'watchTogether.errors.relayFull' => 'Birgalikda tomosha qilish xizmati hozir band. Keyinroq qaytadan urinib koʻring.',

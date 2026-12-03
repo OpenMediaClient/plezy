@@ -1809,7 +1809,6 @@ class Translations$watchTogether$zh extends Translations$watchTogether$en {
 	@override String get codeCopied => '房间代码已复制';
 	@override String get shareInvite => '分享邀请';
 	@override String get inviteCopied => '邀请已复制。请将其粘贴到消息中。';
-	@override String inviteMessage({required Object code}) => '加入我在 Plezy 中的“一起看”房间：打开“一起看”，选择“加入房间”，然后输入 ${code}。';
 	@override String get openSessionControls => '打开“一起看”会话控制';
 	@override String get reconnecting => '正在重新连接…';
 	@override String get reconnectingDescription => '连接已中断。你将自动重新加入房间。';
@@ -3131,6 +3130,7 @@ class Translations$watchTogether$errors$zh extends Translations$watchTogether$er
 	// Translations
 	@override String get invalidCode => '这不是房间代码。代码由 6 位字母和数字组成，不含 0、1、I、L 或 O。';
 	@override String get roomNotFound => '没有使用此代码的房间。该房间可能已结束。';
+	@override String get inviteRelayMismatch => '此邀请使用了其他中继服务器。请将“一起看”设为使用房主的中继服务器，然后重试。';
 	@override String get roomFull => '该房间已满。';
 	@override String get roomLocked => '主持人已锁定该房间。';
 	@override String get relayFull => '“一起看”当前繁忙。请稍后再试。';
@@ -5022,7 +5022,6 @@ extension on TranslationsZh {
 			'watchTogether.codeCopied' => '房间代码已复制',
 			'watchTogether.shareInvite' => '分享邀请',
 			'watchTogether.inviteCopied' => '邀请已复制。请将其粘贴到消息中。',
-			'watchTogether.inviteMessage' => ({required Object code}) => '加入我在 Plezy 中的“一起看”房间：打开“一起看”，选择“加入房间”，然后输入 ${code}。',
 			'watchTogether.openSessionControls' => '打开“一起看”会话控制',
 			'watchTogether.reconnecting' => '正在重新连接…',
 			'watchTogether.reconnectingDescription' => '连接已中断。你将自动重新加入房间。',
@@ -5135,6 +5134,7 @@ extension on TranslationsZh {
 			'watchTogether.ended.lost' => '与房间的连接已断开',
 			'watchTogether.errors.invalidCode' => '这不是房间代码。代码由 6 位字母和数字组成，不含 0、1、I、L 或 O。',
 			'watchTogether.errors.roomNotFound' => '没有使用此代码的房间。该房间可能已结束。',
+			'watchTogether.errors.inviteRelayMismatch' => '此邀请使用了其他中继服务器。请将“一起看”设为使用房主的中继服务器，然后重试。',
 			'watchTogether.errors.roomFull' => '该房间已满。',
 			'watchTogether.errors.roomLocked' => '主持人已锁定该房间。',
 			'watchTogether.errors.relayFull' => '“一起看”当前繁忙。请稍后再试。',

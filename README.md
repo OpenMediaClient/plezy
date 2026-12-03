@@ -136,11 +136,11 @@ A modern client for Plex, Jellyfin, and Emby on desktop, mobile, and TV. Built w
 [^desktop]: Desktop only.
 [^rt]: Real-time scrobbling on Trakt and Simkl; MyAnimeList and AniList update on completion.
 [^shelf]: Android TV / Fire TV and tvOS.
-[^links]: Android, iOS, macOS, and tvOS.
+[^links]: Android, iOS, macOS, tvOS, Linux, and Windows.
 
 ## plezy:// links
 
-Links start Plezy from outside the app. Any link may add `profile=<profile>`: a profile id, a Plex Home user UUID, or a display name (ignoring case; it must match one profile). Plezy switches to that profile first, and a protected profile still asks for its PIN. Playback links replace whatever is playing.
+Links start Plezy from outside the app. Open, play, and Live TV links may add `profile=<profile>` using a profile id, a Plex Home user UUID, or a display name that matches one profile, ignoring case. Plezy switches to that profile first, and a protected profile still asks for its PIN. Playback links replace whatever is playing.
 
 | Link | Does |
 |---|---|
@@ -148,18 +148,23 @@ Links start Plezy from outside the app. Any link may add `profile=<profile>`: a 
 | `plezy://play?server=<server>&id=<item>` | Plays one item on one server, any backend |
 | `plezy://play?type=movie\|show&tmdb=<n>` | Plays a title from whichever server has it. Use `tmdb`, `tvdb`, `imdb=tt<n>`, or `plex=<hash>` (the Plex GUID without `plex://movie/`) |
 | `plezy://live?channel=<channel>` | Tunes a Live TV channel by key, number, or call sign. Optional `server=<server>` and `start=beginning\|live` |
-| `plezy://watch-together?code=K7M-Q2X` | Joins an existing Watch Together room by code |
+| `plezy://watch-together?code=K7M-Q2X&relay=cHVibGlj` | Joins an existing Watch Together room by code on the configured relay |
 
-For a show, `mode=next` (the default) plays the next episode to watch, and `mode=shuffle` plays the show shuffled. The menu of any movie, show, or episode has **Show link**, and each profile's menu in **Switch Profile** has **Show profile link**. Both show the link as text and a QR code. **Share Invite** copies the link for the current Watch Together room.
+For a show, `mode=next` (the default) plays the next episode to watch, and `mode=shuffle` plays the show shuffled. The menu of any movie, show, or episode has **Show link**, and each profile's menu in **Switch Profile** has **Show profile link**. Both show the link as text and a QR code.
+
+**Share Invite** copies the current room's link. The required `relay` parameter contains the relay's base URL in unpadded URL-safe Base64, or `cHVibGlj` (Base64 for `public`) for the public relays. Recipients must configure the same relay as the host. If you're already in a room, leave it before opening a new invite.
 
 ```sh
 # Android / Android TV, over adb (Home Assistant: remote.turn_on with activity: plezy://...)
 adb shell am start -a android.intent.action.VIEW -d "plezy://play?type=show\&tvdb=81189\&profile=Kids"
 # macOS
 open "plezy://play?type=movie&tmdb=603"
+# Linux
+xdg-open "plezy://play?type=movie&tmdb=603"
 ```
 
 On iOS, use the Open URLs action in Shortcuts.
+On Windows, use `Start-Process 'plezy://play?type=movie&tmdb=603'` in PowerShell.
 
 ## Building from Source
 

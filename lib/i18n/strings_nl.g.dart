@@ -1818,7 +1818,6 @@ class _Translations$watchTogether$nl extends Translations$watchTogether$en {
 	@override String get codeCopied => 'Kamercode gekopieerd';
 	@override String get shareInvite => 'Uitnodiging delen';
 	@override String get inviteCopied => 'Uitnodiging gekopieerd. Plak deze in een bericht.';
-	@override String inviteMessage({required Object code}) => 'Neem deel aan mijn Samen kijken-kamer in Plezy: open Samen kijken, kies "Deelnemen aan kamer" en voer ${code} in.';
 	@override String get openSessionControls => 'Bediening voor Samen kijken openen';
 	@override String get reconnecting => 'Opnieuw verbinden...';
 	@override String get reconnectingDescription => 'De verbinding is verbroken. Je neemt automatisch weer deel aan de kamer.';
@@ -3143,6 +3142,7 @@ class _Translations$watchTogether$errors$nl extends Translations$watchTogether$e
 	// Translations
 	@override String get invalidCode => 'Dat is geen kamercode. Codes bestaan uit 6 letters en cijfers, zonder 0, 1, I, L of O.';
 	@override String get roomNotFound => 'Er is geen kamer met die code. Mogelijk is de kamer gesloten.';
+	@override String get inviteRelayMismatch => 'Deze uitnodiging gebruikt een andere relay. Stel Samen kijken in op de relay van de host en probeer het opnieuw.';
 	@override String get roomFull => 'Die kamer is vol.';
 	@override String get roomLocked => 'De host heeft die kamer vergrendeld.';
 	@override String get relayFull => 'Samen kijken is momenteel druk. Probeer het later opnieuw.';
@@ -5034,7 +5034,6 @@ extension on TranslationsNl {
 			'watchTogether.codeCopied' => 'Kamercode gekopieerd',
 			'watchTogether.shareInvite' => 'Uitnodiging delen',
 			'watchTogether.inviteCopied' => 'Uitnodiging gekopieerd. Plak deze in een bericht.',
-			'watchTogether.inviteMessage' => ({required Object code}) => 'Neem deel aan mijn Samen kijken-kamer in Plezy: open Samen kijken, kies "Deelnemen aan kamer" en voer ${code} in.',
 			'watchTogether.openSessionControls' => 'Bediening voor Samen kijken openen',
 			'watchTogether.reconnecting' => 'Opnieuw verbinden...',
 			'watchTogether.reconnectingDescription' => 'De verbinding is verbroken. Je neemt automatisch weer deel aan de kamer.',
@@ -5147,6 +5146,7 @@ extension on TranslationsNl {
 			'watchTogether.ended.lost' => 'Verbinding met de kamer verbroken',
 			'watchTogether.errors.invalidCode' => 'Dat is geen kamercode. Codes bestaan uit 6 letters en cijfers, zonder 0, 1, I, L of O.',
 			'watchTogether.errors.roomNotFound' => 'Er is geen kamer met die code. Mogelijk is de kamer gesloten.',
+			'watchTogether.errors.inviteRelayMismatch' => 'Deze uitnodiging gebruikt een andere relay. Stel Samen kijken in op de relay van de host en probeer het opnieuw.',
 			'watchTogether.errors.roomFull' => 'Die kamer is vol.',
 			'watchTogether.errors.roomLocked' => 'De host heeft die kamer vergrendeld.',
 			'watchTogether.errors.relayFull' => 'Samen kijken is momenteel druk. Probeer het later opnieuw.',

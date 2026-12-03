@@ -1809,7 +1809,6 @@ class _Translations$watchTogether$ko extends Translations$watchTogether$en {
 	@override String get codeCopied => '방 코드가 복사되었습니다';
 	@override String get shareInvite => '초대 공유';
 	@override String get inviteCopied => '초대 메시지가 복사되었습니다. 메시지에 붙여넣으세요.';
-	@override String inviteMessage({required Object code}) => 'Plezy 함께 보기 방에 초대합니다. \'함께 보기\'를 열고 \'방 참여\'를 선택한 다음 ${code} 코드를 입력하세요.';
 	@override String get openSessionControls => '함께 보기 세션 제어 열기';
 	@override String get reconnecting => '재연결 중...';
 	@override String get reconnectingDescription => '연결이 끊어졌습니다. 자동으로 방에 다시 참여합니다.';
@@ -3131,6 +3130,7 @@ class _Translations$watchTogether$errors$ko extends Translations$watchTogether$e
 	// Translations
 	@override String get invalidCode => '방 코드가 아닙니다. 코드는 0, 1, I, L 또는 O를 제외한 영문자와 숫자 6자리입니다.';
 	@override String get roomNotFound => '해당 코드의 방이 없습니다. 종료되었을 수 있습니다.';
+	@override String get inviteRelayMismatch => '이 초대는 다른 릴레이를 사용합니다. 함께 보기에서 호스트의 릴레이를 사용하도록 설정한 후 다시 시도하세요.';
 	@override String get roomFull => '방이 가득 찼습니다.';
 	@override String get roomLocked => '호스트가 방을 잠갔습니다.';
 	@override String get relayFull => '지금은 함께 보기 이용자가 많습니다. 나중에 다시 시도하세요.';
@@ -5022,7 +5022,6 @@ extension on TranslationsKo {
 			'watchTogether.codeCopied' => '방 코드가 복사되었습니다',
 			'watchTogether.shareInvite' => '초대 공유',
 			'watchTogether.inviteCopied' => '초대 메시지가 복사되었습니다. 메시지에 붙여넣으세요.',
-			'watchTogether.inviteMessage' => ({required Object code}) => 'Plezy 함께 보기 방에 초대합니다. \'함께 보기\'를 열고 \'방 참여\'를 선택한 다음 ${code} 코드를 입력하세요.',
 			'watchTogether.openSessionControls' => '함께 보기 세션 제어 열기',
 			'watchTogether.reconnecting' => '재연결 중...',
 			'watchTogether.reconnectingDescription' => '연결이 끊어졌습니다. 자동으로 방에 다시 참여합니다.',
@@ -5135,6 +5134,7 @@ extension on TranslationsKo {
 			'watchTogether.ended.lost' => '방과의 연결이 끊어졌습니다',
 			'watchTogether.errors.invalidCode' => '방 코드가 아닙니다. 코드는 0, 1, I, L 또는 O를 제외한 영문자와 숫자 6자리입니다.',
 			'watchTogether.errors.roomNotFound' => '해당 코드의 방이 없습니다. 종료되었을 수 있습니다.',
+			'watchTogether.errors.inviteRelayMismatch' => '이 초대는 다른 릴레이를 사용합니다. 함께 보기에서 호스트의 릴레이를 사용하도록 설정한 후 다시 시도하세요.',
 			'watchTogether.errors.roomFull' => '방이 가득 찼습니다.',
 			'watchTogether.errors.roomLocked' => '호스트가 방을 잠갔습니다.',
 			'watchTogether.errors.relayFull' => '지금은 함께 보기 이용자가 많습니다. 나중에 다시 시도하세요.',

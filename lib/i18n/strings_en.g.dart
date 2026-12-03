@@ -4460,9 +4460,6 @@ class Translations$watchTogether$en {
 	/// en: 'Invite copied. Paste it into a message.'
 	String get inviteCopied => 'Invite copied. Paste it into a message.';
 
-	/// en: 'Join my Watch Together room in Plezy: open Watch Together, choose Join Room and enter ${code}.'
-	String inviteMessage({required Object code}) => 'Join my Watch Together room in Plezy: open Watch Together, choose Join Room and enter ${code}.';
-
 	/// en: 'Open Watch Together session controls'
 	String get openSessionControls => 'Open Watch Together session controls';
 
@@ -7594,6 +7591,9 @@ class Translations$watchTogether$errors$en {
 	/// en: 'No room has that code. It may have ended.'
 	String get roomNotFound => 'No room has that code. It may have ended.';
 
+	/// en: 'This invite uses a different relay. Set Watch Together to use the host's relay and try again.'
+	String get inviteRelayMismatch => 'This invite uses a different relay. Set Watch Together to use the host\'s relay and try again.';
+
 	/// en: 'That room is full.'
 	String get roomFull => 'That room is full.';
 
@@ -9757,7 +9757,6 @@ extension on Translations {
 			'watchTogether.codeCopied' => 'Room code copied',
 			'watchTogether.shareInvite' => 'Share Invite',
 			'watchTogether.inviteCopied' => 'Invite copied. Paste it into a message.',
-			'watchTogether.inviteMessage' => ({required Object code}) => 'Join my Watch Together room in Plezy: open Watch Together, choose Join Room and enter ${code}.',
 			'watchTogether.openSessionControls' => 'Open Watch Together session controls',
 			'watchTogether.reconnecting' => 'Reconnecting...',
 			'watchTogether.reconnectingDescription' => 'The connection dropped. You rejoin the room automatically.',
@@ -9870,6 +9869,7 @@ extension on Translations {
 			'watchTogether.ended.lost' => 'Lost the connection to the room',
 			'watchTogether.errors.invalidCode' => 'That isn\'t a room code. Codes have 6 letters and digits, without 0, 1, I, L or O.',
 			'watchTogether.errors.roomNotFound' => 'No room has that code. It may have ended.',
+			'watchTogether.errors.inviteRelayMismatch' => 'This invite uses a different relay. Set Watch Together to use the host\'s relay and try again.',
 			'watchTogether.errors.roomFull' => 'That room is full.',
 			'watchTogether.errors.roomLocked' => 'The host locked that room.',
 			'watchTogether.errors.relayFull' => 'Watch Together is busy right now. Try again later.',

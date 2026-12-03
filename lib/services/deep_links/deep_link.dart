@@ -1,3 +1,5 @@
+import 'dart:collection';
+
 import '../../media/ids.dart';
 import '../../media/media_kind.dart';
 import '../../models/livetv_channel.dart';
@@ -5,6 +7,7 @@ import '../../profiles/profile.dart';
 import '../../screens/video_player/live_tv_session_args.dart';
 import '../../utils/app_logger.dart';
 import '../../utils/external_ids.dart';
+import '../../watch_together/services/watch_party_relays.dart';
 import '../system_shelf_service.dart';
 
 /// A `plezy://` link. The one grammar for every platform: native code
@@ -16,14 +19,13 @@ import '../system_shelf_service.dart';
 /// plezy://play?type=movie|show&tmdb=<n>|tvdb=<n>|imdb=tt<n>|plex=<hash>[&mode=next|shuffle]
 /// plezy://play?content_id=plezy_<serverId>_<itemId>      (launcher shelf rows)
 /// plezy://live?channel=<channel>[&server=<serverId>][&start=beginning|live]
-/// plezy://watch-together?code=<roomCode>
+/// plezy://watch-together?code=<roomCode>&relay=<base64urlRelay>
 /// plezy://external-player/<result>/<session>?...           (external player return links)
 /// ```
 ///
-/// Every link except the external-player return link may add
-/// `profile=<profile>`, matched by [resolveLinkProfile]. The app switches to
-/// that profile before acting on the link; a protected profile still asks
-/// for its PIN.
+/// Open, play, and live links may add `profile=<profile>`, matched by
+/// [resolveLinkProfile]. The app switches to that profile before acting on
+/// the link; a protected profile still asks for its PIN.
 ///
 /// Once a link is written onto an NFC tag or into a home automation it is a
 /// contract: parameters may be added, never renamed.
@@ -39,18 +41,19 @@ sealed class DeepLink {
   static DeepLink? tryParse(String link) {
     final uri = Uri.tryParse(link.trim());
     if (uri == null || uri.scheme != scheme) return null;
+    final host = uri.host.toLowerCase();
     final Map<String, String> params;
     try {
+      if (host == WatchTogetherLink.host) return WatchTogetherLink._parse(uri.queryParametersAll);
       params = uri.queryParameters;
     } on FormatException {
       return null;
     }
     final profile = _param(params, 'profile');
-    return switch (uri.host.toLowerCase()) {
+    return switch (host) {
       OpenLink.host => OpenLink(profile: profile),
       PlayLink.host => PlayLink._parse(params, profile),
       LiveLink.host => LiveLink._parse(params, profile),
-      WatchTogetherLink.host => WatchTogetherLink._parse(params, profile),
       ExternalPlayerReturnLink.host => ExternalPlayerReturnLink(uri),
       _ => null,
     };
@@ -287,19 +290,25 @@ final class LiveLink extends DeepLink {
 
 /// `plezy://watch-together`: join an existing room by its code.
 final class WatchTogetherLink extends DeepLink {
-  const WatchTogetherLink({required this.code, super.profile});
+  const WatchTogetherLink({required this.code, required this.relay});
 
   static const host = 'watch-together';
 
   final String code;
 
-  static WatchTogetherLink? _parse(Map<String, String> params, String? profile) {
-    final code = _param(params, 'code');
-    return code == null ? null : WatchTogetherLink(code: code, profile: profile);
+  /// The decoded relay base URL or the public relay marker.
+  final String relay;
+
+  static WatchTogetherLink? _parse(Map<String, List<String>> params) {
+    final code = params['code']?.singleOrNull?.trim();
+    final encodedRelay = params['relay']?.singleOrNull;
+    if (code == null || code.isEmpty || encodedRelay == null) return null;
+    final relay = decodeInviteRelay(encodedRelay);
+    return relay == null ? null : WatchTogetherLink(code: code, relay: relay);
   }
 
   @override
-  Uri toUri() => DeepLink._uri(host, {'code': code, ..._profileParam});
+  Uri toUri() => DeepLink._uri(host, {'code': code, 'relay': encodeInviteRelay(relay)});
 }
 
 /// `plezy://external-player/<result>/<session>`: an external player handing

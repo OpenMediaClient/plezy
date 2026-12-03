@@ -59,6 +59,7 @@ DISTROS = {
         # bundle rather than trusting this comment - main() below runs it before
         # anything is packaged, and the release workflow runs it again.
         "depends": [
+            "desktop-file-utils",  # postinst refreshes the URL handler cache
             "libgtk-3-0",
             "libepoxy0",
             "libasound2",
@@ -92,6 +93,7 @@ DISTROS = {
         # Fedora splits glvnd: libglvnd-egl carries libEGL.so.1 but the
         # libGLdispatch.so.0 it defers to lives in the base libglvnd package.
         "depends": [
+            "desktop-file-utils",  # its transaction trigger refreshes the URL handler cache
             "gtk3",
             "libepoxy",
             "alsa-lib",

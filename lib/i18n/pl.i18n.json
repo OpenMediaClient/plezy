@@ -1844,7 +1844,6 @@
     "codeCopied": "Skopiowano kod pokoju",
     "shareInvite": "Udostępnij zaproszenie",
     "inviteCopied": "Skopiowano zaproszenie. Wklej je do wiadomości.",
-    "inviteMessage": "Dołącz do mojego pokoju „Oglądaj razem” w Plezy: otwórz „Oglądaj razem”, wybierz „Dołącz do pokoju” i wpisz kod ${code}.",
     "openSessionControls": "Otwórz sterowanie sesją „Oglądaj razem”",
     "reconnecting": "Ponowne łączenie...",
     "reconnectingDescription": "Połączenie zostało przerwane. Ponowne dołączenie do pokoju nastąpi automatycznie.",
@@ -1967,6 +1966,7 @@
     "errors": {
       "invalidCode": "To nie jest kod pokoju. Kod składa się z 6 liter i cyfr, z pominięciem 0, 1, I, L i O.",
       "roomNotFound": "Nie ma pokoju o tym kodzie. Mógł już zostać zamknięty.",
+      "inviteRelayMismatch": "To zaproszenie używa innego serwera pośredniczącego. Ustaw w funkcji Oglądaj razem serwer gospodarza i spróbuj ponownie.",
       "roomFull": "Ten pokój jest pełny.",
       "roomLocked": "Gospodarz zablokował ten pokój.",
       "relayFull": "Funkcja „Oglądaj razem” jest teraz przeciążona. Spróbuj ponownie później.",

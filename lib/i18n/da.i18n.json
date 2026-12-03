@@ -1822,7 +1822,6 @@
     "codeCopied": "Rumkode kopieret",
     "shareInvite": "Del invitation",
     "inviteCopied": "Invitation kopieret. Indsæt den i en besked.",
-    "inviteMessage": "Deltag i mit Se sammen-rum i Plezy: Åbn \"Se sammen\", vælg \"Deltag i rum\", og indtast ${code}.",
     "openSessionControls": "Åbn sessionsstyring for Se sammen",
     "reconnecting": "Genopretter forbindelse...",
     "reconnectingDescription": "Forbindelsen blev afbrudt. Du kommer automatisk ind i rummet igen.",
@@ -1943,6 +1942,7 @@
     "errors": {
       "invalidCode": "Det er ikke en rumkode. Koder består af 6 bogstaver og tal uden 0, 1, I, L eller O.",
       "roomNotFound": "Intet rum har den kode. Det er muligvis afsluttet.",
+      "inviteRelayMismatch": "Denne invitation bruger en anden relayserver. Vælg værtens relayserver i Se sammen, og prøv igen.",
       "roomFull": "Rummet er fuldt.",
       "roomLocked": "Værten har låst rummet.",
       "relayFull": "Der er travlt på Se sammen lige nu. Prøv igen senere.",

@@ -47,13 +47,46 @@ struct _MyApplication {
   GtkApplication parent_instance;
   char** dart_entrypoint_arguments;
   FlView* flutter_view;
+  FlMethodChannel* deep_link_channel;
+  gchar* pending_deep_link;
+  gboolean deep_links_ready;
 };
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
 
+static void deep_link_method_call(FlMethodChannel*, FlMethodCall* call, gpointer data) {
+  MyApplication* self = MY_APPLICATION(data);
+  if (g_strcmp0(fl_method_call_get_name(call), "getInitialLink") != 0) {
+    fl_method_call_respond_not_implemented(call, nullptr);
+    return;
+  }
+
+  // Dart installs its onLink handler before requesting the launch URL.
+  self->deep_links_ready = TRUE;
+  g_autofree gchar* link = g_steal_pointer(&self->pending_deep_link);
+  g_autoptr(FlValue) result = link ? fl_value_new_string(link) : fl_value_new_null();
+  fl_method_call_respond_success(call, result, nullptr);
+}
+
+static void receive_deep_link(MyApplication* self, const gchar* link) {
+  if (!self->deep_links_ready) {
+    g_free(self->pending_deep_link);
+    self->pending_deep_link = g_strdup(link);
+    return;
+  }
+
+  g_autoptr(FlValue) arguments = fl_value_new_map();
+  fl_value_set_string_take(arguments, "url", fl_value_new_string(link));
+  fl_method_channel_invoke_method(self->deep_link_channel, "onLink", arguments, nullptr, nullptr, nullptr);
+}
+
 // Implements GApplication::activate.
 static void my_application_activate(GApplication* application) {
   MyApplication* self = MY_APPLICATION(application);
+  if (GList* windows = gtk_application_get_windows(GTK_APPLICATION(application))) {
+    gtk_window_present(GTK_WINDOW(windows->data));
+    return;
+  }
   GtkWindow* window = GTK_WINDOW(gtk_application_window_new(GTK_APPLICATION(application)));
 
   // Default to traditional titlebar. Set GTK_CSD=1 to use a header bar.
@@ -85,6 +118,12 @@ static void my_application_activate(GApplication* application) {
   // Register Flutter plugins.
   fl_register_plugins(FL_PLUGIN_REGISTRY(self->flutter_view));
 
+  g_autoptr(FlStandardMethodCodec) codec = fl_standard_method_codec_new();
+  self->deep_link_channel = fl_method_channel_new(
+      fl_engine_get_binary_messenger(fl_view_get_engine(self->flutter_view)), "com.plezy/deep_link",
+      FL_METHOD_CODEC(codec));
+  fl_method_channel_set_method_call_handler(self->deep_link_channel, deep_link_method_call, self, nullptr);
+
   // Register the MPV plugin. Video goes to the native Wayland plane; there is no other path, so a session that
   // cannot host one is refused by name rather than played into nothing.
   FlPluginRegistrar* registrar =
@@ -101,23 +140,19 @@ static void my_application_activate(GApplication* application) {
   gtk_widget_grab_focus(GTK_WIDGET(self->flutter_view));
 }
 
-// Implements GApplication::local_command_line.
-static gboolean my_application_local_command_line(GApplication* application, gchar*** arguments, int* exit_status) {
+// Runs in the primary process even when a desktop handler launches Plezy again.
+static int my_application_command_line(GApplication* application, GApplicationCommandLine* command_line) {
   MyApplication* self = MY_APPLICATION(application);
-  // Strip out the first argument as it is the binary name.
-  self->dart_entrypoint_arguments = g_strdupv(*arguments + 1);
-
-  g_autoptr(GError) error = nullptr;
-  if (!g_application_register(application, nullptr, &error)) {
-    g_warning("Failed to register: %s", error->message);
-    *exit_status = 1;
-    return TRUE;
+  g_auto(GStrv) arguments = g_application_command_line_get_arguments(command_line, nullptr);
+  const gchar* link = nullptr;
+  constexpr char kScheme[] = "plezy://";
+  for (gchar** argument = arguments + 1; *argument; ++argument) {
+    if (g_ascii_strncasecmp(*argument, kScheme, sizeof(kScheme) - 1) == 0) link = *argument;
   }
-
+  if (link) receive_deep_link(self, link);
+  if (!self->flutter_view) self->dart_entrypoint_arguments = g_strdupv(arguments + 1);
   g_application_activate(application);
-  *exit_status = 0;
-
-  return TRUE;
+  return 0;
 }
 
 // Implements GApplication::startup.
@@ -133,13 +168,15 @@ static void my_application_shutdown(GApplication* application) {
 // Implements GObject::dispose.
 static void my_application_dispose(GObject* object) {
   MyApplication* self = MY_APPLICATION(object);
+  g_clear_object(&self->deep_link_channel);
+  g_clear_pointer(&self->pending_deep_link, g_free);
   g_clear_pointer(&self->dart_entrypoint_arguments, g_strfreev);
   G_OBJECT_CLASS(my_application_parent_class)->dispose(object);
 }
 
 static void my_application_class_init(MyApplicationClass* klass) {
   G_APPLICATION_CLASS(klass)->activate = my_application_activate;
-  G_APPLICATION_CLASS(klass)->local_command_line = my_application_local_command_line;
+  G_APPLICATION_CLASS(klass)->command_line = my_application_command_line;
   G_APPLICATION_CLASS(klass)->startup = my_application_startup;
   G_APPLICATION_CLASS(klass)->shutdown = my_application_shutdown;
   G_OBJECT_CLASS(klass)->dispose = my_application_dispose;
@@ -151,5 +188,6 @@ MyApplication* my_application_new() {
   g_set_prgname(APPLICATION_ID);
 
   return MY_APPLICATION(g_object_new(
-      my_application_get_type(), "application-id", APPLICATION_ID, "flags", G_APPLICATION_NON_UNIQUE, nullptr));
+      my_application_get_type(), "application-id", APPLICATION_ID, "flags", G_APPLICATION_HANDLES_COMMAND_LINE,
+      nullptr));
 }

@@ -1822,7 +1822,6 @@
     "codeCopied": "Código da sala copiado",
     "shareInvite": "Partilhar convite",
     "inviteCopied": "Convite copiado. Cole-o numa mensagem.",
-    "inviteMessage": "Entra na minha sala do Ver juntos no Plezy: abre \"Ver juntos\", escolhe \"Entrar na sala\" e introduz ${code}.",
     "openSessionControls": "Abrir os controlos da sessão Ver juntos",
     "reconnecting": "A voltar a ligar...",
     "reconnectingDescription": "A ligação caiu. Vai voltar à sala automaticamente.",
@@ -1943,6 +1942,7 @@
     "errors": {
       "invalidCode": "Isto não é um código de sala. Os códigos têm 6 letras e números, sem 0, 1, I, L ou O.",
       "roomNotFound": "Nenhuma sala tem esse código. Pode ter sido encerrada.",
+      "inviteRelayMismatch": "Este convite usa outro relay. Configure o Ver juntos para usar o relay do anfitrião e tente novamente.",
       "roomFull": "Esta sala está cheia.",
       "roomLocked": "O anfitrião bloqueou esta sala.",
       "relayFull": "O Ver juntos está sobrecarregado de momento. Tente novamente mais tarde.",

@@ -1818,7 +1818,6 @@ class _Translations$watchTogether$it extends Translations$watchTogether$en {
 	@override String get codeCopied => 'Codice stanza copiato';
 	@override String get shareInvite => 'Condividi invito';
 	@override String get inviteCopied => 'Invito copiato. Incollalo in un messaggio.';
-	@override String inviteMessage({required Object code}) => 'Unisciti alla mia stanza di Guarda insieme su Plezy: apri «Guarda insieme», scegli «Unisciti a una stanza» e inserisci ${code}.';
 	@override String get openSessionControls => 'Apri i controlli della sessione di Guarda insieme';
 	@override String get reconnecting => 'Riconnessione...';
 	@override String get reconnectingDescription => 'La connessione si è interrotta. Rientrerai automaticamente nella stanza.';
@@ -3143,6 +3142,7 @@ class _Translations$watchTogether$errors$it extends Translations$watchTogether$e
 	// Translations
 	@override String get invalidCode => 'Questo non è un codice stanza. I codici sono composti da 6 lettere e cifre, senza 0, 1, I, L o O.';
 	@override String get roomNotFound => 'Nessuna stanza ha questo codice. Potrebbe essere stata chiusa.';
+	@override String get inviteRelayMismatch => 'Questo invito usa un relay diverso. Imposta Guarda insieme per usare il relay dell’host e riprova.';
 	@override String get roomFull => 'La stanza è piena.';
 	@override String get roomLocked => 'L\'host ha bloccato la stanza.';
 	@override String get relayFull => 'Guarda insieme è momentaneamente sovraccarico. Riprova più tardi.';
@@ -5034,7 +5034,6 @@ extension on TranslationsIt {
 			'watchTogether.codeCopied' => 'Codice stanza copiato',
 			'watchTogether.shareInvite' => 'Condividi invito',
 			'watchTogether.inviteCopied' => 'Invito copiato. Incollalo in un messaggio.',
-			'watchTogether.inviteMessage' => ({required Object code}) => 'Unisciti alla mia stanza di Guarda insieme su Plezy: apri «Guarda insieme», scegli «Unisciti a una stanza» e inserisci ${code}.',
 			'watchTogether.openSessionControls' => 'Apri i controlli della sessione di Guarda insieme',
 			'watchTogether.reconnecting' => 'Riconnessione...',
 			'watchTogether.reconnectingDescription' => 'La connessione si è interrotta. Rientrerai automaticamente nella stanza.',
@@ -5147,6 +5146,7 @@ extension on TranslationsIt {
 			'watchTogether.ended.lost' => 'Connessione alla stanza persa',
 			'watchTogether.errors.invalidCode' => 'Questo non è un codice stanza. I codici sono composti da 6 lettere e cifre, senza 0, 1, I, L o O.',
 			'watchTogether.errors.roomNotFound' => 'Nessuna stanza ha questo codice. Potrebbe essere stata chiusa.',
+			'watchTogether.errors.inviteRelayMismatch' => 'Questo invito usa un relay diverso. Imposta Guarda insieme per usare il relay dell’host e riprova.',
 			'watchTogether.errors.roomFull' => 'La stanza è piena.',
 			'watchTogether.errors.roomLocked' => 'L\'host ha bloccato la stanza.',
 			'watchTogether.errors.relayFull' => 'Guarda insieme è momentaneamente sovraccarico. Riprova più tardi.',

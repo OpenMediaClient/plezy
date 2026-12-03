@@ -1822,7 +1822,6 @@
     "codeCopied": "Romkode kopiert",
     "shareInvite": "Del invitasjon",
     "inviteCopied": "Invitasjon kopiert. Lim den inn i en melding.",
-    "inviteMessage": "Bli med i Se sammen-rommet mitt i Plezy: åpne Se sammen, velg «Bli med i rom» og skriv inn ${code}.",
     "openSessionControls": "Åpne øktkontroller for Se sammen",
     "reconnecting": "Kobler til på nytt...",
     "reconnectingDescription": "Tilkoblingen ble brutt. Du blir automatisk med i rommet igjen.",
@@ -1943,6 +1942,7 @@
     "errors": {
       "invalidCode": "Det er ikke en romkode. Koder har 6 bokstaver og sifre, uten 0, 1, I, L eller O.",
       "roomNotFound": "Ingen rom har den koden. Det kan være avsluttet.",
+      "inviteRelayMismatch": "Denne invitasjonen bruker en annen reléserver. Still inn Se sammen til å bruke vertens reléserver, og prøv igjen.",
       "roomFull": "Rommet er fullt.",
       "roomLocked": "Verten har låst rommet.",
       "relayFull": "Se sammen er opptatt akkurat nå. Prøv igjen senere.",
