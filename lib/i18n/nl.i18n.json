@@ -460,6 +460,8 @@
     "requireProfileSelectionOnOpenDescription": "Toon profielselectie telkens wanneer de app wordt geopend",
     "forceTvMode": "Tv-modus afdwingen",
     "forceTvModeDescription": "Dwing de tv-indeling af op apparaten zonder automatische detectie. Herstart vereist.",
+    "browseByDefault": "Standaard bladeren",
+    "browseByDefaultDescription": "Opent in de bibliotheek het tabblad ‘Bladeren’ in plaats van ‘Aanbevolen’.",
     "startInFullscreen": "Starten in volledig scherm",
     "startInFullscreenDescription": "Open Plezy bij het starten in volledig scherm",
     "exitFullscreenOnPlayerClose": "Volledig scherm verlaten bij sluiten van speler",

@@ -460,6 +460,8 @@
     "requireProfileSelectionOnOpenDescription": "Profilválasztó megjelenítése minden alkalommal, amikor az alkalmazást megnyitod",
     "forceTvMode": "TV-mód kényszerítése",
     "forceTvModeDescription": "TV-elrendezés kényszerítése az automatikus felismeréssel nem rendelkező eszközökön. Újraindítást igényel.",
+    "browseByDefault": "Böngészés alapértelmezés szerint",
+    "browseByDefaultDescription": "A könyvtárban az „Ajánlott” helyett a „Böngészés” lapot nyitja meg.",
     "startInFullscreen": "Indítás teljes képernyőn",
     "startInFullscreenDescription": "A Plezy megnyitása teljes képernyős módban indításkor",
     "exitFullscreenOnPlayerClose": "Kilépés a teljes képernyőből a lejátszó bezárásakor",

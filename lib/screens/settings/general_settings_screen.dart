@@ -51,6 +51,12 @@ class GeneralSettingsScreen extends StatelessWidget {
                 title: t.settings.forceTvMode,
                 subtitle: t.settings.forceTvModeDescription,
               ),
+            SettingSwitchTile(
+              pref: SettingsService.browseByDefault,
+              icon: Symbols.grid_view_rounded,
+              title: t.settings.browseByDefault,
+              subtitle: t.settings.browseByDefaultDescription,
+            ),
           ],
         ),
 

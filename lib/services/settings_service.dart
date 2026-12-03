@@ -896,6 +896,7 @@ class SettingsService extends BaseSharedPreferencesService {
   static const requireProfileSelectionOnOpen = BoolPref('require_profile_selection_on_open');
   static const useExternalPlayer = _UseExternalPlayerPref();
   static const forceTvMode = BoolPref('force_tv_mode');
+  static const browseByDefault = BoolPref('browse_by_default');
   static const visualEffects = EnumPref<VisualEffectsSetting>(
     'visual_effects',
     values: VisualEffectsSetting.values,
@@ -1556,6 +1557,7 @@ class SettingsService extends BaseSharedPreferencesService {
     requireProfileSelectionOnOpen,
     useExternalPlayer,
     forceTvMode,
+    browseByDefault,
     visualEffects,
     ambientLighting,
     audioPassthrough,

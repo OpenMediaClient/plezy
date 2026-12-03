@@ -25,7 +25,7 @@ import '../providers/hidden_libraries_provider.dart';
 import '../providers/libraries_provider.dart';
 import '../providers/multi_server_provider.dart';
 import '../providers/shader_provider.dart';
-import '../screens/libraries/libraries_screen.dart' show visibleLibraryTabs;
+import '../screens/libraries/libraries_screen.dart' show resolveLibraryTab, visibleLibraryTabs;
 import '../screens/libraries/library_browse_grouping.dart';
 import '../utils/global_key_utils.dart';
 import '../utils/video_player_navigation.dart';
@@ -658,16 +658,16 @@ class AgentScopedSettingsCommands {
         save: (v) => storage.saveLibraryGrouping(globalKey, v, profileId: guard.profileId),
       ),
     );
-    final tabs = visibleLibraryTabs(library).map((t) => t.name).toList();
+    final tabs = visibleLibraryTabs(library);
     entries.add(
       _libraryPrefEntry(
         guard,
         storage,
         globalKey,
         LibraryPreference.tab,
-        defaultValue: tabs.first,
-        choices: tabs,
-        current: () => storage.getLibraryTab(globalKey) ?? tabs.first,
+        defaultValue: resolveLibraryTab(tabs).name,
+        choices: tabs.map((tab) => tab.name).toList(),
+        current: () => resolveLibraryTab(tabs, savedTabName: storage.getLibraryTab(globalKey)).name,
         save: (v) => storage.saveLibraryTab(globalKey, v, profileId: guard.profileId),
       ),
     );

@@ -460,6 +460,8 @@
     "requireProfileSelectionOnOpenDescription": "Visa profilval varje gång appen öppnas",
     "forceTvMode": "Tvinga TV-läge",
     "forceTvModeDescription": "Tvinga TV-layout. För enheter som inte upptäcks automatiskt. Kräver omstart.",
+    "browseByDefault": "Bläddra som standard",
+    "browseByDefaultDescription": "Öppnar fliken ”Bläddra” i biblioteket i stället för ”Rekommenderat”.",
     "startInFullscreen": "Starta i helskärm",
     "startInFullscreenDescription": "Öppna Plezy i helskärm vid start",
     "exitFullscreenOnPlayerClose": "Avsluta helskärm vid stängning av spelare",

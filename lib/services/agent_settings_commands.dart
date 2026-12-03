@@ -307,6 +307,7 @@ class AgentSettingsCommands {
     }
     if (key == 'custom_relay_url') return 'nextConnection';
     if (key == 'download_location') return 'nextDownload';
+    if (key == SettingsService.browseByDefault.key) return 'nextLibraryOpen';
     if (_nextPlayback.contains(key)) return 'nextPlayback';
     return 'immediate';
   }

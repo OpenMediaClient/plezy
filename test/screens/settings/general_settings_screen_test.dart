@@ -83,6 +83,29 @@ void main() {
     await disposeHarness(tester, harness);
   });
 
+  testWidgets('shows and persists the Browse by default toggle below Force TV mode', (tester) async {
+    final harness = await pumpGeneralScreen(tester);
+    final title = find.text(t.settings.browseByDefault);
+    final toggle = find.ancestor(of: title, matching: find.byType(SwitchListTile));
+    final settings = SettingsService.instance;
+
+    expect(find.text(t.settings.browseByDefaultDescription), findsOneWidget);
+    expect(tester.getTopLeft(title).dy, greaterThan(tester.getTopLeft(find.text(t.settings.forceTvMode)).dy));
+    expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
+
+    await tester.tap(title);
+    await tester.pumpAndSettle();
+    expect(tester.widget<SwitchListTile>(toggle).value, isTrue);
+    expect(settings.prefs.getBool(SettingsService.browseByDefault.key), isTrue);
+
+    await tester.tap(title);
+    await tester.pumpAndSettle();
+    expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
+    expect(settings.prefs.getBool(SettingsService.browseByDefault.key), isFalse);
+
+    await disposeHarness(tester, harness);
+  });
+
   testWidgets('changes the persisted startup section', (tester) async {
     final harness = await pumpGeneralScreen(tester);
 

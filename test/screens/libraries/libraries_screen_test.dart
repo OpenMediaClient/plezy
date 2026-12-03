@@ -48,6 +48,7 @@ import 'package:plezy/widgets/backend_badge.dart';
 import 'package:plezy/widgets/focusable_tab_chip.dart';
 import 'package:plezy/widgets/hub_section.dart';
 import 'package:plezy/widgets/overlay_sheet.dart';
+import 'package:plezy/widgets/setting_tile.dart';
 import 'package:plezy/utils/platform_detector.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
@@ -204,7 +205,123 @@ void main() {
     });
   }
 
-  testWidgets('stale saved tab cannot replace the current library tab', (tester) async {
+  for (final browseByDefault in [false, true]) {
+    final defaultTab = browseByDefault ? LibraryTabType.browse : LibraryTabType.recommended;
+
+    testWidgets('opens the first library without a saved tab on ${defaultTab.name}', (tester) async {
+      final preferences = _GatedPreferences({
+        if (browseByDefault) SettingsService.browseByDefault.key: true,
+        'selected_library_key': _libraryA.globalKey,
+        'library_tab_${_otherServerLibrary.globalKey}': LibraryTabType.playlists.name,
+      });
+      final harness = await _Harness.create(
+        preferences,
+        libraryOrder: const [_libraryA, _libraryB, _otherServerLibrary],
+      );
+      addTearDown(harness.dispose);
+
+      await harness.pump(tester);
+      expect(harness.controller(tester).index, defaultTab.index);
+
+      // The same library ID on another server has its own saved tab.
+      final loadable = tester.state(find.byType(LibrariesScreen)) as LibraryLoadable;
+      loadable.loadLibraryByKey(_otherServerLibrary.globalKey);
+      await tester.pumpAndSettle();
+      final previousTabIndex = harness.controller(tester).index;
+      expect(previousTabIndex, LibraryTabType.playlists.index);
+
+      loadable.loadLibraryByKey(_libraryB.globalKey);
+      await tester.pumpAndSettle();
+      expect(harness.controller(tester).index, browseByDefault ? defaultTab.index : previousTabIndex);
+
+      final storage = await StorageService.getInstance();
+      expect(storage.getLibraryTab(_libraryA.globalKey), isNull);
+      expect(storage.getLibraryTab(_libraryB.globalKey), isNull);
+    });
+  }
+
+  for (final hasSavedTab in [false, true]) {
+    final description = hasSavedTab
+        ? 'returning to a library keeps its saved Recommended tab after the default changes'
+        : 'returning to a library applies the changed default tab';
+
+    testWidgets(description, (tester) async {
+      final harness = await _Harness.create(
+        _GatedPreferences({
+          'selected_library_key': _libraryA.globalKey,
+          if (hasSavedTab) 'library_tab_${_libraryA.globalKey}': LibraryTabType.recommended.name,
+        }),
+      );
+      addTearDown(harness.dispose);
+      final visible = ValueNotifier(true);
+      addTearDown(visible.dispose);
+      await harness.pump(tester, enabled: visible, viewport: _phoneViewport);
+
+      final screen = tester.state(find.byType(LibrariesScreen)) as TabVisibilityAware;
+      screen.onTabHidden();
+      visible.value = false;
+      await tester.pumpAndSettle();
+
+      await SettingsService.instance.write(SettingsService.browseByDefault, true);
+      visible.value = true;
+      screen.onTabShown();
+      await tester.pumpAndSettle();
+
+      final expectedTitle = hasSavedTab ? t.libraries.tabs.recommended : t.libraries.tabs.browse;
+      final tab = find.widgetWithText(FocusableTabChip, expectedTitle);
+      expect(tester.widget<FocusableTabChip>(tab).isSelected, isTrue);
+    });
+  }
+
+  for (final hasSavedTab in [false, true]) {
+    final description = hasSavedTab
+        ? 'returning through detail and settings routes keeps the saved tab'
+        : 'returning through detail and settings routes applies the library default';
+
+    testWidgets(description, (tester) async {
+      final harness = await _Harness.create(
+        _GatedPreferences({
+          'selected_library_key': _libraryA.globalKey,
+          if (hasSavedTab) 'library_tab_${_libraryA.globalKey}': LibraryTabType.recommended.name,
+        }),
+      );
+      addTearDown(harness.dispose);
+      await harness.pump(tester);
+
+      final navigator = Navigator.of(tester.element(find.byType(LibrariesScreen)));
+      unawaited(navigator.push<void>(MaterialPageRoute(builder: (_) => const Scaffold(body: Text('Show details')))));
+      await tester.pumpAndSettle();
+
+      unawaited(
+        navigator.push<void>(
+          MaterialPageRoute(
+            builder: (_) => Scaffold(
+              body: SettingSwitchTile(
+                pref: SettingsService.browseByDefault,
+                icon: Symbols.grid_view_rounded,
+                title: t.settings.browseByDefault,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(t.settings.browseByDefault));
+      await tester.pumpAndSettle();
+
+      navigator.pop();
+      await tester.pumpAndSettle();
+      expect(find.text('Show details'), findsOneWidget);
+      navigator.pop();
+      await tester.pumpAndSettle();
+
+      final expectedTitle = hasSavedTab ? t.libraries.tabs.recommended : t.libraries.tabs.browse;
+      final tab = find.widgetWithText(FocusableTabChip, expectedTitle);
+      expect(tester.widget<FocusableTabChip>(tab).isSelected, isTrue);
+    }, variant: TargetPlatformVariant.desktop());
+  }
+
+  testWidgets('a pending library selection write cannot replace the current tab', (tester) async {
     final preferences = _GatedPreferences({
       'selected_library_key': _libraryB.globalKey,
       'library_tab_${_libraryA.globalKey}': LibraryTabType.playlists.name,
@@ -221,6 +338,7 @@ void main() {
     final loadable = tester.state(find.byType(LibrariesScreen)) as LibraryLoadable;
     loadable.loadLibraryByKey(_libraryA.globalKey);
     await preferences.blocked;
+    expect(harness.controller(tester).index, LibraryTabType.playlists.index);
 
     loadable.loadLibraryByKey(_libraryB.globalKey);
     await tester.pumpAndSettle();
@@ -231,6 +349,26 @@ void main() {
     await tester.pumpAndSettle();
     expect(selected.last, _libraryB.globalKey);
     expect(harness.controller(tester).index, 1);
+  });
+
+  testWidgets('switching to a shared library keeps the compatible tab when Browse by default is off', (tester) async {
+    final preferences = _GatedPreferences({
+      SettingsService.browseByDefault.key: false,
+      'selected_library_key': _libraryA.globalKey,
+    });
+    final harness = await _Harness.create(preferences, libraryOrder: const [_libraryA, _sharedLibrary]);
+    addTearDown(harness.dispose);
+    await harness.pump(tester);
+
+    final playlists = find.widgetWithText(FocusableTabChip, t.libraries.tabs.playlists);
+    await tester.tap(playlists);
+    await tester.pumpAndSettle();
+    expect(tester.widget<FocusableTabChip>(playlists).isSelected, isTrue);
+
+    (tester.state(find.byType(LibrariesScreen)) as LibraryLoadable).loadLibraryByKey(_sharedLibrary.globalKey);
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<FocusableTabChip>(playlists).isSelected, isTrue);
   });
 
   testWidgets('a tab set change restores the destination library saved tab', (tester) async {
@@ -255,8 +393,9 @@ void main() {
     expect(storage.getLibraryTab(_sharedLibrary.globalKey), LibraryTabType.browse.name);
   });
 
-  testWidgets('restoration applies a saved first tab', (tester) async {
+  testWidgets('restoration applies a saved Recommended tab when Browse is the default', (tester) async {
     final preferences = _GatedPreferences({
+      SettingsService.browseByDefault.key: true,
       'selected_library_key': _libraryB.globalKey,
       'library_tab_${_libraryA.globalKey}': LibraryTabType.recommended.name,
       'library_tab_${_libraryB.globalKey}': LibraryTabType.browse.name,
@@ -274,7 +413,29 @@ void main() {
     expect(harness.controller(tester).index, 0);
   });
 
-  testWidgets('disposal rejects a pending saved-tab continuation', (tester) async {
+  testWidgets('falls back to Browse when a shared library has an unavailable saved tab', (tester) async {
+    final preferences = _GatedPreferences({
+      SettingsService.browseByDefault.key: true,
+      'selected_library_key': _libraryA.globalKey,
+      'library_tab_${_libraryA.globalKey}': LibraryTabType.playlists.name,
+      'library_tab_${_sharedLibrary.globalKey}': LibraryTabType.recommended.name,
+    });
+    final harness = await _Harness.create(preferences, libraryOrder: const [_libraryA, _sharedLibrary]);
+    addTearDown(harness.dispose);
+
+    await harness.pump(tester);
+    expect(harness.controller(tester).index, LibraryTabType.playlists.index);
+
+    (tester.state(find.byType(LibrariesScreen)) as LibraryLoadable).loadLibraryByKey(_sharedLibrary.globalKey);
+    await tester.pumpAndSettle();
+
+    expect(harness.controller(tester).index, 0);
+    expect(tester.widget<LibraryBrowseTab>(find.byType(LibraryBrowseTab)).isActive, isTrue);
+    final storage = await StorageService.getInstance();
+    expect(storage.getLibraryTab(_sharedLibrary.globalKey), LibraryTabType.recommended.name);
+  });
+
+  testWidgets('disposal is safe while a library selection write is pending', (tester) async {
     final preferences = _GatedPreferences({
       'selected_library_key': _libraryB.globalKey,
       'library_tab_${_libraryA.globalKey}': LibraryTabType.playlists.name,

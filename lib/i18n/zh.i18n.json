@@ -460,6 +460,8 @@
     "requireProfileSelectionOnOpenDescription": "每次打开应用时都显示用户资料选择界面",
     "forceTvMode": "强制 TV 模式",
     "forceTvModeDescription": "强制 TV 布局。适用于无法自动检测的设备。需要重启。",
+    "browseByDefault": "默认打开浏览",
+    "browseByDefaultDescription": "打开媒体库时，显示“浏览”标签页，而不是“推荐”标签页。",
     "startInFullscreen": "以全屏模式启动",
     "startInFullscreenDescription": "启动时以全屏模式打开 Plezy",
     "exitFullscreenOnPlayerClose": "关闭播放器时退出全屏",

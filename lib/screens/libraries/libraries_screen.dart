@@ -53,6 +53,16 @@ List<LibraryTabType> visibleLibraryTabs(MediaLibrary library) {
   ];
 }
 
+/// Resolve a saved tab against the tabs available in this library.
+LibraryTabType resolveLibraryTab(List<LibraryTabType> tabs, {String? savedTabName, LibraryTabType? currentTab}) {
+  return tabs.firstWhere(
+    (tab) => tab.name == savedTabName,
+    orElse: () => SettingsService.instance.read(SettingsService.browseByDefault)
+        ? LibraryTabType.browse
+        : currentTab ?? tabs.first,
+  );
+}
+
 /// Entries of the narrow-phone toolbar's ⋮ menu.
 enum _LibrariesToolbarAction { manageLibraries, refresh }
 
@@ -83,6 +93,12 @@ class _LibrariesScreenState extends State<LibrariesScreen>
   final _playlistsTabKey = GlobalKey();
 
   String? _selectedLibraryGlobalKey;
+  bool? _lastAppliedBrowseByDefault;
+  bool _routeIsCurrent = true;
+
+  bool get _browseByDefault => SettingsService.instance.read(SettingsService.browseByDefault);
+  bool get _browseDefaultChanged =>
+      _lastAppliedBrowseByDefault != null && _lastAppliedBrowseByDefault != _browseByDefault;
 
   /// Flag to prevent onTabChanged from focusing when we're programmatically changing tabs
   bool _isRestoringTab = false;
@@ -146,6 +162,21 @@ class _LibrariesScreenState extends State<LibrariesScreen>
     initTabNavigation();
 
     _scheduleInitializeWithLibraries();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final wasCurrent = _routeIsCurrent;
+    _routeIsCurrent = ModalRoute.isCurrentOf(context) ?? true;
+
+    // Popping a detail route can reveal this library again without a tab change.
+    if (wasCurrent || !_routeIsCurrent || !_browseDefaultChanged) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _routeIsCurrent && TickerMode.getValuesNotifier(context).value.enabled) {
+        onTabShown();
+      }
+    });
   }
 
   /// Run [_initializeWithLibraries] after the current frame, at most once per
@@ -540,24 +571,13 @@ class _LibrariesScreenState extends State<LibrariesScreen>
       });
     }
 
-    // Save selected library key and restore saved tab (async — safe after state is consistent)
     final storage = await StorageService.getInstance();
     if (!mounted || _selectedLibraryGlobalKey != libraryGlobalKey) return;
+
+    _restoreLibraryTab(storage.getLibraryTab(libraryGlobalKey), currentTab: _visibleTabs[tabController.index]);
+
     await storage.saveSelectedLibraryKey(libraryGlobalKey);
     if (!mounted || _selectedLibraryGlobalKey != libraryGlobalKey) return;
-
-    // Restore saved tab by name
-    final savedTabName = storage.getLibraryTab(libraryGlobalKey);
-    final savedType = LibraryTabType.values.where((t) => t.name == savedTabName).firstOrNull;
-    final targetTabIndex = savedType != null ? _visibleTabs.indexOf(savedType) : -1;
-    if (targetTabIndex >= 0 && targetTabIndex != tabController.index) {
-      // Set flag to prevent _onTabChanged from triggering focus
-      _isRestoringTab = true;
-      // Use animateTo with zero duration for instant switch without animation race conditions
-      tabController.animateTo(targetTabIndex, duration: Duration.zero);
-      // Clear flag synchronously - animateTo with zero duration completes immediately
-      _isRestoringTab = false;
-    }
 
     // Focus is handled by onDataLoaded callbacks from each tab.
     // However, on first load the tab might finish loading before the tab index
@@ -567,6 +587,18 @@ class _LibrariesScreenState extends State<LibrariesScreen>
         _focusCurrentTab();
       }
     });
+  }
+
+  void _restoreLibraryTab(String? savedTabName, {LibraryTabType? currentTab}) {
+    _lastAppliedBrowseByDefault = _browseByDefault;
+    final targetTab = resolveLibraryTab(_visibleTabs, savedTabName: savedTabName, currentTab: currentTab);
+    final targetTabIndex = _visibleTabs.indexOf(targetTab);
+    if (targetTabIndex != tabController.index) {
+      // Changing the default or restoring a saved tab must not save a new choice.
+      _isRestoringTab = true;
+      tabController.animateTo(targetTabIndex, duration: Duration.zero);
+      _isRestoringTab = false;
+    }
   }
 
   /// Refetch content in place (stale-resume sweep from MainScreen, #2043).
@@ -585,12 +617,25 @@ class _LibrariesScreenState extends State<LibrariesScreen>
     _refreshSelectedLibraryTabs();
   }
 
-  /// Returning to the Libraries tab consumes push-marked staleness (#1646)
-  /// for the visible library tab only; hidden tabs consume on their own
-  /// activation, and a library switch reloads unconditionally anyway.
   @override
-  void onTabShown() {
-    if (_selectedLibraryGlobalKey == null) return;
+  void onTabShown() => unawaited(_refreshVisibleTab());
+
+  Future<void> _refreshVisibleTab() async {
+    final libraryGlobalKey = _selectedLibraryGlobalKey;
+    if (libraryGlobalKey == null) return;
+
+    // Bottom navigation keeps this screen mounted, so it can become visible
+    // after a settings change without loading the selected library again.
+    if (_browseDefaultChanged) {
+      final storage = await StorageService.getInstance();
+      if (!mounted || _selectedLibraryGlobalKey != libraryGlobalKey) return;
+      if (_browseDefaultChanged) {
+        _restoreLibraryTab(storage.getLibraryTab(libraryGlobalKey));
+      }
+    }
+
+    // Only the active tab consumes push-marked staleness (#1646). Hidden tabs
+    // refresh when they become active.
     final Object? tabState = _getTabState(tabController.index);
     if (tabState is BaseLibraryTabState) tabState.refreshIfLibraryContentStale();
   }

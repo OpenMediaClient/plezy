@@ -460,6 +460,8 @@
     "requireProfileSelectionOnOpenDescription": "Profilauswahl bei jedem Öffnen der App anzeigen",
     "forceTvMode": "TV-Modus erzwingen",
     "forceTvModeDescription": "TV-Layout erzwingen. Für Geräte ohne automatische Erkennung. Neustart erforderlich.",
+    "browseByDefault": "Standardmäßig durchsuchen",
+    "browseByDefaultDescription": "Öffnet in der Bibliothek den Tab „Durchsuchen“ anstelle von „Empfohlen“.",
     "startInFullscreen": "Im Vollbildmodus starten",
     "startInFullscreenDescription": "Plezy beim Start im Vollbildmodus öffnen",
     "exitFullscreenOnPlayerClose": "Vollbild beim Schließen des Players beenden",
