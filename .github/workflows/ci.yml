@@ -1,20 +1,19 @@
 name: CI - Sanity Checks
 
 on:
-  push:
-    branches:
-      - main
   # Keep untrusted code on the read-only pull_request event. Never use pull_request_target here.
   pull_request:
+    # Metadata edits must not supersede the existing required check suite.
+    types: [opened, synchronize, reopened, ready_for_review]
     branches:
       - main
   workflow_dispatch:
     inputs:
       build_linux_packages:
         description: >
-          Smoke-build the Linux deb/rpm/pacman packages. Off by default: it needs
-          a release build plus fpm, and build.yml only packages from main, so this
-          is the only way to exercise linux/packaging from a branch.
+          Smoke-build the Linux deb/rpm/pacman packages. Off by default for manual
+          runs because the checks need a release build plus fpm. Pull requests
+          that affect Linux packaging run these checks automatically.
         default: false
         type: boolean
 
@@ -23,8 +22,33 @@ env:
   FLUTTER_VERSION: "3.47.1"
 
 jobs:
+  changes:
+    name: Select sanity checks
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      jobs: ${{ steps.select.outputs.jobs }}
+      apple_matrix: ${{ steps.select.outputs.apple_matrix }}
+      windows_matrix: ${{ steps.select.outputs.windows_matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Run selector tests
+        run: python3 scripts/checks/test_select_ci_jobs.py
+      - name: Select jobs for the changed files
+        id: select
+        env:
+          MANUAL_LINUX_PACKAGES: ${{ inputs.build_linux_packages }}
+        run: python3 scripts/checks/select_ci_jobs.py
+
   analyze:
-    name: Code Analysis
+    name: ${{ needs.changes.result == 'skipped' && 'Code Analysis (skipped)' || 'Code Analysis' }}
+    needs: changes
+    if: ${{ contains(fromJSON(needs.changes.outputs.jobs), 'analyze') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -56,6 +80,10 @@ jobs:
 
       - name: Install wakelock_plus development dependencies
         working-directory: packages/wakelock_plus
+        run: flutter pub get --enforce-lockfile --no-example
+
+      - name: Validate SAF Util lockfile
+        working-directory: packages/saf_util
         run: flutter pub get --enforce-lockfile --no-example
 
       - name: Verify generated files committed
@@ -105,7 +133,9 @@ jobs:
           fi
 
   test:
-    name: Unit Tests
+    name: ${{ needs.changes.result == 'skipped' && 'Unit Tests (skipped)' || 'Unit Tests' }}
+    needs: changes
+    if: ${{ contains(fromJSON(needs.changes.outputs.jobs), 'test') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -165,6 +195,8 @@ jobs:
 
   android-test:
     name: Android JVM and Native Tests
+    needs: changes
+    if: ${{ contains(fromJSON(needs.changes.outputs.jobs), 'android-test') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -233,7 +265,9 @@ jobs:
         run: ./gradlew :app:lintDebug
 
   native-format:
-    name: Native Formatting
+    name: ${{ needs.changes.result == 'skipped' && 'Native Formatting (skipped)' || 'Native Formatting' }}
+    needs: changes
+    if: ${{ contains(fromJSON(needs.changes.outputs.jobs), 'native-format') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -254,6 +288,8 @@ jobs:
 
   linux-native-test:
     name: Linux native reliability (${{ matrix.sanitizer }})
+    needs: changes
+    if: ${{ contains(fromJSON(needs.changes.outputs.jobs), 'linux-native-test') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -324,36 +360,29 @@ jobs:
 
   apple-native-test:
     name: Apple native reliability (${{ matrix.platform }})
+    needs: changes
+    if: ${{ contains(fromJSON(needs.changes.outputs.jobs), 'apple-native-test') }}
     runs-on: macos-26
     permissions:
       contents: read
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - platform: iOS
-            project_directory: ios
-            workspace: ios/Runner.xcworkspace
-            simulator_runtime: iOS
-            simulator_platform: iOS
-            static_destination: ""
-          - platform: macOS
-            project_directory: macos
-            workspace: macos/Runner.xcworkspace
-            simulator_runtime: ""
-            simulator_platform: ""
-            static_destination: platform=macOS
-          - platform: tvOS
-            project_directory: tvos
-            workspace: tvos/Runner.xcworkspace
-            simulator_runtime: tvOS
-            simulator_platform: tvOS
-            static_destination: ""
+      matrix: ${{ fromJSON(needs.changes.outputs.apple_matrix) }}
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+
+      - name: Verify shared Apple mpv pin
+        if: matrix.platform != 'tvOS'
+        run: ruby tvos/scripts/test_wire_mpv.rb --name test_all_apple_targets_pin_the_native_package_to_one_commit
+
+      - name: Verify tvOS project wiring
+        if: matrix.platform == 'tvOS'
+        run: |
+          ruby tvos/scripts/test_wire_mpv.rb
+          ruby tvos/scripts/test_wire_top_shelf.rb
 
       - name: Setup Flutter
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
@@ -398,12 +427,6 @@ jobs:
       - name: Install tvOS CocoaPods dependencies
         if: matrix.platform == 'tvOS'
         run: tvos/scripts/pod_install.sh
-
-      - name: Verify tvOS project wiring
-        if: matrix.platform == 'tvOS'
-        run: |
-          ruby tvos/scripts/test_wire_mpv.rb
-          ruby tvos/scripts/test_wire_top_shelf.rb
 
       - name: Select Apple test destination
         env:
@@ -455,19 +478,14 @@ jobs:
 
   windows-native-test:
     name: Windows native reliability (${{ matrix.arch }})
+    needs: changes
+    if: ${{ contains(fromJSON(needs.changes.outputs.jobs), 'windows-native-test') }}
     runs-on: ${{ matrix.runner }}
     permissions:
       contents: read
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - arch: x64
-            runner: windows-latest
-            flutter_setup: action
-          - arch: arm64
-            runner: windows-11-arm
-            flutter_setup: git
+      matrix: ${{ fromJSON(needs.changes.outputs.windows_matrix) }}
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -540,6 +558,8 @@ jobs:
 
   dependency-check:
     name: Dependency Validation
+    needs: changes
+    if: ${{ contains(fromJSON(needs.changes.outputs.jobs), 'dependency-check') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -572,6 +592,8 @@ jobs:
 
   server:
     name: Server checks
+    needs: changes
+    if: ${{ contains(fromJSON(needs.changes.outputs.jobs), 'server') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -593,6 +615,8 @@ jobs:
 
   website:
     name: Website checks
+    needs: changes
+    if: ${{ contains(fromJSON(needs.changes.outputs.jobs), 'website') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -622,6 +646,8 @@ jobs:
 
   flatpak:
     name: Flatpak release checks
+    needs: changes
+    if: ${{ contains(fromJSON(needs.changes.outputs.jobs), 'flatpak') }}
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -649,15 +675,11 @@ jobs:
   # transitive libraries the bundled libmpv drags in. This can, by reading the
   # built bundle back with ldd.
   #
-  # Runs on every push to main and on request, but not on pull requests: it
-  # needs a release build plus fpm, which is minutes of runner time that most
-  # changes here have no reason to pay. That buys post-merge detection rather
-  # than pre-merge, which is the deliberate trade. Dispatch it from a branch
-  # with build_linux_packages when touching linux/packaging - which is the only
-  # way to exercise it before merging.
+  # Runs when a PR affects Linux packaging or when selected for a manual run.
   linux-packages:
     name: Linux package smoke build
-    if: ${{ inputs.build_linux_packages || github.event_name == 'push' }}
+    needs: changes
+    if: ${{ contains(fromJSON(needs.changes.outputs.jobs), 'linux-packages') }}
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -871,3 +893,33 @@ jobs:
           path: packages/plezy-linux-x64.rpm
           if-no-files-found: error
           retention-days: 7
+
+  sanity-ci:
+    # GitHub accepts a skipped check as passing. Use a separate name when CI is skipped.
+    name: >-
+      ${{ (github.event_name == 'pull_request' && needs.changes.result != 'skipped') && 'Sanity CI' ||
+          'Sanity CI (skipped)' }}
+    if: ${{ always() && github.event_name == 'pull_request' && needs.changes.result != 'skipped' }}
+    needs:
+      - changes
+      - analyze
+      - test
+      - android-test
+      - native-format
+      - linux-native-test
+      - apple-native-test
+      - windows-native-test
+      - dependency-check
+      - server
+      - website
+      - flatpak
+      - linux-packages
+      - rpm-package-smoke
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Require the selected checks to pass
+        env:
+          JOB_RESULTS: ${{ toJSON(needs) }}
+        run: |
+          jq -e '.changes.result == "success" and all(.[]; .result == "success" or .result == "skipped")' <<< "$JOB_RESULTS"

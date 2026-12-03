@@ -9,13 +9,15 @@ MODE="check"
 case "${1:---check}" in
   --check) MODE="check" ;;
   --fix|--write) MODE="fix" ;;
+  --list-files) MODE="list" ;;
   -h|--help)
-    echo "Usage: scripts/format_native.sh [--check|--fix]"
+    echo "Usage: scripts/format_native.sh [--check|--fix|--list-files]"
+    echo "--list-files prints the checked paths, separated by NUL bytes."
     exit 0
     ;;
   *)
     echo "Unknown argument: $1" >&2
-    echo "Usage: scripts/format_native.sh [--check|--fix]" >&2
+    echo "Usage: scripts/format_native.sh [--check|--fix|--list-files]" >&2
     exit 2
     ;;
 esac
@@ -25,11 +27,15 @@ KTLINT_SHA256="a16be01dcc480aab2f55f444b620142152f66e31564b3b9376506d624c28a2ad"
 KTLINT_URL="https://github.com/ktlint/ktlint/releases/download/$KTLINT_VERSION/ktlint"
 KTLINT_BIN="$ROOT/.dart_tool/native-format/ktlint-$KTLINT_VERSION"
 KTLINT_TMP=""
+NATIVE_FILES_TMP=""
 JAVA_BIN_DIR=""
 
 cleanup() {
   if [ -n "$KTLINT_TMP" ]; then
     rm -f -- "$KTLINT_TMP"
+  fi
+  if [ -n "$NATIVE_FILES_TMP" ]; then
+    rm -f -- "$NATIVE_FILES_TMP"
   fi
 }
 trap cleanup EXIT
@@ -179,6 +185,10 @@ run_ktlint() {
 }
 
 append_native_files() {
+  local file
+  NATIVE_FILES_TMP="$(mktemp "${TMPDIR:-/tmp}/plezy-native-files.XXXXXX")"
+  git ls-files -z -- "$@" > "$NATIVE_FILES_TMP" || return $?
+
   while IFS= read -r -d '' file; do
     case "$file" in
       android/app/src/main/cpp/include/*) continue ;;
@@ -194,7 +204,7 @@ append_native_files() {
       *.swift) swift_files+=("$file") ;;
       *.c|*.cc|*.cpp|*.h|*.hpp|*.m|*.mm) clang_files+=("$file") ;;
     esac
-  done < <(git ls-files -z -- "$@")
+  done < "$NATIVE_FILES_TMP"
 }
 
 ktlint_files=()
@@ -211,6 +221,13 @@ append_native_files \
   'linux/**/*.[ch]' 'linux/**/*.cc' 'linux/**/*.cpp' 'linux/**/*.hpp' \
   'windows/**/*.[ch]' 'windows/**/*.cc' 'windows/**/*.cpp' 'windows/**/*.hpp' \
   'shared/**/*.[ch]' 'shared/**/*.cc' 'shared/**/*.cpp' 'shared/**/*.hpp'
+
+if [ "$MODE" = "list" ]; then
+  for file in "${ktlint_files[@]}" "${swift_files[@]}" "${clang_files[@]}"; do
+    printf '%s\0' "$file"
+  done
+  exit 0
+fi
 
 FAILED=0
 

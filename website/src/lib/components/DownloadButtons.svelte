@@ -3,8 +3,9 @@
   import AndroidIcon from "~icons/simple-icons/android";
   import LinuxIcon from "~icons/devicon-plain/linux";
   import ChevronDownIcon from "~icons/heroicons/chevron-down-solid";
+  import PhoneIcon from "~icons/heroicons/device-phone-mobile-solid";
   import WindowsIcon from "./WindowsIcon.svelte";
-  import { ANDROID_INSTALL_URL, RPM_INSTALL_URL, linuxArchitectures, releaseAsset } from "#lib/content/downloads.ts";
+  import { ANDROID_INSTALL_URL, linuxArchitectures, releaseAsset } from "#lib/content/downloads.ts";
 
   const componentId = $props.id();
   const linuxPanelId = `${componentId}-linux-downloads`;
@@ -36,22 +37,6 @@
   </a>
 
   <div class="desktop-buttons">
-    <a
-      href={releaseAsset("plezy-windows-installer.exe")}
-      class="desktop-button"
-    >
-      <WindowsIcon />
-      Windows
-    </a>
-
-    <a
-      href={releaseAsset("plezy-macos.dmg")}
-      class="desktop-button"
-    >
-      <AppleIcon />
-      macOS
-    </a>
-
     <div class="linux-control" use:hoverDisclosure>
       <button
         type="button"
@@ -70,31 +55,52 @@
 
       <div
         id={linuxPanelId}
-        class="linux-menu"
+        class="linux-popup"
         class:open={showDropdown}
         aria-hidden={!showDropdown}
         inert={!showDropdown}
       >
-        {#each linuxArchitectures as arch, i}
-          {#if i > 0}
-            <div class="linux-separator" aria-hidden="true"></div>
-          {/if}
-          <div class="linux-arch-label">{arch.label}</div>
-          {#each arch.formats as format}
-            <a href={format.url} onclick={() => { linuxOpen = false; }} class="linux-menu-item">
-              {format.label}
-            </a>
+        <div class="linux-menu">
+          {#each linuxArchitectures as arch, i}
+            {#if i > 0}
+              <div class="linux-separator" aria-hidden="true"></div>
+            {/if}
+            <div class="linux-arch-label">{arch.label}</div>
+            {#each arch.formats as format}
+              <a href={format.url} onclick={() => { linuxOpen = false; }} class="linux-menu-item">
+                {format.label}
+              </a>
+            {/each}
           {/each}
-        {/each}
-        <div class="linux-separator" aria-hidden="true"></div>
-        <a href={RPM_INSTALL_URL} onclick={() => { linuxOpen = false; }} class="linux-menu-item">RPM repository</a>
+        </div>
       </div>
+    </div>
+
+    <a
+      href={releaseAsset("plezy-windows-installer.exe")}
+      class="desktop-button"
+    >
+      <WindowsIcon />
+      Windows
+    </a>
+
+    <div class="apple-buttons">
+      <a href={releaseAsset("plezy-macos.dmg")} class="desktop-button">
+        <AppleIcon />
+        macOS
+      </a>
+
+      <a href="https://github.com/OpenMediaClient/plezy/blob/main/README.md#ios-and-apple-tv" class="desktop-button">
+        <PhoneIcon />
+        iOS / Apple TV
+      </a>
     </div>
   </div>
 </div>
 
 <style>
   .download-buttons {
+    container-type: inline-size;
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
@@ -104,6 +110,11 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
+  }
+
+  .apple-buttons {
+    display: flex;
+    gap: inherit;
   }
 
   .android-button,
@@ -181,28 +192,36 @@
     height: 0.75rem;
   }
 
-  .linux-menu {
+  .linux-popup {
     position: absolute;
-    bottom: calc(100% + 0.5rem);
-    right: 0;
+    bottom: 100%;
+    inset-inline-start: 0;
     z-index: 10;
     width: min(16rem, calc(100vw - 2rem));
+    /* Keep the gap between the button and the menu inside the hover area. */
+    padding-block-end: 0.5rem;
+    visibility: hidden;
+    transition: visibility var(--motion-normal) var(--ease-standard);
+  }
+
+  .linux-popup.open {
+    visibility: visible;
+  }
+
+  .linux-menu {
     overflow: hidden;
     border-radius: var(--radius-lg);
     padding: 0.375rem;
     background: var(--color-surface-highest);
     opacity: 0;
-    visibility: hidden;
     transform: translateY(0.5rem);
     transition:
       opacity var(--motion-normal) var(--ease-standard),
-      transform var(--motion-normal) var(--ease-standard),
-      visibility var(--motion-normal) var(--ease-standard);
+      transform var(--motion-normal) var(--ease-standard);
   }
 
-  .linux-menu.open {
+  .linux-popup.open .linux-menu {
     opacity: 1;
-    visibility: visible;
     transform: translateY(0);
   }
 
@@ -241,9 +260,17 @@
     background: rgb(237 237 237 / 0.12);
   }
 
+  @container (max-width: 32rem) {
+    .desktop-button {
+      gap: 0.375rem;
+      padding-inline: 0.625rem;
+    }
+  }
+
   @media (max-width: 460px) {
     .android-button,
-    .desktop-button {
+    .desktop-button,
+    .apple-buttons {
       flex: 1 1 auto;
     }
   }

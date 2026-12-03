@@ -17,7 +17,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-unset VITE_FDROID_FINGERPRINT VITE_RPM_REPO_AVAILABLE
+unset VITE_FDROID_FINGERPRINT
 if [[ -f "$feed/status.json" ]]; then
   mkdir static/fdroid
   fdroid_static=static/fdroid
@@ -30,7 +30,6 @@ if [[ -n "$rpm" && -f "$rpm/repodata/repomd.xml" ]]; then
   mkdir static/rpm
   rpm_static=static/rpm
   cp -R "$rpm/." "$rpm_static/"
-  export VITE_RPM_REPO_AVAILABLE=true
 fi
 
 PLEZY_PAGES=true bun run build

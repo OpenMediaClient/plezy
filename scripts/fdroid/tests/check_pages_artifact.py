@@ -50,14 +50,7 @@ class PagesArtifactTest(unittest.TestCase):
                 runpy.run_path(str(script), run_name="__main__")
             fetch.assert_called_once()
 
-    def test_normal_website_build_includes_the_rpm_page(self) -> None:
-        website = PROJECT_DIR / "website"
-        result = subprocess.run(["bun", "run", "build"], cwd=website, capture_output=True, text=True)
-        self.assertEqual(0, result.returncode, result.stderr)
-        page = (website / "build/rpm/index.html").read_text(encoding="utf-8")
-        self.assertIn("Plezy RPM repository", page)
-
-    def test_published_install_page_links_to_its_repository_and_has_a_qr_asset(self) -> None:
+    def test_pages_artifact_includes_package_feeds_and_download_links(self) -> None:
         fingerprint = "a" * 64
         qr = b'<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>'
         rpm_index = b'<repomd/>'
@@ -89,17 +82,12 @@ class PagesArtifactTest(unittest.TestCase):
         self.assertEqual(qr, (artifact / "fdroid/repository.svg").read_bytes())
         self.assertEqual(rpm_index, (artifact / "rpm/repodata/repomd.xml").read_bytes())
         self.assertEqual(rpm_key.read_bytes(), (artifact / "rpm" / rpm_key.name).read_bytes())
-        rpm_page = PageAssets()
-        rpm_page.feed((artifact / "rpm/index.html").read_text(encoding="utf-8"))
-        for arch in ("x64", "arm64"):
-            self.assertIn(
-                f"https://github.com/OpenMediaClient/plezy/releases/latest/download/plezy-linux-{arch}.rpm",
-                rpm_page.links,
-            )
-        self.assertIn(f"{SITE_URL}/rpm/RPM-GPG-KEY-plezy", rpm_page.links)
+        self.assertFalse((artifact / "rpm/index.html").exists())
+        self.assertNotIn(f"{SITE_URL}/rpm/", (artifact / "sitemap.xml").read_text(encoding="utf-8"))
 
         home_page = PageAssets()
         home_page.feed((artifact / "index.html").read_text(encoding="utf-8"))
+        self.assertNotIn(f"{SITE_URL}/rpm/", home_page.links)
         for arch in ("x64", "arm64"):
             github_download = "https://github.com/OpenMediaClient/plezy/releases/latest/download"
             self.assertIn(

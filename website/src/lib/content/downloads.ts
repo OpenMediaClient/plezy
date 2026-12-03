@@ -3,7 +3,6 @@ import site from '../../../site.json';
 export const SITE_URL = site.url.replace(/\/+$/, '');
 export const ANDROID_INSTALL_URL = `${SITE_URL}/fdroid/`;
 export const FDROID_REPOSITORY_URL = `${ANDROID_INSTALL_URL}repo`;
-export const RPM_INSTALL_URL = `${SITE_URL}/rpm/`;
 
 export const releaseAsset = (name: string) =>
   `https://github.com/OpenMediaClient/plezy/releases/latest/download/${name}`;

@@ -22,7 +22,11 @@ AI-assisted pull requests must state in the PR description which model(s) were u
 
 ### Code Quality Checks
 
-The project includes automated CI checks that run on all pull requests:
+Sanity CI selects checks based on the files changed in ready-for-review pull requests
+targeting `main`. Drafts skip checks until marked ready for review. After retargeting a
+ready pull request to `main`, convert it to draft and mark it ready again to start CI.
+Changes to shared application code run checks for every platform. Changes specific to
+a platform or component run its relevant checks.
 
 1. **Code Formatting**: Ensures code follows Dart and native formatting standards
    - Run locally: `dart format .` to format Dart files
@@ -43,7 +47,7 @@ The project includes automated CI checks that run on all pull requests:
      leaves most of the machine idle because the suite is dominated by per-file compilation.
      Arguments are forwarded, so `scripts/run_tests.sh test/widgets/some_test.dart` works.
 
-All these checks must pass before your changes can be merged.
+All checks selected for the pull request must pass before merging.
 
 ### Maestro end-to-end tests
 

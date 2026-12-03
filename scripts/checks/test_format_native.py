@@ -137,6 +137,32 @@ exit {status}
         self.assertFalse((self.root / "curl.marker").exists())
         self.assertFalse((self.root / "ktlint.marker").exists())
 
+    def test_list_files_applies_formatter_exclusions_without_running_tools(self) -> None:
+        executable(
+            self.bin / "git",
+            "#!/bin/bash\nprintf '%s\\0' android/fixture.kt macos/Runner/Fixture.swift "
+            "linux/flutter/generated_plugin_registrant.cc tvos/Runner/Plugins/Fixture.swift\n",
+        )
+        self.java(self.bin, None, status=1)
+
+        result = self.run_script("--list-files")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "android/fixture.kt\0macos/Runner/Fixture.swift\0")
+        self.assertEqual(list(self.root.glob("*.marker")), [])
+
+    def test_list_files_propagates_git_failure(self) -> None:
+        executable(
+            self.bin / "git",
+            "#!/bin/bash\nprintf 'android/fixture.kt\\0'\necho 'cannot read Git index' >&2\nexit 128\n",
+        )
+
+        result = self.run_script("--list-files")
+
+        self.assertEqual(result.returncode, 128)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("cannot read Git index", result.stderr)
+
     def test_unusable_java_rejects_cold_and_warm_cache_before_execution(self) -> None:
         self.java(self.bin, "17.0.12", status=1)
         self.assert_java_rejection(self.run_script("--check"))
