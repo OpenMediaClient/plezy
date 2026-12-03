@@ -69,8 +69,17 @@ jobs:
             exit 1
           fi
 
-  build-android:
+  sanity-checks:
+    name: Run full sanity CI
     needs: validate-trusted-ref
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+    with:
+      run_all_checks: true
+
+  build-android:
+    needs: sanity-checks
     if: ${{ inputs.build_android }}
     runs-on: ubuntu-latest
     permissions:
@@ -169,7 +178,7 @@ jobs:
             plezy-android-x86_64.tar.gz
 
   build-ios:
-    needs: validate-trusted-ref
+    needs: sanity-checks
     if: ${{ inputs.build_ios }}
     runs-on: xcode-27
     permissions:
@@ -242,7 +251,7 @@ jobs:
           path: plezy-ios.ipa
 
   build-macos:
-    needs: validate-trusted-ref
+    needs: sanity-checks
     if: ${{ inputs.build_macos }}
     runs-on: macos-26
     env:
@@ -443,7 +452,7 @@ jobs:
             macos-dmg-size.txt
 
   build-windows:
-    needs: validate-trusted-ref
+    needs: sanity-checks
     name: Build Windows (${{ matrix.arch }})
     if: ${{ inputs.build_windows }}
     runs-on: ${{ matrix.runner }}
@@ -692,7 +701,7 @@ jobs:
           if-no-files-found: error
 
   build-linux:
-    needs: validate-trusted-ref
+    needs: sanity-checks
     name: Build Linux (${{ matrix.arch }})
     if: ${{ inputs.build_linux }}
     runs-on: ${{ matrix.runner }}
@@ -988,11 +997,17 @@ jobs:
       - name: Install RPM packaging tools
         run: dnf -y install createrepo_c gnupg2 ImageMagick python3 rpm-build rpm-sign tar gzip
 
-      - name: Download resolved Linux bundles
+      - name: Download Linux x64 release artifacts
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
         with:
-          pattern: linux-*
-          path: artifacts
+          name: linux-x64
+          path: artifacts/linux-x64
+
+      - name: Download Linux arm64 release artifacts
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          name: linux-arm64
+          path: artifacts/linux-arm64
 
       - name: Build and verify signed RPMs
         shell: bash
@@ -1033,8 +1048,8 @@ jobs:
           if-no-files-found: error
 
   create-release:
-    needs: [validate-trusted-ref, build-android, build-ios, build-macos, build-windows, package-windows, build-linux, package-rpm]
-    if: ${{ always() && needs.validate-trusted-ref.result == 'success' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && inputs.build_android && inputs.build_ios && inputs.build_macos && inputs.build_windows && inputs.build_linux && inputs.release_tag != '' }}
+    needs: [validate-trusted-ref, sanity-checks, build-android, build-ios, build-macos, build-windows, package-windows, build-linux, package-rpm]
+    if: ${{ inputs.release_tag != '' }}
     runs-on: ubuntu-latest
     concurrency:
       group: plezy-release-${{ inputs.release_tag }}

@@ -1,4 +1,6 @@
+import json
 import os
+import re
 import subprocess
 import tempfile
 import unittest
@@ -79,3 +81,82 @@ class ReleaseWorkflowTest(unittest.TestCase):
 
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('already published', result.stderr)
+
+    def test_rpm_packaging_downloads_only_the_release_bundles(self) -> None:
+        root = Path(__file__).resolve().parents[3]
+        workflow = yaml.load((root / '.github/workflows/build.yml').read_text(encoding='utf-8'), Loader=yaml.BaseLoader)
+        downloads = [
+            (step['with'].get('name'), step['with'].get('path'))
+            for step in workflow['jobs']['package-rpm']['steps']
+            if step.get('uses', '').startswith('actions/download-artifact@')
+        ]
+
+        self.assertCountEqual(downloads, [
+            ('linux-x64', 'artifacts/linux-x64'),
+            ('linux-arm64', 'artifacts/linux-arm64'),
+        ])
+
+    def test_release_jobs_wait_for_their_dependencies(self) -> None:
+        root = Path(__file__).resolve().parents[3]
+        workflow = yaml.load((root / '.github/workflows/build.yml').read_text(encoding='utf-8'), Loader=yaml.BaseLoader)
+        jobs = workflow['jobs']
+        platforms = {'build-android', 'build-ios', 'build-macos', 'build-windows', 'build-linux'}
+        dependencies = {
+            'sanity-checks': {'validate-trusted-ref'},
+            **{job: {'sanity-checks'} for job in platforms},
+            'package-windows': {'build-windows'},
+            'package-rpm': {'validate-trusted-ref', 'build-linux'},
+            'create-release': platforms | {'validate-trusted-ref', 'sanity-checks', 'package-windows', 'package-rpm'},
+        }
+        for job, expected in dependencies.items():
+            with self.subTest(job=job):
+                needs = jobs[job].get('needs', [])
+                self.assertEqual({needs} if isinstance(needs, str) else set(needs), expected)
+
+        self.assertEqual(jobs['create-release']['if'], "${{ inputs.release_tag != '' }}")
+
+    def test_pr_jobs_use_the_required_check_names(self) -> None:
+        root = Path(__file__).resolve().parents[3]
+        workflow = yaml.load((root / '.github/workflows/ci.yml').read_text(encoding='utf-8'), Loader=yaml.BaseLoader)
+        self.assertEqual(
+            {job: workflow['jobs'][job]['name'] for job in ('analyze', 'test', 'native-format')},
+            {'analyze': 'Code Analysis', 'test': 'Unit Tests', 'native-format': 'Native Formatting'},
+        )
+
+    def test_native_formatting_runs_independently_and_skips_drafts(self) -> None:
+        root = Path(__file__).resolve().parents[3]
+        workflow = yaml.load((root / '.github/workflows/ci.yml').read_text(encoding='utf-8'), Loader=yaml.BaseLoader)
+        jobs = workflow['jobs']
+        formatter = jobs['native-format']
+
+        self.assertFalse(formatter.get('needs'))
+        self.assertEqual(formatter['if'], jobs['changes']['if'])
+        self.assertIn('native-format', jobs['sanity-ci']['needs'])
+
+    def test_build_workflow_passes_full_suite_selection_to_sanity_ci(self) -> None:
+        root = Path(__file__).resolve().parents[3]
+        build = yaml.load((root / '.github/workflows/build.yml').read_text(encoding='utf-8'), Loader=yaml.BaseLoader)
+        call = build['jobs']['sanity-checks']
+        sanity = yaml.load((root / call['uses']).read_text(encoding='utf-8'), Loader=yaml.BaseLoader)
+        selector = next(step for step in sanity['jobs']['changes']['steps'] if step.get('id') == 'select')
+        declared_inputs = sanity['on']['workflow_call']['inputs']
+
+        # Reusable workflows receive the caller's event and their own declared inputs.
+        env = {'PATH': os.environ.get('PATH', os.defpath), 'GITHUB_EVENT_NAME': 'workflow_dispatch'}
+        for name, value in selector.get('env', {}).items():
+            reference = re.fullmatch(r'\$\{\{\s*inputs\.([\w-]+)\s*\}\}', value)
+            if reference:
+                input_name = reference[1]
+                declaration = declared_inputs.get(input_name, {})
+                value = call.get('with', {}).get(input_name, declaration.get('default', ''))
+                if declaration.get('type') == 'boolean':
+                    value = value.lower()
+            env[name] = value
+
+        with tempfile.TemporaryDirectory() as temporary:
+            output = Path(temporary) / 'outputs'
+            subprocess.run(['bash', '-e', '-c', selector['run']], cwd=root, check=True,
+                           env={**env, 'GITHUB_OUTPUT': str(output)})
+            outputs = dict(line.split('=', 1) for line in output.read_text(encoding='utf-8').splitlines())
+
+        self.assertIn('linux-packages', json.loads(outputs['jobs']))

@@ -157,7 +157,7 @@ void main() {
       await _openSheet(tester, host);
 
       await _tap(tester, find.text(t.watchTogether.letEveryoneControl));
-      await world.until(() => guest.canControl, 'the guest controls playback');
+      await world.until(() => !guest.canControl, 'only the host controls playback');
       await _tap(tester, find.text(t.watchTogether.lockRoom));
       await world.until(() => guest.isLocked, 'the guest sees the lock');
 

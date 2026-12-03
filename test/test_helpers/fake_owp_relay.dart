@@ -26,6 +26,7 @@ final class FakeOwpRelay {
   int nowMs() => _stopwatch.elapsedMilliseconds;
 
   static const String code = 'K7MQ2X';
+  static const hostPromotionDelay = Duration(seconds: 30);
 
   /// The room's code: [code] until a join with `create` makes the room again
   /// under the code that join names (SPEC.md §7.2).
@@ -67,6 +68,25 @@ final class FakeOwpRelay {
   /// [releaseJoins] answers the held ones.
   bool holdJoins = false;
   final List<(_Connection, Map<String, Object?>)> _heldJoins = [];
+
+  /// Simulates a lost connection before the relay applies the next control change.
+  bool dropOnNextControlChange = false;
+
+  /// Delays the next control change on an otherwise connected relay.
+  bool holdNextControlChange = false;
+  (_Member, _Connection, Map<String, Object?>)? _heldControlChange;
+
+  void releaseControlChange({String? refusal}) {
+    final held = _heldControlChange;
+    _heldControlChange = null;
+    if (held case (final member, final conn, final message) when !conn.closed) {
+      if (refusal == null) {
+        _command(member, 'setControl', message);
+      } else {
+        _refuse(conn, 'setControl', refusal);
+      }
+    }
+  }
 
   /// Stops holding joins and answers the held ones whose client is still
   /// connected.
@@ -113,7 +133,7 @@ final class FakeOwpRelay {
           conn.closed = true;
           final member = _members.where((m) => identical(m.conn, conn)).firstOrNull;
           if (member != null && member.connected) {
-            member.connected = false;
+            member.disconnectedAtMs = nowMs();
             _broadcast();
           }
         default:
@@ -128,7 +148,7 @@ final class FakeOwpRelay {
     if (member == null) return;
     member.conn.closed = true;
     unawaited(member.conn.socket.close());
-    member.connected = false;
+    member.disconnectedAtMs = nowMs();
     _broadcast();
   }
 
@@ -205,7 +225,7 @@ final class FakeOwpRelay {
     }
     member
       ..conn = conn
-      ..connected = true;
+      ..disconnectedAtMs = null;
     _rev++;
     _sendJoined(member);
     _broadcast(except: member);
@@ -262,6 +282,15 @@ final class FakeOwpRelay {
         _rate = (message['rate']! as num).toDouble();
         _broadcast(action: action('rate'));
       case 'setControl':
+        if (holdNextControlChange) {
+          holdNextControlChange = false;
+          _heldControlChange = (me, me.conn, message);
+          return;
+        }
+        if (dropOnNextControlChange) {
+          dropOnNextControlChange = false;
+          return drop(me.peerId);
+        }
         _control = message['mode']! as String;
         _broadcast();
       case 'lock':
@@ -271,8 +300,8 @@ final class FakeOwpRelay {
         final target = _member(message['peerId'] as String?);
         if (target == null) return _refuse(me.conn, 'transferHost', 'invalid_message');
         if (target.host) return;
-        me.host = false;
-        target.host = true;
+        me.hostSinceMs = null;
+        target.hostSinceMs = nowMs();
         _broadcast(action: action('host'));
       case 'kick':
         final target = _member(message['peerId'] as String?);
@@ -298,9 +327,16 @@ final class FakeOwpRelay {
   }
 
   void _add(_Connection conn, Map<String, Object?> message, {required bool host}) {
-    final member = _Member(conn, 'p${_nextPeer++}', message['name']! as String, message['client']! as String)
-      ..host = host || !_members.any((m) => m.host);
+    final member = _Member(conn, 'p${_nextPeer++}', message['name']! as String, message['client']! as String);
+    if (host || !_members.any((m) => m.host)) member.hostSinceMs = nowMs();
     _members.add(member);
+    // SPEC.md §7.2 and §11.4: joining can promote a host before the joined snapshot.
+    final previousHost = _members.firstWhere((m) => m.host);
+    final absentSince = previousHost.hostAbsentSinceMs;
+    if (absentSince != null && nowMs() - absentSince >= hostPromotionDelay.inMilliseconds) {
+      previousHost.hostSinceMs = null;
+      _members.firstWhere((m) => m.connected).hostSinceMs = nowMs();
+    }
     _rev++;
     _sendJoined(member);
   }
@@ -318,7 +354,7 @@ final class FakeOwpRelay {
 
   void _remove(_Member member) {
     _members.remove(member);
-    if (member.host && _members.isNotEmpty) _members.first.host = true;
+    if (member.host && _members.isNotEmpty) _members.first.hostSinceMs = nowMs();
     if (_members.isEmpty) _open = false;
     _peerEvent();
   }
@@ -437,8 +473,18 @@ final class _Member {
   final String peerId;
   final String name;
   final String client;
-  var host = false;
-  var connected = true;
+  int? hostSinceMs;
+  bool get host => hostSinceMs != null;
+  int? disconnectedAtMs;
+  bool get connected => disconnectedAtMs == null;
+
+  // SPEC.md §11.4: absence starts once this member is both host and disconnected.
+  int? get hostAbsentSinceMs {
+    final hosting = hostSinceMs;
+    final disconnected = disconnectedAtMs;
+    return hosting == null || disconnected == null ? null : math.max(hosting, disconnected);
+  }
+
   var player = 'idle';
   Map<String, Object?>? match;
   var offsetMs = 0;

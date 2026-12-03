@@ -231,6 +231,7 @@
     "groupLibrariesByServerDescription": "サイドバーのライブラリをメディアサーバーごとにまとめます。",
     "alwaysKeepSidebarOpen": "サイドバーを常に開いておく",
     "alwaysKeepSidebarOpenDescription": "サイドバーを展開したままにし、コンテンツ領域を幅に合わせて調整します",
+    "enableSideNavRoundedCorners": "サイドバーの角を丸くする",
     "showUnwatchedCount": "未視聴数を表示",
     "showUnwatchedCountDescription": "番組とシーズンに未視聴エピソード数を表示",
     "showWatchedIndicators": "視聴済みマークを表示",

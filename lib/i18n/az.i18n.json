@@ -231,6 +231,7 @@
     "groupLibrariesByServerDescription": "Yan menyu kitabxanalarını hər media serverinin altında qruplaşdır.",
     "alwaysKeepSidebarOpen": "Yan menyunu həmişə açıq saxla",
     "alwaysKeepSidebarOpenDescription": "Yan menyu genişlənmiş qalır və məzmun sahəsi buna uyğunlaşır",
+    "enableSideNavRoundedCorners": "Yan menyunun künclərini yuvarlaqlaşdır",
     "showUnwatchedCount": "Baxılmamış sayını göstər",
     "showUnwatchedCountDescription": "Seriallarda və mövsümlərdə baxılmamış seriya sayını göstər",
     "showWatchedIndicators": "Baxılmış göstəriciləri göstər",

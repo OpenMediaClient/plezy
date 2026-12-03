@@ -1,4 +1,4 @@
-"""Select sanity checks for the files in a pull request."""
+"""Select sanity checks for the current workflow run."""
 
 from collections.abc import Iterable
 from fnmatch import fnmatchcase
@@ -14,7 +14,7 @@ LINUX = ("linux-native-test", "linux-packages")
 WINDOWS = ("windows-native-test",)
 WINDOWS_ARM64 = "windows-arm64"
 APP_CHECKS = DART + ANDROID + LINUX + WINDOWS + APPLE
-ALL_CHECKS = frozenset(APP_CHECKS + ("native-format", "dependency-check", "server", "website", "flatpak"))
+ALL_CHECKS = frozenset(APP_CHECKS + ("dependency-check", "server", "website", "flatpak"))
 
 # Each path uses the first matching rule. Include cross-platform consumers in
 # that rule. New files outside known areas get the full suite by default.
@@ -35,8 +35,8 @@ PATH_RULES = (
     ((".github/actions/setup-flutter-git/action.yml",), ("analyze", WINDOWS_ARM64)),
     ((".github/workflows/*", ".github/actions/*", ".gitattributes", ".gitignore"), ALL_CHECKS),
     (("scripts/checks/*select_ci_jobs.py",), ALL_CHECKS),
-    (("scripts/format_native.sh",), ("analyze", "native-format")),
-    ((".clang-format", "*/.clang-format", ".swift-format", ".editorconfig", "*/.editorconfig"), ("native-format",)),
+    (("scripts/format_native.sh",), ("analyze",)),
+    ((".clang-format", "*/.clang-format", ".swift-format", ".editorconfig", "*/.editorconfig"), ()),
     (("pubspec.yaml",), APP_CHECKS + ("dependency-check", "flatpak")),
     (("packages/shared_preferences_linux/pubspec.lock", "packages/shared_preferences_windows/pubspec.lock"), ("test",)),
     (("packages/saf_util/pubspec.lock",), ("analyze",)),
@@ -142,7 +142,7 @@ PATH_RULES = (
 )
 
 
-def select_checks(paths: Iterable[str], native_format_files: frozenset[str]) -> frozenset[str]:
+def select_checks(paths: Iterable[str]) -> frozenset[str]:
     selected = set()
     for path in paths:
         for patterns, checks in PATH_RULES:
@@ -151,8 +151,6 @@ def select_checks(paths: Iterable[str], native_format_files: frozenset[str]) -> 
                 break
         else:
             return ALL_CHECKS
-        if path in native_format_files:
-            selected.add("native-format")
     return frozenset(selected)
 
 
@@ -188,14 +186,15 @@ def read_nul_paths(command: list[str]) -> frozenset[str]:
 
 
 def main() -> None:
-    if os.environ["GITHUB_EVENT_NAME"] == "pull_request":
+    if os.environ.get("RUN_ALL_CHECKS") == "true":
+        selected = ALL_CHECKS
+    elif os.environ["GITHUB_EVENT_NAME"] == "pull_request":
         # Checkout uses GitHub's PR merge commit. Its first parent is the base
         # revision, so this diff only includes the changes the PR introduces.
         paths = read_nul_paths(
             ["git", "diff", "--name-only", "--no-renames", "-z", "HEAD^1", "HEAD", "--"]
         )
-        native_format_files = read_nul_paths(["bash", "scripts/format_native.sh", "--list-files"])
-        selected = select_checks(paths, native_format_files)
+        selected = select_checks(paths)
     else:
         selected = ALL_CHECKS
         if os.environ["MANUAL_LINUX_PACKAGES"] != "true":

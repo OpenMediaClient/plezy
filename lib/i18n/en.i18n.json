@@ -231,6 +231,7 @@
     "groupLibrariesByServerDescription": "Group sidebar libraries under each media server.",
     "alwaysKeepSidebarOpen": "Always Keep Sidebar Open",
     "alwaysKeepSidebarOpenDescription": "Sidebar stays expanded and content area adjusts to fit",
+    "enableSideNavRoundedCorners": "Enable Side-Nav Rounded Corners",
     "showUnwatchedCount": "Show Unwatched Count",
     "showUnwatchedCountDescription": "Display unwatched episode count on shows and seasons",
     "showWatchedIndicators": "Show Watched Indicators",

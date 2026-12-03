@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
-from unittest.mock import call, patch
+from unittest.mock import patch
 
 from select_ci_jobs import ALL_CHECKS, APPLE, main, select_checks
 
@@ -11,16 +11,6 @@ APP_JOBS = {
     "analyze", "test", "android-test", "linux-native-test", "linux-packages",
     "windows-native-test", "iOS", "macOS", "tvOS",
 }
-NATIVE_FORMAT_FILES = frozenset({
-    "macos/Runner/Fixture.swift",
-    "ios/RunnerTests/Fixture.swift",
-    "shared/apple/DeepLink/Fixture.swift",
-    "shared/apple/AppIcon/AppIconPlugin.swift",
-    "windows/runner/fixture.cpp",
-    "linux/runner/fixture.cc",
-    "linux/runner/mpv/plane_geometry_test.cc",
-    "shared/mpv/mpv_player_common_test.cpp",
-})
 
 
 class SelectCiJobsTest(unittest.TestCase):
@@ -32,10 +22,10 @@ class SelectCiJobsTest(unittest.TestCase):
             "assets/readme-showcase.webp": set(),
             "assets/readme_icons/playback.svg": set(),
             "lib/i18n/pt-PT.i18n.json": {"analyze", "test"},
-            "macos/Runner/Fixture.swift": {"macOS", "native-format"},
-            "ios/RunnerTests/Fixture.swift": {"iOS", "native-format"},
-            "shared/apple/DeepLink/Fixture.swift": {*APPLE, "native-format"},
-            "shared/apple/AppIcon/AppIconPlugin.swift": {"iOS", "tvOS", "native-format"},
+            "macos/Runner/Fixture.swift": {"macOS"},
+            "ios/RunnerTests/Fixture.swift": {"iOS"},
+            "shared/apple/DeepLink/Fixture.swift": set(APPLE),
+            "shared/apple/AppIcon/AppIconPlugin.swift": {"iOS", "tvOS"},
             "ios/Runner.xcodeproj/project.pbxproj": {"iOS"},
             "macos/Runner.xcodeproj/project.pbxproj": {"macOS"},
             "scripts/refresh_apple_spm.sh": {"iOS", "macOS"},
@@ -43,10 +33,10 @@ class SelectCiJobsTest(unittest.TestCase):
             "tvos/scripts/fetch_engine.sh": {"analyze", "tvOS"},
             "windows/build-installer.ps1": {"analyze"},
             "windows/CMakeLists.txt": {"analyze", "windows-native-test"},
-            "windows/runner/fixture.cpp": {"windows-native-test", "native-format"},
-            "linux/runner/fixture.cc": {"linux-native-test", "linux-packages", "native-format"},
-            "linux/runner/mpv/plane_geometry_test.cc": {"linux-native-test", "native-format"},
-            "shared/mpv/mpv_player_common_test.cpp": {"linux-native-test", "windows-native-test", "native-format"},
+            "windows/runner/fixture.cpp": {"windows-native-test"},
+            "linux/runner/fixture.cc": {"linux-native-test", "linux-packages"},
+            "linux/runner/mpv/plane_geometry_test.cc": {"linux-native-test"},
+            "shared/mpv/mpv_player_common_test.cpp": {"linux-native-test", "windows-native-test"},
             "linux/flutter/generated_plugin_registrant.cc": {"linux-native-test", "linux-packages"},
             "tvos/Runner/Plugins/shared_preferences_foundation/SharedPreferencesPlugin.swift": {"tvOS"},
             "android/build.gradle.kts": {"analyze", "android-test"},
@@ -56,7 +46,7 @@ class SelectCiJobsTest(unittest.TestCase):
             "packages/shared_preferences_windows/test/shared_preferences_windows_async_test.dart": {"test"},
             "packages/saf_util/pubspec.lock": {"analyze"},
             "packages/wakelock_plus/pubspec.lock": {"analyze", "test"},
-            "linux/runner/wayland/.clang-format": {"native-format"},
+            "linux/runner/wayland/.clang-format": set(),
             "linux/packaging/rpm/plezy.spec": {"analyze", "linux-packages"},
             "linux/packaging/flatpak/upload-repo.py": {"flatpak"},
             "website/site.json": {"website"},
@@ -67,7 +57,7 @@ class SelectCiJobsTest(unittest.TestCase):
             "scripts/codegen/test_generate_relay_protocol.py": {"analyze"},
             "scripts/fetch_linux_libmpv.py": {"analyze", "linux-packages"},
             "scripts/test_fetch_linux_libmpv.py": {"analyze"},
-            "scripts/format_native.sh": {"analyze", "native-format"},
+            "scripts/format_native.sh": {"analyze"},
             "scripts/checks/check_analyzer.dart": {"analyze", "test"},
             "scripts/release/test_deploy.py": {"analyze", "flatpak"},
             "scripts/release/upload_symbols.dart": {"analyze", "test"},
@@ -89,7 +79,7 @@ class SelectCiJobsTest(unittest.TestCase):
         )
         for path in paths:
             with self.subTest(path=path):
-                self.assertEqual(select_checks([path], frozenset({path})), {"iOS", "tvOS", "native-format"})
+                self.assertEqual(self.select(path), {"iOS", "tvOS"})
 
     def test_saf_util_jvm_tests_skip_dart_checks(self):
         kotlin_path = "packages/saf_util/android/src/{}/kotlin/com/fluttercavalry/saf_util/{}"
@@ -185,9 +175,9 @@ class SelectCiJobsTest(unittest.TestCase):
 
     def test_pr_output_only_includes_the_changed_apple_platform(self):
         paths = b"macos/Runner/Fixture.swift\0"
-        with patch("select_ci_jobs.subprocess.check_output", side_effect=[paths, paths]) as path_commands:
+        with patch("select_ci_jobs.subprocess.check_output", return_value=paths) as path_commands:
             output = self.run_selector("pull_request")
-        self.assertEqual(output["jobs"], ["apple-native-test", "native-format"])
+        self.assertEqual(output["jobs"], ["apple-native-test"])
         self.assertEqual(output["apple_matrix"]["include"], [{
             "platform": "macOS",
             "project_directory": "macos",
@@ -196,14 +186,13 @@ class SelectCiJobsTest(unittest.TestCase):
             "simulator_platform": "",
             "static_destination": "platform=macOS",
         }])
-        self.assertEqual(path_commands.call_args_list, [
-            call(["git", "diff", "--name-only", "--no-renames", "-z", "HEAD^1", "HEAD", "--"]),
-            call(["bash", "scripts/format_native.sh", "--list-files"]),
-        ])
+        path_commands.assert_called_once_with(
+            ["git", "diff", "--name-only", "--no-renames", "-z", "HEAD^1", "HEAD", "--"]
+        )
 
     def test_windows_bootstrap_only_runs_analysis_and_arm64(self):
         bootstrap = b".github/actions/setup-flutter-git/action.yml\0"
-        with patch("select_ci_jobs.subprocess.check_output", side_effect=[bootstrap, b""]):
+        with patch("select_ci_jobs.subprocess.check_output", return_value=bootstrap):
             output = self.run_selector("pull_request")
 
         self.assertEqual(output["jobs"], ["analyze", "windows-native-test"])
@@ -211,7 +200,7 @@ class SelectCiJobsTest(unittest.TestCase):
             {"arch": "arm64", "runner": "windows-11-arm", "flutter_setup": "git"},
         ])
 
-        with patch("select_ci_jobs.subprocess.check_output", side_effect=[bootstrap + b"lib/main.dart\0", b""]):
+        with patch("select_ci_jobs.subprocess.check_output", return_value=bootstrap + b"lib/main.dart\0"):
             output = self.run_selector("pull_request")
 
         self.assertEqual(set(output["jobs"]), APP_JOBS.difference(APPLE) | {"apple-native-test"})
@@ -231,15 +220,24 @@ class SelectCiJobsTest(unittest.TestCase):
                 self.assertEqual([entry["platform"] for entry in output["apple_matrix"]["include"]], list(APPLE))
                 self.assertEqual([entry["arch"] for entry in output["windows_matrix"]["include"]], ["x64", "arm64"])
 
-    def select(self, *paths):
-        return select_checks(paths, NATIVE_FORMAT_FILES)
+    def test_build_workflow_selects_the_full_suite(self):
+        output = self.run_selector("workflow_dispatch", all_checks="true")
 
-    def run_selector(self, event, packages="false"):
+        self.assertNotIn("native-format", output["jobs"])
+        self.assertEqual(set(output["jobs"]), ALL_CHECKS.difference(APPLE) | {"apple-native-test"})
+        self.assertEqual([entry["platform"] for entry in output["apple_matrix"]["include"]], list(APPLE))
+        self.assertEqual([entry["arch"] for entry in output["windows_matrix"]["include"]], ["x64", "arm64"])
+
+    def select(self, *paths):
+        return select_checks(paths)
+
+    def run_selector(self, event, packages="false", *, all_checks="false"):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "output"
             with patch.dict("os.environ", {
                 "GITHUB_EVENT_NAME": event,
                 "MANUAL_LINUX_PACKAGES": packages,
+                "RUN_ALL_CHECKS": all_checks,
                 "GITHUB_OUTPUT": str(output),
             }):
                 main()

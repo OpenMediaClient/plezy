@@ -231,6 +231,7 @@
     "groupLibrariesByServerDescription": "Мүйістік мәзірдегі кітапханаларды серверлер бойынша топтау.",
     "alwaysKeepSidebarOpen": "Сүйістік мәзірді әрдайым ашық ұстау",
     "alwaysKeepSidebarOpenDescription": "Бүйірлік мәзір ашық күйінде қалады, мазмұн аймағы соған бейімделеді",
+    "enableSideNavRoundedCorners": "Бүйірлік мәзірдің бұрыштарын дөңгелектеу",
     "showUnwatchedCount": "Көрілмегендер санын көрсету",
     "showUnwatchedCountDescription": "Сериалдар мен маусымдарда көрілмеген бөлімдер санын көрсету",
     "showWatchedIndicators": "Көрілген белгілерді көрсету",

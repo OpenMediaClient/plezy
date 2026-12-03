@@ -231,6 +231,7 @@
     "groupLibrariesByServerDescription": "Groepeer zijbalkbibliotheken onder elke mediaserver.",
     "alwaysKeepSidebarOpen": "Zijbalk altijd open houden",
     "alwaysKeepSidebarOpenDescription": "Zijbalk blijft uitgevouwen en inhoudsgebied past zich aan",
+    "enableSideNavRoundedCorners": "Hoeken van de zijbalk afronden",
     "showUnwatchedCount": "Aantal ongekeken tonen",
     "showUnwatchedCountDescription": "Toon aantal ongekeken afleveringen bij series en seizoenen",
     "showWatchedIndicators": "Bekeken-markeringen tonen",

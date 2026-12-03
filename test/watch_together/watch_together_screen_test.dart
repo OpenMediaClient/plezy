@@ -98,7 +98,7 @@ void main() {
 
       await tester.tap(find.text(t.watchTogether.createRoom));
       await world.until(() => host.isConnected, 'the room exists');
-      await tester.pump();
+      await settleWatchFrames(tester);
 
       expect(world.relay.sent('create'), hasLength(1));
       expect(find.text('K7M-Q2X'), findsOneWidget);
@@ -107,10 +107,66 @@ void main() {
       expect(me, findsOneWidget);
       expect(find.descendant(of: me, matching: find.byType(WatchHostBadge)), findsOneWidget);
       expect(find.text(t.watchTogether.roomSettings), findsOneWidget);
+      expect(_switchOn(tester, t.watchTogether.letEveryoneControl), isTrue);
+      expect(find.text(t.watchTogether.anyoneCanControl), findsWidgets);
       expect(find.text(t.watchTogether.nothingPlayingHost), findsOneWidget);
       expect(find.text(t.watchTogether.endRoom), findsOneWidget);
       await world.until(() => _recentRooms('p1').isNotEmpty, 'the room is remembered');
       expect(_recentRooms('p1').map((r) => r.code), [FakeOwpRelay.code]);
+    });
+
+    _screenTest('a new room shows everyone control as pending until the relay applies it', (tester, world) async {
+      world.relay.holdNextControlChange = true;
+      await _openScreen(tester, world.host());
+      await _tap(tester, find.text(t.watchTogether.createRoom));
+
+      final control = find.widgetWithText(SwitchListTile, t.watchTogether.letEveryoneControl);
+      expect(find.descendant(of: control, matching: find.text(t.common.loading)), findsOneWidget);
+      expect(find.text(t.watchTogether.hostControlsPlayback), findsNothing);
+      expect(tester.widget<SwitchListTile>(control).value, isTrue);
+      expect(tester.widget<SwitchListTile>(control).onChanged, isNull);
+
+      world.relay.releaseControlChange();
+      await settleWatchFrames(tester);
+
+      expect(find.descendant(of: control, matching: find.text(t.watchTogether.anyoneCanControl)), findsOneWidget);
+      expect(tester.widget<SwitchListTile>(control).value, isTrue);
+      expect(tester.widget<SwitchListTile>(control).onChanged, isNotNull);
+    });
+
+    _screenTest('the host can change playback control after the relay refuses the default', (tester, world) async {
+      world.relay.holdNextControlChange = true;
+      await _openScreen(tester, world.host());
+      await _tap(tester, find.text(t.watchTogether.createRoom));
+
+      world.relay.releaseControlChange(refusal: owp.ErrorCode.forbidden);
+      await settleWatchFrames(tester);
+
+      final control = find.widgetWithText(SwitchListTile, t.watchTogether.letEveryoneControl);
+      expect(find.descendant(of: control, matching: find.text(t.watchTogether.hostControlsPlayback)), findsOneWidget);
+      expect(tester.widget<SwitchListTile>(control).value, isFalse);
+
+      await _tap(tester, control);
+      expect(tester.widget<SwitchListTile>(control).value, isTrue);
+    });
+
+    _screenTest('a new room enables everyone control after reconnecting during creation', (tester, world) async {
+      world.relay.dropOnNextControlChange = true;
+      await _openScreen(tester, world.host());
+
+      await _tap(tester, find.text(t.watchTogether.createRoom));
+      final reconnecting = find.text(t.watchTogether.reconnecting);
+      await world.until(() => reconnecting.evaluate().isNotEmpty, 'the screen shows that it is reconnecting');
+      final roomCode = find.text(owp.formatCode(FakeOwpRelay.code));
+      expect(roomCode, findsOneWidget);
+
+      world.relay.allowResumes();
+      await world.until(() => reconnecting.evaluate().isEmpty, 'the room has reconnected');
+      await settleWatchFrames(tester);
+
+      expect(roomCode, findsOneWidget);
+      expect(_switchOn(tester, t.watchTogether.letEveryoneControl), isTrue);
+      expect(find.text(t.watchTogether.anyoneCanControl), findsWidgets);
     });
 
     _screenTest('a create the relay refuses says why in the lobby, and Create Room works again', (tester, world) async {
@@ -167,6 +223,8 @@ void main() {
       await RecentRoomsService.addOrUpdateRoom('XYZ789', profileId: 'p1', relayScope: relayScopeOf('https://r.test'));
       final host = world.host();
       await world.settle(host.createRoom());
+      host.setControl(owp.Control.host);
+      await world.until(() => host.control == owp.Control.host, 'the host chose host-only playback control');
       final guest = world.guest(profileId: 'p1');
       await _openScreen(tester, guest);
 
@@ -180,6 +238,7 @@ void main() {
       await world.until(() => guest.isConnected, 'the guest is in');
       await tester.pump();
       expect(find.text(t.watchTogether.hostedBy(name: 'Anna')), findsOneWidget);
+      expect(find.text(t.watchTogether.hostControlsPlayback), findsOneWidget);
       expect(guest.isHost, isFalse, reason: 'the room exists, so the tile joins it');
 
       host.endRoom();
@@ -187,8 +246,10 @@ void main() {
       await settleWatchFrames(tester);
       await _tap(tester, find.text('Movie night'));
       await world.until(() => guest.isConnected, 'the room is made again');
-      await tester.pump();
+      await settleWatchFrames(tester);
       expect((guest.roomCode, guest.isHost), ('ABC234', true));
+      expect(_switchOn(tester, t.watchTogether.letEveryoneControl), isTrue);
+      expect(find.text(t.watchTogether.anyoneCanControl), findsWidgets);
       expect(world.relay.sent('join').last['create'], isTrue);
 
       guest.leave();
@@ -198,6 +259,56 @@ void main() {
       await _tap(tester, find.text('K7M-Q2X'));
       await world.until(() => find.text(t.watchTogether.errors.relayFull).evaluate().isNotEmpty, 'the lobby says why');
       expect(guest.isInSession, isFalse);
+    });
+
+    _screenTest('joining a recent room as its new host keeps its host-only playback control', (tester, world) async {
+      final host = world.host();
+      final code = await world.settle(host.createRoom());
+      host.setControl(owp.Control.host);
+      await world.until(() => host.control == owp.Control.host, 'the room is host-only');
+      await RecentRoomsService.addOrUpdateRoom(code, profileId: 'p1', relayScope: relayScopeOf(null));
+      world.relay.drop(host.myPeerId!);
+      await world.wait(FakeOwpRelay.hostPromotionDelay);
+
+      await _openScreen(tester, world.guest(profileId: 'p1'));
+      await _tap(tester, find.text(owp.formatCode(code)));
+      world.relay.allowResumes();
+      await world.until(() => host.isConnected, 'the former host reconnects');
+      await settleWatchFrames(tester);
+
+      expect(find.text(t.watchTogether.youAreHost), findsOneWidget);
+      expect(_switchOn(tester, t.watchTogether.letEveryoneControl), isFalse);
+    });
+
+    _screenTest('joining just after a host transfer keeps the new host during their reconnect grace period', (
+      tester,
+      world,
+    ) async {
+      const profileId = 'p1';
+      const newHostName = 'Ben';
+      final originalHost = world.host();
+      final newHost = world.guest(name: newHostName);
+      await world.together(originalHost, [newHost]);
+      final code = originalHost.roomCode!;
+      await RecentRoomsService.addOrUpdateRoom(code, profileId: profileId, relayScope: relayScopeOf(null));
+
+      await _openScreen(tester, originalHost);
+      world.relay.drop(newHost.myPeerId!);
+      await world.wait(FakeOwpRelay.hostPromotionDelay);
+      await _tap(tester, _row(newHostName));
+      await _tap(tester, find.text(t.watchTogether.makeHost));
+      await _tap(tester, find.text(t.watchTogether.transfer));
+      final hostedByNewHost = find.text(t.watchTogether.hostedBy(name: newHostName));
+      expect(hostedByNewHost, findsOneWidget);
+
+      await _openScreen(tester, world.guest(name: 'Cleo', profileId: profileId));
+      await _tap(tester, find.text(owp.formatCode(code)));
+      try {
+        expect(hostedByNewHost, findsOneWidget);
+      } finally {
+        world.relay.allowResumes();
+        await world.until(() => newHost.isConnected, 'the new host reconnects');
+      }
     });
 
     _screenTest('a recent room is renamed, unnamed and removed from its actions', (tester, world) async {
@@ -255,7 +366,6 @@ void main() {
       await _tap(tester, find.text(t.watchTogether.copyCode));
       expect(copied, ['K7M-Q2X']);
       expect(find.text(t.watchTogether.codeCopied), findsOneWidget);
-
     });
 
     _screenTest('participants: who hosts, who is you, and each one app, connection, player and match', (
@@ -298,6 +408,12 @@ void main() {
       final guest = world.guest();
       await world.together(host, [guest]);
       await _openScreen(tester, host);
+      expect(_switchOn(tester, t.watchTogether.letEveryoneControl), isTrue);
+      expect(find.text(t.watchTogether.anyoneCanControl), findsNWidgets(2));
+
+      await _tap(tester, find.text(t.watchTogether.letEveryoneControl));
+      await world.until(() => !guest.canControl, 'only the host controls playback');
+      await tester.pump();
       expect(_switchOn(tester, t.watchTogether.letEveryoneControl), isFalse);
       expect(find.text(t.watchTogether.hostControlsPlayback), findsNWidgets(2));
 

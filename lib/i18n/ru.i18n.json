@@ -231,6 +231,7 @@
     "groupLibrariesByServerDescription": "Группировать библиотеки боковой панели по медиасерверам.",
     "alwaysKeepSidebarOpen": "Всегда держать боковую панель открытой",
     "alwaysKeepSidebarOpenDescription": "Боковая панель остаётся развёрнутой, область контента подстраивается",
+    "enableSideNavRoundedCorners": "Скруглять углы боковой панели",
     "showUnwatchedCount": "Показывать количество непросмотренных",
     "showUnwatchedCountDescription": "Отображать количество непросмотренных эпизодов для сериалов и сезонов",
     "showWatchedIndicators": "Показывать индикаторы просмотра",

@@ -637,7 +637,8 @@ void main() {
       await world.until(() => h.provider.participantCount == 2, 'the host sees the guest');
 
       expect(g.provider.roomCode, code);
-      expect((g.provider.isHost, g.provider.canControl, g.provider.control), (false, false, owp.Control.host));
+      expect((g.provider.isHost, g.provider.canControl), (false, true));
+      expect(g.provider.control, h.provider.control);
       expect(g.provider.host?.peerId, h.peerId);
       expect(g.peerId, isNot(h.peerId));
       for (final view in [h, g]) {
@@ -702,8 +703,8 @@ void main() {
       await world.wait(Duration.zero);
       expect(g.noticesOf<RefusedNotice>().map((n) => n.code), List.filled(4, owp.ErrorCode.forbidden));
 
-      h.provider.setControl(owp.Control.everyone);
-      await world.until(() => g.provider.canControl && g.provider.control == owp.Control.everyone, 'all control');
+      h.provider.setControl(owp.Control.host);
+      await world.until(() => !g.provider.canControl, 'only the host controls playback');
 
       h.provider.setLocked(true);
       await world.until(() => g.provider.isLocked, 'the guest sees the lock');
@@ -809,6 +810,8 @@ void main() {
       await world.settle(bystander.provider.joinRoom(h.provider.roomCode!));
       await world.until(() => h.provider.participantCount == 3, 'the bystander is in');
       await world.until(() => hostPlayer.player.state.playing, 'the shared file plays');
+      h.provider.setControl(owp.Control.host);
+      await world.until(() => !g.provider.canControl, 'only the host controls playback');
 
       expect(g.provider.pause(), isTrue, reason: 'the screen leaves its player alone');
       expect(bystander.provider.pause(), isFalse, reason: 'without the room file open the player is the user own');
@@ -858,6 +861,8 @@ void main() {
         WatchPlayerHooks(openInPlace: (_) async => false, exitPlayer: () {}, mediaEnded: hostEnds.add),
       );
       await world.until(() => h.provider.room?.phase == owp.Phase.playing, 'the room plays');
+      h.provider.setControl(owp.Control.host);
+      await world.until(() => !g.provider.canControl, 'only the host controls playback');
 
       expect(g.provider.endMedia(), isTrue, reason: 'the screen leaves its player alone');
       await world.wait(const Duration(milliseconds: 100));

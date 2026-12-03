@@ -231,6 +231,7 @@
     "groupLibrariesByServerDescription": "Grupuj biblioteki paska bocznego pod każdym serwerem multimediów.",
     "alwaysKeepSidebarOpen": "Zawsze utrzymuj panel boczny otwarty",
     "alwaysKeepSidebarOpenDescription": "Panel boczny jest rozwinięty, a obszar treści dostosowuje się",
+    "enableSideNavRoundedCorners": "Zaokrąglij rogi panelu bocznego",
     "showUnwatchedCount": "Pokaż liczbę nieobejrzanych",
     "showUnwatchedCountDescription": "Wyświetl liczbę nieobejrzanych odcinków w serialach i sezonach",
     "showWatchedIndicators": "Pokaż wskaźniki obejrzenia",
