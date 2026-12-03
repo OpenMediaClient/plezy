@@ -460,6 +460,8 @@
     "requireProfileSelectionOnOpenDescription": "每次開啟應用程式時顯示使用者設定檔選擇畫面",
     "forceTvMode": "強制 TV 模式",
     "forceTvModeDescription": "強制使用 TV 介面版面。適用於無法自動辨識 TV 的裝置。需要重新啟動。",
+    "browseByDefault": "預設開啟瀏覽",
+    "browseByDefaultDescription": "開啟媒體庫時，顯示「瀏覽」分頁，而非「推薦」分頁。",
     "startInFullscreen": "以全螢幕模式啟動",
     "startInFullscreenDescription": "啟動時直接以全螢幕開啟 Plezy",
     "exitFullscreenOnPlayerClose": "關閉播放器時退出全螢幕",

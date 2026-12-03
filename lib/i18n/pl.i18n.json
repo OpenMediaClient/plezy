@@ -460,6 +460,8 @@
     "requireProfileSelectionOnOpenDescription": "Pokaż wybór profilu za każdym razem, gdy aplikacja jest otwierana",
     "forceTvMode": "Wymuś tryb TV",
     "forceTvModeDescription": "Wymuś układ telewizyjny na urządzeniach, które nie wykrywają go automatycznie. Wymaga ponownego uruchomienia.",
+    "browseByDefault": "Domyślnie otwieraj kartę „Przeglądaj”",
+    "browseByDefaultDescription": "Otwiera w bibliotece kartę „Przeglądaj” zamiast „Polecane”.",
     "startInFullscreen": "Uruchom na pełnym ekranie",
     "startInFullscreenDescription": "Otwiera Plezy w trybie pełnoekranowym przy uruchomieniu",
     "exitFullscreenOnPlayerClose": "Wyjdź z pełnego ekranu przy zamykaniu odtwarzacza",

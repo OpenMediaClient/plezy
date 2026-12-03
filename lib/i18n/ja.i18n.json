@@ -460,6 +460,8 @@
     "requireProfileSelectionOnOpenDescription": "アプリを開くたびにプロフィール選択を表示",
     "forceTvMode": "TVモードを強制",
     "forceTvModeDescription": "TVレイアウトを強制します。自動検出しないデバイス向けです。再起動が必要です。",
+    "browseByDefault": "デフォルトでブラウズを表示",
+    "browseByDefaultDescription": "ライブラリを開いたときに、「おすすめ」タブの代わりに「ブラウズ」タブを表示します。",
     "startInFullscreen": "全画面表示で起動",
     "startInFullscreenDescription": "起動時にPlezyを全画面モードで開きます",
     "exitFullscreenOnPlayerClose": "プレイヤーを閉じたときに全画面を終了",

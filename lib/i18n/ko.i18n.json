@@ -460,6 +460,8 @@
     "requireProfileSelectionOnOpenDescription": "앱을 열 때마다 프로필 선택 화면을 표시합니다",
     "forceTvMode": "TV 모드 강제 사용",
     "forceTvModeDescription": "TV 레이아웃을 강제합니다. 자동 감지되지 않는 기기용입니다. 재시작이 필요합니다.",
+    "browseByDefault": "기본 탭으로 찾아보기 사용",
+    "browseByDefaultDescription": "라이브러리에서 ‘추천’ 탭 대신 ‘찾아보기’ 탭을 엽니다.",
     "startInFullscreen": "전체 화면으로 시작",
     "startInFullscreenDescription": "실행 시 Plezy를 전체 화면 모드로 엽니다",
     "exitFullscreenOnPlayerClose": "플레이어를 닫을 때 전체 화면 종료",

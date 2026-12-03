@@ -460,6 +460,8 @@
     "requireProfileSelectionOnOpenDescription": "Показвай избор на профил всеки път при отваряне на приложението",
     "forceTvMode": "Принуди TV режим",
     "forceTvModeDescription": "Принуди ТВ оформление. За устройства, които не се разпознават автоматично. Изисква рестарт.",
+    "browseByDefault": "Преглед по подразбиране",
+    "browseByDefaultDescription": "Отваря раздела „Преглед“ в библиотеката вместо „Препоръчани“.",
     "startInFullscreen": "Стартирай на цял екран",
     "startInFullscreenDescription": "Отваряй Plezy в режим цял екран при стартиране",
     "exitFullscreenOnPlayerClose": "Изход от цял екран при затваряне на плейъра",

@@ -460,6 +460,8 @@
     "requireProfileSelectionOnOpenDescription": "Vis profilvalg hver gang appen åpnes",
     "forceTvMode": "Tving TV-modus",
     "forceTvModeDescription": "Tving TV-oppsett. For enheter som ikke oppdages automatisk. Krever omstart.",
+    "browseByDefault": "Bla gjennom som standard",
+    "browseByDefaultDescription": "Åpner fanen «Bla gjennom» i biblioteket i stedet for «Anbefalt».",
     "startInFullscreen": "Start i fullskjerm",
     "startInFullscreenDescription": "Åpne Plezy i fullskjermmodus ved oppstart",
     "exitFullscreenOnPlayerClose": "Avslutt fullskjerm ved lukking av avspiller",

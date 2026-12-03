@@ -460,6 +460,8 @@
     "requireProfileSelectionOnOpenDescription": "Vis profilvalg hver gang appen åbnes",
     "forceTvMode": "Gennemtving TV-tilstand",
     "forceTvModeDescription": "Tving TV-layout. Til enheder, der ikke registreres automatisk. Kræver genstart.",
+    "browseByDefault": "Gennemse som standard",
+    "browseByDefaultDescription": "Åbner fanen ”Gennemse” i biblioteket i stedet for ”Anbefalet”.",
     "startInFullscreen": "Start i fuldskærm",
     "startInFullscreenDescription": "Åbn Plezy i fuldskærmstilstand ved opstart",
     "exitFullscreenOnPlayerClose": "Forlad fuldskærm ved lukning af afspiller",

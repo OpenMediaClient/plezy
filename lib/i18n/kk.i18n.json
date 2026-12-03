@@ -460,6 +460,8 @@
     "requireProfileSelectionOnOpenDescription": "Қолданба ашылған сайын профильді таңдауды көрсету",
     "forceTvMode": "TV режимін мәжбүрлеу",
     "forceTvModeDescription": "TV интерфейсін мәжбүрлеу. Автоматты түрде анықталмайтын құрылғылар үшін. Қайта іске қосу қажет.",
+    "browseByDefault": "Әдепкі бойынша шолу",
+    "browseByDefaultDescription": "Кітапханада «Ұсынылатындар» қойындысының орнына «Шолу» қойындысын ашады.",
     "startInFullscreen": "Толық экранда бастау",
     "startInFullscreenDescription": "Plezy-ді ашқанда толық экран режимінде ашу",
     "exitFullscreenOnPlayerClose": "Ойнатқыш жабылғанда толық экраннан шығу",

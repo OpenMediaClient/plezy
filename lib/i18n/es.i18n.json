@@ -460,6 +460,8 @@
     "requireProfileSelectionOnOpenDescription": "Mostrar selección de perfil cada vez que se abre la aplicación",
     "forceTvMode": "Forzar modo TV",
     "forceTvModeDescription": "Forzar diseño TV. Para dispositivos que no lo detectan. Requiere reinicio.",
+    "browseByDefault": "Explorar por defecto",
+    "browseByDefaultDescription": "Abre la pestaña «Explorar» de la biblioteca en lugar de «Recomendado».",
     "startInFullscreen": "Iniciar en pantalla completa",
     "startInFullscreenDescription": "Abrir Plezy en modo pantalla completa al iniciar",
     "exitFullscreenOnPlayerClose": "Salir de pantalla completa al cerrar el reproductor",

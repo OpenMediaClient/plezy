@@ -460,6 +460,8 @@
     "requireProfileSelectionOnOpenDescription": "Ilova ochilgan har safar profilni tanlashni koʻrsatish",
     "forceTvMode": "TV rejimini majburlash",
     "forceTvModeDescription": "TV interfeysini majburiy yoqish. Avtomatik aniqlanmaydigan qurilmalar uchun. Qayta ishga tushirish talab qilinadi.",
+    "browseByDefault": "Odatiy varaq: Koʻrib chiqish",
+    "browseByDefaultDescription": "Kutubxonada «Tavsiya etilganlar» oʻrniga «Koʻrib chiqish» varagʻini ochadi.",
     "startInFullscreen": "Toʻliq ekranda boshlash",
     "startInFullscreenDescription": "Plezy-ni ochganda toʻliq ekran rejimida ochish",
     "exitFullscreenOnPlayerClose": "Pleyer yopilganda toʻliq ekrandan chiqish",

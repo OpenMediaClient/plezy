@@ -460,6 +460,8 @@
     "requireProfileSelectionOnOpenDescription": "Mostra la selezione del profilo ogni volta che l'app viene aperta",
     "forceTvMode": "Forza modalità TV",
     "forceTvModeDescription": "Forza il layout TV sui dispositivi che non vengono rilevati automaticamente. Richiede il riavvio.",
+    "browseByDefault": "Esplora per impostazione predefinita",
+    "browseByDefaultDescription": "Apre la scheda «Esplora» della libreria al posto di «Consigliati».",
     "startInFullscreen": "Avvia a schermo intero",
     "startInFullscreenDescription": "Apri Plezy a schermo intero all'avvio",
     "exitFullscreenOnPlayerClose": "Esci dalla modalità a schermo intero alla chiusura del lettore",

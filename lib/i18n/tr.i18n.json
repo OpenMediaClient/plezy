@@ -460,6 +460,8 @@
     "requireProfileSelectionOnOpenDescription": "Uygulama her açıldığında profil seçimini göster",
     "forceTvMode": "TV modunu zorla",
     "forceTvModeDescription": "TV düzenini zorla. Otomatik algılamayan cihazlar içindir. Yeniden başlatma gerektirir.",
+    "browseByDefault": "Varsayılan olarak Göz At",
+    "browseByDefaultDescription": "Kitaplıkta “Önerilenler” yerine “Göz At” sekmesini açar.",
     "startInFullscreen": "Tam ekranda başlat",
     "startInFullscreenDescription": "Plezy'yi açılışta tam ekran modunda aç",
     "exitFullscreenOnPlayerClose": "Oynatıcı kapandığında tam ekrandan çık",

@@ -555,6 +555,8 @@ class _Translations$settings$pt_PT extends Translations$settings$pt {
 	@override String get requireProfileSelectionOnOpenDescription => 'Mostrar a seleção de perfil sempre que a aplicação for aberta';
 	@override String get forceTvMode => 'Forçar modo TV';
 	@override String get forceTvModeDescription => 'Forçar o esquema de TV em dispositivos sem deteção automática. Requer reiniciar a aplicação.';
+	@override String get browseByDefault => 'Navegar por predefinição';
+	@override String get browseByDefaultDescription => 'Abre o separador «Navegar» da biblioteca em vez de «Recomendados».';
 	@override String get startInFullscreen => 'Iniciar em ecrã inteiro';
 	@override String get startInFullscreenDescription => 'Abrir o Plezy em modo de ecrã inteiro ao iniciar';
 	@override String get exitFullscreenOnPlayerClose => 'Sair do ecrã inteiro ao fechar o reprodutor';
@@ -3870,6 +3872,8 @@ extension on TranslationsPtPt {
 			'settings.requireProfileSelectionOnOpenDescription' => 'Mostrar a seleção de perfil sempre que a aplicação for aberta',
 			'settings.forceTvMode' => 'Forçar modo TV',
 			'settings.forceTvModeDescription' => 'Forçar o esquema de TV em dispositivos sem deteção automática. Requer reiniciar a aplicação.',
+			'settings.browseByDefault' => 'Navegar por predefinição',
+			'settings.browseByDefaultDescription' => 'Abre o separador «Navegar» da biblioteca em vez de «Recomendados».',
 			'settings.startInFullscreen' => 'Iniciar em ecrã inteiro',
 			'settings.startInFullscreenDescription' => 'Abrir o Plezy em modo de ecrã inteiro ao iniciar',
 			'settings.exitFullscreenOnPlayerClose' => 'Sair do ecrã inteiro ao fechar o reprodutor',
@@ -3942,10 +3946,10 @@ extension on TranslationsPtPt {
 			'themeEditor.slots.textMuted' => 'Texto secundário',
 			'themeEditor.slots.accent' => 'Destaque',
 			'themeEditor.opacity' => 'Opacidade',
-			'themeEditor.hexHint' => '#RRGGBB ou #AARRGGBB',
-			'themeEditor.fromOtherThemes' => 'De outros temas',
 			_ => null,
 		} ?? switch (path) {
+			'themeEditor.hexHint' => '#RRGGBB ou #AARRGGBB',
+			'themeEditor.fromOtherThemes' => 'De outros temas',
 			'themeEditor.swatchLabel' => ({required Object color, required Object theme}) => '${color} (${theme})',
 			'themeEditor.contrast.textOnBg' => 'Texto sobre o fundo',
 			'themeEditor.contrast.textOnSurface' => 'Texto sobre a superfície',
@@ -4456,10 +4460,10 @@ extension on TranslationsPtPt {
 			'profiles.pinExplain' => 'PIN de 4 dígitos necessário para mudar de perfil.',
 			'profiles.continueButton' => 'Continuar',
 			'profiles.pinsDontMatch' => 'Os PINs não correspondem',
-			'profiles.tokenIdentityMismatch' => 'O token do perfil do Plex foi associado a um servidor inesperado',
-			'connections.sectionTitle' => 'Ligações',
 			_ => null,
 		} ?? switch (path) {
+			'profiles.tokenIdentityMismatch' => 'O token do perfil do Plex foi associado a um servidor inesperado',
+			'connections.sectionTitle' => 'Ligações',
 			'connections.addConnection' => 'Adicionar ligação',
 			'connections.addConnectionSubtitleNoProfile' => 'Inicie sessão no Plex ou ligue um servidor Jellyfin ou Emby',
 			'connections.addConnectionSubtitleScoped' => ({required Object displayName}) => 'Adicionar a ${displayName}: Plex, Jellyfin, Emby ou outra ligação de perfil',
@@ -4970,10 +4974,10 @@ extension on TranslationsPtPt {
 			'liveTv.rulesProcessRequested' => 'Reavaliação de regras pedida',
 			'liveTv.rulesProcessFailed' => 'Não foi possível reavaliar as regras de gravação',
 			'liveTv.recordShow' => 'Gravar programa',
-			'liveTv.recordSettings.startEarly' => 'Começar antes (segundos)',
-			'liveTv.recordSettings.endLate' => 'Terminar depois (segundos)',
 			_ => null,
 		} ?? switch (path) {
+			'liveTv.recordSettings.startEarly' => 'Começar antes (segundos)',
+			'liveTv.recordSettings.endLate' => 'Terminar depois (segundos)',
 			'liveTv.recordSettings.newOnly' => 'Apenas episódios novos',
 			'liveTv.recordSettings.anyChannel' => 'Gravar em qualquer canal',
 			'liveTv.recordSettings.anyTime' => 'Gravar a qualquer hora',
@@ -5484,10 +5488,10 @@ extension on TranslationsPtPt {
 			'performanceOverlay.player' => 'Reprodutor',
 			'performanceOverlay.playMethod' => 'Método de reprodução',
 			'performanceOverlay.memory' => 'Memória',
-			'performanceOverlay.uiFps' => 'UI FPS',
-			'performanceOverlay.fps' => 'FPS',
 			_ => null,
 		} ?? switch (path) {
+			'performanceOverlay.uiFps' => 'UI FPS',
+			'performanceOverlay.fps' => 'FPS',
 			'performanceOverlay.decoderAndroidHw' => 'Android HW',
 			'performanceOverlay.decoderNvidiaHw' => 'NVIDIA HW',
 			'performanceOverlay.decoderQualcommHw' => 'Qualcomm HW',

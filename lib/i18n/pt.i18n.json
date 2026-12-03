@@ -460,6 +460,8 @@
     "requireProfileSelectionOnOpenDescription": "Mostrar a seleção de perfil sempre que o app for aberto",
     "forceTvMode": "Forçar modo TV",
     "forceTvModeDescription": "Forçar o layout de TV em dispositivos sem detecção automática. Requer reiniciar o app.",
+    "browseByDefault": "Navegar por padrão",
+    "browseByDefaultDescription": "Abre a aba “Navegar” da biblioteca em vez de “Recomendados”.",
     "startInFullscreen": "Iniciar em tela cheia",
     "startInFullscreenDescription": "Abrir o Plezy em modo de tela cheia ao iniciar",
     "exitFullscreenOnPlayerClose": "Sair da tela cheia ao fechar o reprodutor",
