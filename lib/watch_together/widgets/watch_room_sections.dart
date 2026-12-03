@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 
 import '../../focus/focusable_button.dart';
 import '../../i18n/strings.g.dart';
+import '../../services/deep_links/deep_link.dart';
 import '../../utils/dialogs.dart';
 import '../../utils/snackbar_helper.dart';
 import '../../widgets/app_icon.dart';
@@ -180,9 +181,10 @@ Future<void> copyRoomCode(BuildContext context, String formattedCode) async {
   if (context.mounted) showAppSnackBar(context, t.watchTogether.codeCopied);
 }
 
-/// Puts an invite naming the room code on the clipboard, for a message.
+/// Copies the link for joining the current room.
 Future<void> shareRoomInvite(BuildContext context, String formattedCode) async {
-  await Clipboard.setData(ClipboardData(text: t.watchTogether.inviteMessage(code: formattedCode)));
+  final link = WatchTogetherLink(code: formattedCode);
+  await Clipboard.setData(ClipboardData(text: link.toUri().toString()));
   if (context.mounted) showAppSnackBar(context, t.watchTogether.inviteCopied);
 }
 

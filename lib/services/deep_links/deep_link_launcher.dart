@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
+import 'package:openwatchparty/openwatchparty.dart' as owp;
 import 'package:provider/provider.dart';
 
 import '../../i18n/strings.g.dart';
@@ -18,6 +19,9 @@ import '../../utils/global_key_utils.dart';
 import '../../utils/live_tv_player_navigation.dart';
 import '../../utils/snackbar_helper.dart';
 import '../../utils/video_player_navigation.dart';
+import '../../watch_together/providers/watch_together_provider.dart';
+import '../../watch_together/services/watch_party_relays.dart';
+import '../../watch_together/widgets/watch_labels.dart';
 import '../catalog/plex_catalog_source.dart';
 import '../data_aggregation_service.dart';
 import '../media_list_playback_launcher.dart';
@@ -27,8 +31,8 @@ import 'deep_link.dart';
 /// the app reconnects after the device woke up.
 const deepLinkServerWait = Duration(seconds: 20);
 
-/// Acts on [link] inside the active profile session, replacing whatever is
-/// playing. The link's profile has already been applied.
+/// Acts on [link] inside the active profile session. The link's profile has
+/// already been applied.
 Future<void> launchDeepLink(BuildContext context, DeepLink link, {required bool isOffline}) async {
   switch (link) {
     case OpenLink() || ExternalPlayerReturnLink():
@@ -37,6 +41,22 @@ Future<void> launchDeepLink(BuildContext context, DeepLink link, {required bool 
       await _launchPlayLink(context, link, isOffline: isOffline);
     case LiveLink():
       await _launchLiveLink(context, link, isOffline: isOffline);
+    case WatchTogetherLink(:final code):
+      await _joinWatchTogether(context, code);
+  }
+}
+
+Future<void> _joinWatchTogether(BuildContext context, String code) async {
+  final watchTogether = context.read<WatchTogetherProvider>();
+  final currentCode = watchTogether.roomCode;
+  if (currentCode != null && normalizeRoomCode(code) == currentCode) return;
+
+  try {
+    await watchTogether.joinRoom(code, create: false);
+  } on owp.PartyException catch (error) {
+    if (context.mounted && error.code != owp.ErrorCode.cancelled) {
+      showGlobalErrorSnackBar(watchErrorText(error.code));
+    }
   }
 }
 

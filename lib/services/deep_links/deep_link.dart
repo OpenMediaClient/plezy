@@ -16,6 +16,7 @@ import '../system_shelf_service.dart';
 /// plezy://play?type=movie|show&tmdb=<n>|tvdb=<n>|imdb=tt<n>|plex=<hash>[&mode=next|shuffle]
 /// plezy://play?content_id=plezy_<serverId>_<itemId>      (launcher shelf rows)
 /// plezy://live?channel=<channel>[&server=<serverId>][&start=beginning|live]
+/// plezy://watch-together?code=<roomCode>
 /// plezy://external-player/<result>/<session>?...           (external player return links)
 /// ```
 ///
@@ -49,6 +50,7 @@ sealed class DeepLink {
       OpenLink.host => OpenLink(profile: profile),
       PlayLink.host => PlayLink._parse(params, profile),
       LiveLink.host => LiveLink._parse(params, profile),
+      WatchTogetherLink.host => WatchTogetherLink._parse(params, profile),
       ExternalPlayerReturnLink.host => ExternalPlayerReturnLink(uri),
       _ => null,
     };
@@ -281,6 +283,23 @@ final class LiveLink extends DeepLink {
     },
     ..._profileParam,
   });
+}
+
+/// `plezy://watch-together`: join an existing room by its code.
+final class WatchTogetherLink extends DeepLink {
+  const WatchTogetherLink({required this.code, super.profile});
+
+  static const host = 'watch-together';
+
+  final String code;
+
+  static WatchTogetherLink? _parse(Map<String, String> params, String? profile) {
+    final code = _param(params, 'code');
+    return code == null ? null : WatchTogetherLink(code: code, profile: profile);
+  }
+
+  @override
+  Uri toUri() => DeepLink._uri(host, {'code': code, ..._profileParam});
 }
 
 /// `plezy://external-player/<result>/<session>`: an external player handing
