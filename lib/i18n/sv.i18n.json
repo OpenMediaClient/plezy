@@ -231,6 +231,7 @@
     "groupLibrariesByServerDescription": "Gruppera biblioteken i sidofältet under respektive medieserver.",
     "alwaysKeepSidebarOpen": "Håll alltid sidofältet öppet",
     "alwaysKeepSidebarOpenDescription": "Sidofältet förblir utfällt och innehållsytan anpassas efter det",
+    "enableSideNavRoundedCorners": "Runda av sidofältets hörn",
     "showUnwatchedCount": "Visa antal osedda",
     "showUnwatchedCountDescription": "Visa antal osedda avsnitt för serier och säsonger",
     "showWatchedIndicators": "Visa seddmarkeringar",

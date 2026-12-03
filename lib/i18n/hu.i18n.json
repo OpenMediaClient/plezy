@@ -231,6 +231,7 @@
     "groupLibrariesByServerDescription": "Az oldalsáv könyvtárainak csoportosítása a médiaszerverek alatt.",
     "alwaysKeepSidebarOpen": "Oldalsáv mindig nyitva",
     "alwaysKeepSidebarOpenDescription": "Az oldalsáv kibontva marad, a tartalom területe igazodik hozzá",
+    "enableSideNavRoundedCorners": "Az oldalsáv sarkainak lekerekítése",
     "showUnwatchedCount": "Nem látott elemek számának megjelenítése",
     "showUnwatchedCountDescription": "Megjeleníti a még nem látott epizódok számát a sorozatoknál és évadoknál",
     "showWatchedIndicators": "Megtekintésjelölők megjelenítése",

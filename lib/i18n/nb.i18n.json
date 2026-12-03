@@ -231,6 +231,7 @@
     "groupLibrariesByServerDescription": "Grupper sidepanelbiblioteker under hver medieserver.",
     "alwaysKeepSidebarOpen": "Hold sidefeltet alltid åpent",
     "alwaysKeepSidebarOpenDescription": "Sidefeltet forblir utvidet og innholdsområdet tilpasser seg",
+    "enableSideNavRoundedCorners": "Avrund hjørnene på sidefeltet",
     "showUnwatchedCount": "Vis antall usette",
     "showUnwatchedCountDescription": "Vis antall usette episoder på serier og sesonger",
     "showWatchedIndicators": "Vis sett-indikatorer",

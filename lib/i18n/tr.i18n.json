@@ -231,6 +231,7 @@
     "groupLibrariesByServerDescription": "Yan menü kitaplıklarını her medya sunucusunun altında grupla.",
     "alwaysKeepSidebarOpen": "Yan Menüyü Her Zaman Açık Tut",
     "alwaysKeepSidebarOpenDescription": "Yan menü genişletilmiş kalır ve içerik alanı buna göre ayarlanır",
+    "enableSideNavRoundedCorners": "Yan Menü Köşelerini Yuvarla",
     "showUnwatchedCount": "İzlenmemiş Sayısını Göster",
     "showUnwatchedCountDescription": "Dizilerde ve sezonlarda izlenmemiş bölüm sayısını göster",
     "showWatchedIndicators": "İzlendi İşaretlerini Göster",

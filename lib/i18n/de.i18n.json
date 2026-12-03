@@ -231,6 +231,7 @@
     "groupLibrariesByServerDescription": "Sidebar-Bibliotheken nach Medienserver gruppieren.",
     "alwaysKeepSidebarOpen": "Seitenleiste immer geöffnet halten",
     "alwaysKeepSidebarOpenDescription": "Seitenleiste bleibt erweitert und Inhaltsbereich passt sich an",
+    "enableSideNavRoundedCorners": "Ecken der Seitenleiste abrunden",
     "showUnwatchedCount": "Anzahl nicht gesehener Folgen anzeigen",
     "showUnwatchedCountDescription": "Zeigt die Anzahl nicht gesehener Episoden bei Serien und Staffeln an",
     "showWatchedIndicators": "Gesehen-Markierungen anzeigen",
