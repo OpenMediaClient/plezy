@@ -22,11 +22,12 @@ AI-assisted pull requests must state in the PR description which model(s) were u
 
 ### Code Quality Checks
 
-Sanity CI selects checks based on the files changed in ready-for-review pull requests
-targeting `main`. Drafts skip checks until marked ready for review. After retargeting a
-ready pull request to `main`, convert it to draft and mark it ready again to start CI.
-Changes to shared application code run checks for every platform. Changes specific to
-a platform or component run its relevant checks.
+Code Analysis, Unit Tests, and Native Formatting run on every ready-for-review pull
+request targeting `main`. Drafts skip checks until marked ready for review. After
+retargeting a ready pull request to `main`, convert it to draft and mark it ready again
+to start CI. The changed files determine which additional checks run. Changes to shared
+application code run checks for every platform. Changes specific to a platform or
+component run its relevant checks.
 
 1. **Code Formatting**: Ensures code follows Dart and native formatting standards
    - Run locally: `dart format .` to format Dart files

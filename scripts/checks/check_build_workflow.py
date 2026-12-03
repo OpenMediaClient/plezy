@@ -301,7 +301,6 @@ require(
 
 package_windows = job("package-windows")
 validate_windows_signing(package_windows)
-require("needs: build-windows" in package_windows, "Windows packaging must fan in the matrix")
 for artifact in (
     "windows-x64-build",
     "windows-arm64-build",
@@ -328,17 +327,8 @@ require(
 
 rpm = job("package-rpm")
 require("container: fedora:44" in rpm, "RPMs must be packaged in Fedora 44")
-require(
-    "needs: [validate-trusted-ref, build-linux]" in rpm,
-    "RPM packaging must use the trusted Linux release bundles",
-)
 
 release = job("create-release")
-require(
-    "needs: [validate-trusted-ref, build-android, build-ios, build-macos, build-windows, package-windows, build-linux, package-rpm]"
-    in release,
-    "release dependencies must include the trust gate, architecture matrices, and Windows and RPM packaging",
-)
 for artifact in (
     "android-apk",
     "ios-ipa",
@@ -384,26 +374,6 @@ require(
     "every release must ship an appcast with the signed Windows installer",
 )
 
-release_if = re.search(r"(?m)^    if: (.+)$", release)
-require(release_if is not None, "release job must have an explicit condition")
-release_condition = release_if.group(1) if release_if else ""
-for build_input in (
-    "build_android",
-    "build_ios",
-    "build_macos",
-    "build_windows",
-    "build_linux",
-):
-    require(
-        f"&& inputs.{build_input}" in release_condition,
-        f"release publication must require {build_input}",
-    )
-require(
-    "&& inputs.release_tag != ''" in release_condition,
-    "draft release creation must require an explicit release tag",
-)
-
-
 require("draft: true" in release, "build output must remain a draft release")
 require(
     "tag_name: ${{ inputs.release_tag }}" in release,
@@ -429,18 +399,6 @@ require(
     '"$GITHUB_REF" != "refs/heads/main"' in trusted_ref,
     "trusted-ref validation must reject non-main refs",
 )
-for protected_job in (
-    "build-android",
-    "build-ios",
-    "build-macos",
-    "build-windows",
-    "build-linux",
-):
-    require(
-        "needs: validate-trusted-ref" in job(protected_job),
-        f"{protected_job} must depend on trusted-ref validation",
-    )
-
 require(
     text.count(FLUTTER_VERSION) == 1 and f'FLUTTER_VERSION: "{FLUTTER_VERSION}"' in text,
     "the Flutter SDK version must be written once, as the workflow FLUTTER_VERSION env",

@@ -4,7 +4,7 @@ on:
   # Keep untrusted code on the read-only pull_request event. Never use pull_request_target here.
   pull_request:
     # Metadata edits must not supersede the existing required check suite.
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
     branches:
       - main
   workflow_dispatch:
@@ -16,6 +16,16 @@ on:
           that affect Linux packaging run these checks automatically.
         default: false
         type: boolean
+  workflow_call:
+    inputs:
+      run_all_checks:
+        description: Run every sanity check, including Linux package smoke builds.
+        required: true
+        type: boolean
+
+concurrency:
+  group: sanity-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   # Only place this workflow names the SDK; .github/actions/setup-flutter-git pins the same release.
@@ -39,20 +49,28 @@ jobs:
           persist-credentials: false
       - name: Run selector tests
         run: python3 scripts/checks/test_select_ci_jobs.py
-      - name: Select jobs for the changed files
+      - name: Select sanity check jobs
         id: select
         env:
           MANUAL_LINUX_PACKAGES: ${{ inputs.build_linux_packages }}
+          RUN_ALL_CHECKS: ${{ inputs.run_all_checks }}
         run: python3 scripts/checks/select_ci_jobs.py
 
   analyze:
-    name: ${{ needs.changes.result == 'skipped' && 'Code Analysis (skipped)' || 'Code Analysis' }}
+    name: Code Analysis
     needs: changes
-    if: ${{ contains(fromJSON(needs.changes.outputs.jobs), 'analyze') }}
+    if: >-
+      ${{ !cancelled() && (needs.changes.result == 'failure' ||
+          (needs.changes.result == 'success' && (github.event_name == 'pull_request' ||
+            contains(fromJSON(needs.changes.outputs.jobs), 'analyze')))) }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
+      - name: Report a failed check selection
+        if: ${{ needs.changes.result == 'failure' }}
+        run: exit 1
+
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -133,9 +151,9 @@ jobs:
           fi
 
   test:
-    name: ${{ needs.changes.result == 'skipped' && 'Unit Tests (skipped)' || 'Unit Tests' }}
+    name: Unit Tests
     needs: changes
-    if: ${{ contains(fromJSON(needs.changes.outputs.jobs), 'test') }}
+    if: ${{ github.event_name == 'pull_request' || contains(fromJSON(needs.changes.outputs.jobs), 'test') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -265,9 +283,8 @@ jobs:
         run: ./gradlew :app:lintDebug
 
   native-format:
-    name: ${{ needs.changes.result == 'skipped' && 'Native Formatting (skipped)' || 'Native Formatting' }}
-    needs: changes
-    if: ${{ contains(fromJSON(needs.changes.outputs.jobs), 'native-format') }}
+    name: Native Formatting
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -897,9 +914,10 @@ jobs:
   sanity-ci:
     # GitHub accepts a skipped check as passing. Use a separate name when CI is skipped.
     name: >-
-      ${{ (github.event_name == 'pull_request' && needs.changes.result != 'skipped') && 'Sanity CI' ||
-          'Sanity CI (skipped)' }}
-    if: ${{ always() && github.event_name == 'pull_request' && needs.changes.result != 'skipped' }}
+      ${{ (inputs.run_all_checks || (github.event_name == 'pull_request' && needs.changes.result != 'skipped'))
+          && 'Sanity CI' || 'Sanity CI (skipped)' }}
+    if: >-
+      ${{ !cancelled() && (inputs.run_all_checks || (github.event_name == 'pull_request' && needs.changes.result != 'skipped')) }}
     needs:
       - changes
       - analyze
@@ -920,6 +938,10 @@ jobs:
     steps:
       - name: Require the selected checks to pass
         env:
+          ALLOW_SKIPPED: ${{ !inputs.run_all_checks }}
           JOB_RESULTS: ${{ toJSON(needs) }}
         run: |
-          jq -e '.changes.result == "success" and all(.[]; .result == "success" or .result == "skipped")' <<< "$JOB_RESULTS"
+          jq -e --argjson allow_skipped "$ALLOW_SKIPPED" '
+            .changes.result == "success" and
+            all(.[]; .result == "success" or ($allow_skipped and .result == "skipped"))
+          ' <<< "$JOB_RESULTS"
