@@ -27,6 +27,7 @@ import '../utils/content_utils.dart';
 import '../utils/platform_detector.dart';
 import '../utils/scroll_utils.dart';
 import '../utils/library_grouping.dart';
+import '../watch_together/screens/watch_together_screen.dart';
 import 'music/equalizer_icon.dart';
 import '../providers/multi_server_provider.dart';
 import '../services/fullscreen_state_manager.dart';
@@ -52,8 +53,14 @@ final class _LibraryServerHeaderRow extends _LibraryNavRow {
 final class _LibraryItemRow extends _LibraryNavRow {
   final MediaLibrary library;
   final bool showServerName;
+  final bool hasServerHeader;
 
-  const _LibraryItemRow({required super.section, required this.library, this.showServerName = false});
+  const _LibraryItemRow({
+    required super.section,
+    required this.library,
+    this.showServerName = false,
+    this.hasServerHeader = false,
+  });
 }
 
 /// SELECT activates the rail row, RIGHT hands off to the content area.
@@ -91,7 +98,7 @@ class NavigationRailItem extends StatelessWidget {
   final IconData? selectedIcon;
 
   /// Custom leading widget rendered instead of the [icon] (e.g. the Now
-  /// Playing item's equalizer). Should be at most [iconSize] tall/wide.
+  /// Playing item's equalizer). Sized for the [iconSize] slot.
   final Widget? iconWidget;
   final Widget label;
 
@@ -119,9 +126,11 @@ class NavigationRailItem extends StatelessWidget {
   final FocusNode focusNode;
   final bool autofocus;
   final double iconSize;
+  final double? expandedIconSize;
 
   /// Horizontal content padding of the expanded row.
   final double horizontalPadding;
+  final double startIndent;
 
   /// Fixed content width of the expanded layout, so the collapse morph and
   /// the rail width animation stay in lockstep.
@@ -157,7 +166,9 @@ class NavigationRailItem extends StatelessWidget {
     required this.focusNode,
     this.autofocus = false,
     this.iconSize = 22,
+    this.expandedIconSize,
     this.horizontalPadding = 17,
+    this.startIndent = 0,
     this.expandedContentWidth = SideNavigationRailState.expandedWidth - 24,
     this.expandedHeight = 48,
     this.suppressSelectedBackground = false,
@@ -183,14 +194,25 @@ class NavigationRailItem extends StatelessWidget {
     );
   }
 
-  Widget _leadingIcon(MonoTokens t) =>
-      iconWidget ??
-      AppIcon(
-        isSelected && selectedIcon != null ? selectedIcon! : icon,
-        fill: 1,
-        size: iconSize,
-        color: isSelected ? t.accent : t.textMuted,
+  double get _expandedIconSize => expandedIconSize ?? iconSize;
+
+  Widget _leadingIcon(MonoTokens t, double size) {
+    final customIcon = iconWidget;
+    if (customIcon != null) {
+      return SizedBox.square(
+        dimension: size,
+        child: Center(
+          child: Transform.scale(scale: size / iconSize, child: customIcon),
+        ),
       );
+    }
+    return AppIcon(
+      isSelected && selectedIcon != null ? selectedIcon! : icon,
+      fill: 1,
+      size: size,
+      color: isSelected ? t.accent : t.textMuted,
+    );
+  }
 
   static double _collapsedItemWidth(BuildContext context) =>
       SideNavigationRailState.collapsedWidthForContext(context) -
@@ -213,7 +235,7 @@ class NavigationRailItem extends StatelessWidget {
               color: _indicatorColor(t, focused: focused, expansion: 0),
               borderRadius: BorderRadius.circular(MonoTokens.radiusFull),
             ),
-            child: _leadingIcon(t),
+            child: _leadingIcon(t, iconSize),
           ),
         ),
       ),
@@ -257,7 +279,7 @@ class NavigationRailItem extends StatelessWidget {
   }) {
     return Row(
       children: [
-        if (showLeading) _leadingIcon(t) else SizedBox(width: iconSize, height: iconSize),
+        if (showLeading) _leadingIcon(t, _expandedIconSize) else SizedBox.square(dimension: _expandedIconSize),
         const SizedBox(width: 11),
         Expanded(child: _labelAtOpacity(context, labelOpacity)),
         ?_trailingAtOpacity(labelOpacity),
@@ -265,11 +287,14 @@ class NavigationRailItem extends StatelessWidget {
     );
   }
 
+  EdgeInsetsDirectional _expandedPadding(double vertical) =>
+      .fromSTEB(horizontalPadding + startIndent, vertical, horizontalPadding, vertical);
+
   Widget _buildExpandedLayout(BuildContext context, MonoTokens t, {required bool focused, required bool fixedHeight}) {
     return Container(
       constraints: fixedHeight ? null : BoxConstraints(minHeight: expandedHeight),
       alignment: .centerLeft,
-      padding: EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: fixedHeight ? 0 : 8),
+      padding: _expandedPadding(fixedHeight ? 0 : 8),
       decoration: BoxDecoration(
         color: _indicatorColor(t, focused: focused, expansion: 1),
         borderRadius: BorderRadius.circular(MonoTokens.radiusFull),
@@ -296,8 +321,9 @@ class NavigationRailItem extends StatelessWidget {
     final collapsedPillWidth = collapsedWidth < collapsedIndicatorWidth ? collapsedWidth : collapsedIndicatorWidth;
     final indicatorLeft = lerpDouble((collapsedWidth - collapsedPillWidth) / 2, 0, expansion);
     final indicatorTop = lerpDouble((collapsedHeight - collapsedIndicatorHeight) / 2, 0, expansion);
-    final iconLeft = lerpDouble((collapsedWidth - iconSize) / 2, horizontalPadding, expansion);
-    final iconTop = lerpDouble((collapsedHeight - iconSize) / 2, (expandedHeight - iconSize) / 2, expansion);
+    final iconStart = lerpDouble((collapsedWidth - iconSize) / 2, horizontalPadding + startIndent, expansion);
+    final iconTop = lerpDouble((collapsedHeight - iconSize) / 2, (expandedHeight - _expandedIconSize) / 2, expansion);
+    final currentIconSize = lerpDouble(iconSize, _expandedIconSize, expansion)!;
 
     return SizedBox(
       width: lerpDouble(collapsedWidth, expandedContentWidth, expansion),
@@ -323,20 +349,12 @@ class NavigationRailItem extends StatelessWidget {
               width: expandedContentWidth,
               height: expandedHeight,
               child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+                padding: _expandedPadding(0),
                 child: _buildExpandedContent(context, t, labelOpacity: expansion, showLeading: false),
               ),
             ),
           ),
-          Positioned(
-            left: iconLeft,
-            top: iconTop,
-            child: SizedBox(
-              width: iconSize,
-              height: iconSize,
-              child: Center(child: _leadingIcon(t)),
-            ),
-          ),
+          PositionedDirectional(start: iconStart, top: iconTop, child: _leadingIcon(t, currentIconSize)),
         ],
       ),
     );
@@ -442,8 +460,14 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
   static const double expandedWidth = 240.0;
   static const double _horizontalPadding = 12.0;
   static const double _collapsedHorizontalPadding = 4.0;
+  static const double _libraryIndent = 14.0;
+  static const double _primaryLabelSize = 16.0;
+  static const double _primaryIconSize = 24.0;
+  static const double _serverIconSize = 18.0;
   static const double _itemGap = 4.0;
-  static const Duration _collapseDelay = Duration(milliseconds: 150);
+
+  /// How long the floating sidebar stays open after the pointer leaves.
+  static const Duration hoverCollapseDelay = Duration(milliseconds: 150);
 
   /// Trailing corner radius of the floating (hover/touch) overlay panel; the
   /// docked open rail keeps the regular radiusLg card rounding.
@@ -472,6 +496,7 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
   static const _kLibraries = 'libraries';
   static const _kSearch = 'search';
   static const _kDownloads = 'downloads';
+  static const _kWatchTogether = 'watchTogether';
   static const _kSettings = 'settings';
   static const _kReconnect = 'reconnect';
   static const _kFullscreen = 'fullscreen';
@@ -562,7 +587,7 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
 
   void _onHoverExit() {
     _collapseTimer?.cancel();
-    _collapseTimer = Timer(_collapseDelay, () {
+    _collapseTimer = Timer(hoverCollapseDelay, () {
       if (mounted && _isHovered) {
         setState(() => _isHovered = false);
         _notifyFloatingPanelIfNeeded();
@@ -685,6 +710,7 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
       if (hasExplore) _kExplore,
       _kSearch,
       if (_showDownloads) _kDownloads,
+      if (!widget.isOfflineMode) _kWatchTogether,
       _kSettings,
       _kReconnect,
       if (hasHiddenLibraries) _kHiddenLibraries,
@@ -728,7 +754,7 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
       if (serverKey.isEmpty ||
           !_collapsedServerGroupKeys.contains(_serverGroupStateKey(section, ServerId(serverKey)))) {
         for (final lib in bucket) {
-          result.add(_LibraryItemRow(section: section, library: lib));
+          result.add(_LibraryItemRow(section: section, library: lib, hasServerHeader: serverKey.isNotEmpty));
         }
       }
     }
@@ -781,6 +807,7 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
         _kSearch,
       ],
       if (_showDownloads) _kDownloads,
+      if (!widget.isOfflineMode) _kWatchTogether,
       _kSettings,
       if (_showFullscreenToggle) _kFullscreen,
     ];
@@ -1084,28 +1111,46 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
                                         focusNode: _focusTracker.get(_kDownloads),
                                         isCollapsed: isCollapsed,
                                       ),
-                                      const SizedBox(height: _itemGap),
                                     ],
-                                    _buildNavItem(
-                                      icon: Symbols.settings_rounded,
-                                      selectedIcon: Symbols.settings_rounded,
-                                      label: Translations.of(context).common.settings,
-                                      isSelected: widget.selectedTab == NavigationTabId.settings,
-                                      onTap: () => widget.onDestinationSelected(NavigationTabId.settings),
-                                      focusNode: _focusTracker.get(_kSettings),
-                                      isCollapsed: isCollapsed,
-                                    ),
                                   ],
                                 ),
                               ),
                             ),
-                            if (_showFullscreenToggle)
-                              AnimatedPadding(
-                                padding: .fromLTRB(horizontalPadding, 0, horizontalPadding, 12),
-                                duration: expandDuration,
-                                curve: expandCurve,
-                                child: _buildFullscreenItem(isCollapsed: isCollapsed),
+                            AnimatedPadding(
+                              padding: .fromLTRB(horizontalPadding, _itemGap, horizontalPadding, 12),
+                              duration: expandDuration,
+                              curve: expandCurve,
+                              child: Column(
+                                mainAxisSize: .min,
+                                children: [
+                                  if (!widget.isOfflineMode) ...[
+                                    _buildNavItem(
+                                      icon: WatchTogetherScreen.icon,
+                                      selectedIcon: WatchTogetherScreen.icon,
+                                      label: Translations.of(context).watchTogether.title,
+                                      isSelected: false,
+                                      onTap: () => WatchTogetherScreen.open(context),
+                                      focusNode: _focusTracker.get(_kWatchTogether),
+                                      isCollapsed: isCollapsed,
+                                    ),
+                                    const SizedBox(height: _itemGap),
+                                  ],
+                                  _buildNavItem(
+                                    icon: Symbols.settings_rounded,
+                                    selectedIcon: Symbols.settings_rounded,
+                                    label: Translations.of(context).common.settings,
+                                    isSelected: widget.selectedTab == NavigationTabId.settings,
+                                    onTap: () => widget.onDestinationSelected(NavigationTabId.settings),
+                                    focusNode: _focusTracker.get(_kSettings),
+                                    isCollapsed: isCollapsed,
+                                  ),
+                                  if (_showFullscreenToggle) ...[
+                                    const SizedBox(height: _itemGap),
+                                    _buildFullscreenItem(isCollapsed: isCollapsed),
+                                  ],
+                                ],
                               ),
+                            ),
                           ],
                         ),
                       ),
@@ -1137,7 +1182,7 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
       selectedIcon: selectedIcon,
       label: Text(
         label,
-        style: TextStyle(fontSize: 14, fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400),
+        style: TextStyle(fontSize: _primaryLabelSize, fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400),
         overflow: .ellipsis,
         maxLines: 1,
       ),
@@ -1145,6 +1190,7 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
       collapsedLabel: label,
       isSelected: isSelected,
       isCollapsed: isCollapsed,
+      expandedIconSize: _primaryIconSize,
       onTap: onTap,
       focusNode: focusNode,
       autofocus: autofocus,
@@ -1169,7 +1215,7 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
           Text(
             nowPlayingLabel,
             style: TextStyle(
-              fontSize: 14,
+              fontSize: _primaryLabelSize,
               fontWeight: .w600,
               color: t.text.withValues(alpha: t.text.a * opacity),
             ),
@@ -1188,12 +1234,8 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
 
     return NavigationRailItem(
       icon: Symbols.music_note_rounded,
-      iconWidget: SizedBox(
-        width: 22,
-        child: Center(
-          child: EqualizerIcon(animate: musicService.isPlaying, color: t.text),
-        ),
-      ),
+      iconWidget: EqualizerIcon(animate: musicService.isPlaying, color: t.text),
+      expandedIconSize: _primaryIconSize,
       label: buildLabel(1),
       labelBuilder: buildLabel,
       collapsedLabel: Translations.of(context).music.nowPlaying,
@@ -1214,7 +1256,7 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
           ? SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: t.text))
           : Text(
               Translations.of(context).common.reconnect,
-              style: const TextStyle(fontSize: 14, fontWeight: .w400),
+              style: const TextStyle(fontSize: _primaryLabelSize, fontWeight: .w400),
               overflow: .ellipsis,
               maxLines: 1,
             ),
@@ -1222,6 +1264,7 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
       collapsedLabel: Translations.of(context).common.reconnect,
       isSelected: false,
       isCollapsed: isCollapsed,
+      expandedIconSize: _primaryIconSize,
       // ignore: no-empty-block - no-op tap handler while reconnecting
       onTap: widget.isReconnecting ? () {} : () => widget.onReconnect?.call(),
       focusNode: _focusTracker.get(_kReconnect),
@@ -1240,7 +1283,7 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
       icon: isFullscreen ? Symbols.fullscreen_exit_rounded : Symbols.fullscreen_rounded,
       label: Text(
         label,
-        style: const TextStyle(fontSize: 14, fontWeight: .w400),
+        style: const TextStyle(fontSize: _primaryLabelSize, fontWeight: .w400),
         overflow: .ellipsis,
         maxLines: 1,
       ),
@@ -1248,6 +1291,7 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
       collapsedLabel: label,
       isSelected: false,
       isCollapsed: isCollapsed,
+      expandedIconSize: _primaryIconSize,
       onTap: () => unawaited(FullscreenStateManager().toggleFullscreen()),
       focusNode: _focusTracker.get(_kFullscreen),
       onNavigateRight: widget.onNavigateToContent,
@@ -1286,7 +1330,10 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
           icon: Symbols.video_library_rounded,
           label: Text(
             Translations.of(context).navigation.libraries,
-            style: TextStyle(fontSize: 14, fontWeight: isLibrariesTabSelected ? FontWeight.w600 : FontWeight.w400),
+            style: TextStyle(
+              fontSize: _primaryLabelSize,
+              fontWeight: isLibrariesTabSelected ? FontWeight.w600 : FontWeight.w400,
+            ),
             overflow: .ellipsis,
             maxLines: 1,
           ),
@@ -1296,6 +1343,7 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
           trailingBuilder: buildChevron,
           isSelected: isLibrariesTabSelected,
           isCollapsed: isCollapsed,
+          expandedIconSize: _primaryIconSize,
           onTap: () =>
               unawaited(SettingsService.instance.write(SettingsService.librariesSectionExpanded, !_librariesExpanded)),
           focusNode: _focusTracker.get(_kLibraries),
@@ -1377,12 +1425,14 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
             serverName,
             t,
           ),
-          _LibraryItemRow(:final section, :final library, :final showServerName) => _buildLibraryItem(
-            section,
-            library,
-            t,
-            showServerName: showServerName,
-          ),
+          _LibraryItemRow(:final section, :final library, :final showServerName, :final hasServerHeader) =>
+            _buildLibraryItem(
+              section,
+              library,
+              t,
+              showServerName: showServerName,
+              startIndent: hasServerHeader ? 2 * _libraryIndent : _libraryIndent,
+            ),
         };
       }).toList(),
     );
@@ -1396,11 +1446,12 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
     return _buildCollapsibleHeader(
       focusKey: _serverHeaderFocusKey(section, serverId),
       icon: Symbols.dns_rounded,
-      iconSize: 14,
-      leading: backend == null ? null : BackendBadge(backend: backend, size: 14, color: t.textMuted),
+      iconSize: _serverIconSize,
+      leading: backend == null ? null : BackendBadge(backend: backend, size: _serverIconSize, color: t.textMuted),
       label: serverName,
-      labelStyle: TextStyle(fontSize: 11, fontWeight: .w600, letterSpacing: 0.4, color: t.textMuted),
+      labelStyle: TextStyle(fontSize: 13, fontWeight: .w600, letterSpacing: 0.4, color: t.textMuted),
       verticalPadding: 6,
+      startIndent: _libraryIndent,
       isExpanded: !_collapsedServerGroupKeys.contains(_serverGroupStateKey(section, serverId)),
       onToggle: () => _toggleServerCollapse(section, serverId),
       t: t,
@@ -1438,14 +1489,14 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
     required String label,
     required TextStyle labelStyle,
     required double verticalPadding,
+    double startIndent = 0,
     required bool isExpanded,
     required VoidCallback onToggle,
     required dynamic t,
   }) {
     final focusNode = _focusTracker.get(focusKey);
     final radius = BorderRadius.circular(MonoTokens.radiusFull);
-    // Sub-section header at full rail width; the smaller type alone carries
-    // the hierarchy, matching M3E expanded-rail sections.
+    // Indent the contents while keeping the full-width target and highlight.
     return ListenableBuilder(
       listenable: focusNode,
       builder: (context, _) => Focus(
@@ -1473,7 +1524,7 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
                 child: SizedBox(
                   width: expandedWidth - 24,
                   child: Padding(
-                    padding: .symmetric(vertical: verticalPadding, horizontal: 17),
+                    padding: EdgeInsetsDirectional.fromSTEB(17 + startIndent, verticalPadding, 17, verticalPadding),
                     child: Row(
                       children: [
                         leading ?? AppIcon(icon, fill: 1, size: iconSize, color: t.textMuted),
@@ -1499,7 +1550,13 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
     );
   }
 
-  Widget _buildLibraryItem(_LibraryNavSection section, MediaLibrary library, dynamic t, {bool showServerName = false}) {
+  Widget _buildLibraryItem(
+    _LibraryNavSection section,
+    MediaLibrary library,
+    dynamic t, {
+    required bool showServerName,
+    required double startIndent,
+  }) {
     final isSelected =
         widget.selectedTab == NavigationTabId.libraries && widget.selectedLibraryKey == library.globalKey;
     final focusKey = _libraryItemFocusKey(section, library);
@@ -1515,7 +1572,7 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
           Text(
             library.title,
             style: TextStyle(
-              fontSize: 13,
+              fontSize: 12,
               fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
               color: isSelected ? t.text : t.textMuted,
             ),
@@ -1532,7 +1589,8 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
       isSelected: isSelected,
       onTap: () => widget.onLibrarySelected(library.globalKey),
       focusNode: focusNode,
-      iconSize: 18,
+      iconSize: 16,
+      startIndent: startIndent,
       expandedHeight: 40,
       suppressSelectedBackground: widget.isSidebarFocused,
       onNavigateRight: widget.onNavigateToContent,
