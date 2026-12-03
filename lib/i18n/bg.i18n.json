@@ -231,6 +231,7 @@
     "groupLibrariesByServerDescription": "Групирай библиотеките в страничната лента под всеки медиен сървър.",
     "alwaysKeepSidebarOpen": "Винаги дръж страничната лента отворена",
     "alwaysKeepSidebarOpenDescription": "Страничната лента остава разгъната и зоната със съдържание се наглася да пасне",
+    "enableSideNavRoundedCorners": "Заобли ъглите на страничната лента",
     "showUnwatchedCount": "Показвай броя негледани",
     "showUnwatchedCountDescription": "Показвай броя негледани епизоди при сериали и сезони",
     "showWatchedIndicators": "Показвай индикатори за гледано",

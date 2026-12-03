@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 import 'dart:ui' show PointerDeviceKind;
 import 'package:plezy/media/ids.dart';
 
@@ -22,6 +23,7 @@ import 'package:plezy/services/multi_server_manager.dart';
 import 'package:plezy/services/settings_service.dart';
 import 'package:plezy/theme/mono_tokens.dart';
 import 'package:plezy/utils/platform_detector.dart';
+import 'package:plezy/watch_together/providers/watch_together_provider.dart';
 import 'package:plezy/widgets/app_icon.dart';
 import 'package:plezy/widgets/side_navigation_rail.dart';
 import 'package:provider/provider.dart';
@@ -68,12 +70,13 @@ MediaLibrary _library({
   required String title,
   required ServerId serverId,
   required String serverName,
+  MediaKind kind = MediaKind.movie,
 }) {
   return MediaLibrary(
     id: id,
     backend: MediaBackend.plex,
     title: title,
-    kind: MediaKind.movie,
+    kind: kind,
     serverId: serverId,
     serverName: serverName,
   );
@@ -81,6 +84,13 @@ MediaLibrary _library({
 
 Future<void> _press(WidgetTester tester, LogicalKeyboardKey key) async {
   await tester.sendKeyEvent(key);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _leaveRail(WidgetTester tester, TestGesture mouse, Finder rail) async {
+  final bounds = tester.getRect(rail);
+  await mouse.moveTo(Offset(bounds.right + bounds.width, bounds.center.dy));
+  await tester.pump(SideNavigationRailState.hoverCollapseDelay);
   await tester.pumpAndSettle();
 }
 
@@ -113,6 +123,7 @@ Future<void> _pumpBasicRail(
   bool alwaysExpanded = false,
   double? height,
   CatalogSourcesProvider? catalogSources,
+  WatchTogetherProvider? watchTogether,
   ValueChanged<bool>? onFloatingPanelChanged,
 }) async {
   await SettingsService.getInstance();
@@ -150,6 +161,7 @@ Future<void> _pumpBasicRail(
           ChangeNotifierProvider<HiddenLibrariesProvider>.value(value: hiddenLibrariesProvider),
           ChangeNotifierProvider<MultiServerProvider>.value(value: multiServerProvider),
           if (catalogSources != null) ChangeNotifierProvider<CatalogSourcesProvider>.value(value: catalogSources),
+          if (watchTogether != null) ChangeNotifierProvider<WatchTogetherProvider>.value(value: watchTogether),
         ],
         child: MaterialApp(
           theme: ThemeData(extensions: const [testMonoTokens]),
@@ -273,6 +285,45 @@ void main() {
     final indicator = find.descendant(of: homeItem, matching: find.byType(Container)).first;
     expect(tester.getSize(indicator), const Size(SideNavigationRailState.expandedWidth - 24, 48));
     expect(_railItemDecoration(tester, homeItem)?.borderRadius, BorderRadius.circular(MonoTokens.radiusFull));
+  });
+
+  testWidgets('library categories are indented under their server headings', (tester) async {
+    final movies = _library(id: 'movies', title: 'Movies', serverId: ServerId('server-a'), serverName: 'Server A');
+    final shows = _library(id: 'shows', title: 'Shows', serverId: ServerId('server-b'), serverName: 'Server B');
+    await _pumpBasicRail(tester, alwaysExpanded: true, libraries: [movies, shows]);
+
+    final librariesLeft = tester.getTopLeft(find.text(t.navigation.libraries)).dx;
+    for (final library in [movies, shows]) {
+      final serverLeft = tester.getTopLeft(find.text(library.serverName!)).dx;
+      final categoryLeft = tester.getTopLeft(find.text(library.title)).dx;
+      expect(serverLeft, greaterThan(librariesLeft));
+      expect(categoryLeft, greaterThan(serverLeft));
+    }
+  });
+
+  testWidgets('main destinations, servers, and categories have progressively smaller text and icons', (tester) async {
+    final movies = _library(id: 'movies', title: 'Movies', serverId: ServerId('server-a'), serverName: 'Server A');
+    final shows = _library(
+      id: 'shows',
+      title: 'Shows',
+      serverId: ServerId('server-b'),
+      serverName: 'Server B',
+      kind: MediaKind.show,
+    );
+    await _pumpBasicRail(tester, alwaysExpanded: true, libraries: [movies, shows]);
+
+    double labelHeight(String label) => tester.getSize(find.text(label)).height;
+    final homeTextHeight = labelHeight(t.common.home);
+    final serverTextHeight = labelHeight(movies.serverName!);
+    expect(labelHeight(t.navigation.libraries), homeTextHeight);
+    expect(serverTextHeight, lessThan(homeTextHeight));
+    expect(labelHeight(movies.title), lessThan(serverTextHeight));
+
+    final homeIconHeight = tester.getSize(find.byIcon(Symbols.home_rounded)).height;
+    final serverIconHeight = tester.getSize(find.byIcon(Symbols.dns_rounded).first).height;
+    expect(tester.getSize(find.byIcon(Symbols.video_library_rounded)).height, homeIconHeight);
+    expect(serverIconHeight, lessThan(homeIconHeight));
+    expect(tester.getSize(find.byIcon(Symbols.movie_rounded)).height, lessThan(serverIconHeight));
   });
 
   testWidgets('expanded TV rail keeps a transparent surface', (tester) async {
@@ -653,8 +704,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final rail = find.descendant(of: find.byType(SideNavigationRail), matching: find.byType(AnimatedContainer)).first;
-    expect(tester.getSize(rail).width, SideNavigationRailState.collapsedWidth);
+    final rail = find.byType(SideNavigationRail);
+    final collapsedWidth = tester.getSize(rail).width;
+    expect(collapsedWidth, SideNavigationRailState.collapsedWidth);
 
     final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
     addTearDown(gesture.removePointer);
@@ -663,24 +715,35 @@ void main() {
     await gesture.moveTo(tester.getCenter(rail));
     await tester.pumpAndSettle();
 
-    // Floating overlays read as an M3E modal panel: extra-rounded trailing
-    // corners and an edge shadow, and the shell is told to scrim content.
+    // The floating overlay casts a shadow and the shell scrims the content.
     final surface = _railSurfaceOpacity(tester).child! as AnimatedContainer;
     final surfaceDecoration = surface.decoration! as BoxDecoration;
-    expect(
-      surfaceDecoration.borderRadius,
-      const BorderRadius.horizontal(right: Radius.circular(SideNavigationRailState.overlayCornerRadius)),
-    );
     expect(surfaceDecoration.boxShadow, isNotEmpty);
     expect(scrimReports.last, isTrue);
 
+    expect(tester.getSize(rail).width, allOf(SideNavigationRailState.expandedWidth, greaterThan(collapsedWidth)));
+
+    await _leaveRail(tester, gesture, rail);
+
+    expect(tester.getSize(rail).width, collapsedWidth);
+    expect(scrimReports.last, isFalse);
+  });
+
+  testWidgets('tapping the rail expands it and tapping outside restores the collapsed width', (tester) async {
+    await _pumpBasicRail(tester);
+    final rail = find.byType(SideNavigationRail);
+    final collapsedWidth = tester.getSize(rail).width;
+    expect(collapsedWidth, SideNavigationRailState.collapsedWidth);
+
+    await tester.tap(rail, kind: PointerDeviceKind.touch);
+    await tester.pumpAndSettle();
     expect(tester.getSize(rail).width, SideNavigationRailState.expandedWidth);
 
-    await gesture.moveTo(tester.getBottomRight(rail) + const Offset(100, -10));
+    final scaffold = tester.getRect(find.byType(Scaffold));
+    final outside = Offset((tester.getRect(rail).right + scaffold.right) / 2, scaffold.center.dy);
+    await tester.tapAt(outside, kind: PointerDeviceKind.touch);
     await tester.pumpAndSettle();
-
-    expect(tester.getSize(rail).width, SideNavigationRailState.collapsedWidth);
-    expect(scrimReports.last, isFalse);
+    expect(tester.getSize(rail).width, collapsedWidth);
   });
 
   /// An always-open rail is docked: hovering it must not report a floating
@@ -706,9 +769,151 @@ void main() {
     await _pumpBasicRail(tester, alwaysExpanded: false, onFloatingPanelChanged: scrimReports.add);
     expect(scrimReports.last, isTrue);
 
-    await gesture.moveTo(tester.getBottomRight(rail) + const Offset(100, -10));
-    await tester.pumpAndSettle();
+    await _leaveRail(tester, gesture, rail);
     expect(scrimReports.last, isFalse);
+  });
+
+  testWidgets('Watch Together stays above Settings in the footer and opens with Enter', (tester) async {
+    final sideNavKey = GlobalKey<SideNavigationRailState>();
+    final watchTogether = WatchTogetherProvider();
+    addTearDown(watchTogether.dispose);
+    final libraries = List.generate(
+      10,
+      (index) =>
+          _library(id: 'movies-$index', title: 'Movies $index', serverId: ServerId('server-a'), serverName: 'Server A'),
+    );
+    await _pumpBasicRail(
+      tester,
+      sideNavKey: sideNavKey,
+      selectedTab: NavigationTabId.settings,
+      isSidebarFocused: true,
+      alwaysExpanded: true,
+      libraries: libraries,
+      height: 360,
+      watchTogether: watchTogether,
+    );
+
+    final rail = find.byType(SideNavigationRail);
+    final watchAction = find.text(t.watchTogether.title);
+    final settings = find.text(t.common.settings);
+    final fullscreen = find.text(t.common.fullscreen);
+    final showsFullscreen = Platform.isLinux || Platform.isWindows;
+    expect(watchAction.hitTestable(), findsOneWidget);
+    expect(settings.hitTestable(), findsOneWidget);
+    expect(fullscreen.hitTestable(), showsFullscreen ? findsOneWidget : findsNothing);
+
+    final watchPosition = tester.getCenter(watchAction);
+    final settingsPosition = tester.getCenter(settings);
+    final fullscreenPosition = showsFullscreen ? tester.getCenter(fullscreen) : null;
+    expect(watchPosition.dy, greaterThan(tester.getCenter(rail).dy));
+    expect(settingsPosition.dy, greaterThan(watchPosition.dy));
+    if (fullscreenPosition != null) expect(fullscreenPosition.dy, greaterThan(settingsPosition.dy));
+
+    final home = find.text(t.common.home);
+    await tester.drag(find.text(t.navigation.libraries), Offset(0, -tester.getSize(rail).height / 2));
+    await tester.pumpAndSettle();
+    expect(home.hitTestable(), findsNothing);
+    expect(watchAction.hitTestable(), findsOneWidget);
+    expect(tester.getCenter(watchAction), watchPosition);
+    expect(settings.hitTestable(), findsOneWidget);
+    expect(tester.getCenter(settings), settingsPosition);
+
+    Finder focusedItem() =>
+        find.byElementPredicate((element) => element == FocusManager.instance.primaryFocus?.context);
+    sideNavKey.currentState!.focusActiveItem();
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: focusedItem(), matching: settings), findsOneWidget);
+    if (fullscreenPosition != null) {
+      expect(fullscreen.hitTestable(), findsOneWidget);
+      expect(tester.getCenter(fullscreen), fullscreenPosition);
+      await _press(tester, LogicalKeyboardKey.arrowDown);
+      expect(find.descendant(of: focusedItem(), matching: fullscreen), findsOneWidget);
+      await _press(tester, LogicalKeyboardKey.arrowUp);
+    }
+    await _press(tester, LogicalKeyboardKey.arrowUp);
+    expect(find.descendant(of: focusedItem(), matching: watchAction), findsOneWidget);
+    await _press(tester, LogicalKeyboardKey.enter);
+    expect(find.text(t.watchTogether.createRoom), findsOneWidget);
+  });
+
+  testWidgets('Up from the pinned footer reveals Downloads and Search in order', (tester) async {
+    final sideNavKey = GlobalKey<SideNavigationRailState>();
+    final libraries = List.generate(
+      50,
+      (index) =>
+          _library(id: 'movies-$index', title: 'Movies $index', serverId: ServerId('server-a'), serverName: 'Server A'),
+    );
+    await _pumpBasicRail(
+      tester,
+      sideNavKey: sideNavKey,
+      selectedTab: NavigationTabId.settings,
+      isSidebarFocused: true,
+      libraries: libraries,
+    );
+
+    final downloads = find.text(t.navigation.downloads);
+    final search = find.text(t.common.search);
+    expect(downloads.hitTestable(), findsNothing);
+    expect(search.hitTestable(), findsNothing);
+
+    Finder focusedLabel(Finder label) => find.descendant(
+      of: find.byElementPredicate((element) => element == FocusManager.instance.primaryFocus?.context),
+      matching: label.hitTestable(),
+    );
+
+    sideNavKey.currentState!.focusActiveItem();
+    await tester.pumpAndSettle();
+    expect(focusedLabel(find.text(t.common.settings)), findsOneWidget);
+    await _press(tester, LogicalKeyboardKey.arrowUp);
+    expect(focusedLabel(find.text(t.watchTogether.title)), findsOneWidget);
+    await _press(tester, LogicalKeyboardKey.arrowUp);
+    expect(focusedLabel(downloads), findsOneWidget);
+    await _press(tester, LogicalKeyboardKey.arrowUp);
+    expect(focusedLabel(search), findsOneWidget);
+  });
+
+  testWidgets('a short window lets users scroll from Home to the footer actions', (tester) async {
+    await _pumpBasicRail(tester, alwaysExpanded: true);
+
+    final watchTogether = find.widgetWithText(NavigationRailItem, t.watchTogether.title);
+    final settings = find.widgetWithText(NavigationRailItem, t.common.settings);
+    final shortHeight = tester.getBottomLeft(settings).dy - tester.getTopLeft(watchTogether).dy;
+    final originalSize = tester.view.physicalSize;
+    addTearDown(tester.view.resetPhysicalSize);
+    tester.view.physicalSize = Size(originalSize.width, shortHeight * tester.view.devicePixelRatio);
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text(t.common.home).hitTestable(), findsOneWidget);
+
+    final rail = find.byType(SideNavigationRail);
+    final scrollable = find.descendant(of: rail, matching: find.byType(Scrollable));
+    final scrollStep = tester.getSize(rail).height / 2;
+    for (final label in [
+      t.common.search,
+      t.watchTogether.title,
+      t.common.settings,
+      if (Platform.isLinux || Platform.isWindows) t.common.fullscreen,
+    ]) {
+      final visibleLabel = find.text(label).hitTestable();
+      await tester.scrollUntilVisible(visibleLabel, scrollStep, scrollable: scrollable);
+      expect(visibleLabel, findsOneWidget);
+    }
+  });
+
+  testWidgets('clicking Watch Together in the sidebar opens the room lobby', (tester) async {
+    final watchTogether = WatchTogetherProvider();
+    addTearDown(watchTogether.dispose);
+    await _pumpBasicRail(tester, alwaysExpanded: true, watchTogether: watchTogether);
+
+    final action = find.text(t.watchTogether.title);
+    expect(action.hitTestable(), findsOneWidget);
+    expect(find.byIcon(Symbols.group_rounded).hitTestable(), findsOneWidget);
+    await tester.tap(action);
+    await tester.pumpAndSettle();
+
+    expect(find.text(t.watchTogether.createRoom), findsOneWidget);
+    expect(find.text(t.watchTogether.joinRoom), findsOneWidget);
   });
 
   /// #2079: the TV rail is transparent so the full-bleed backdrop shows
@@ -736,8 +941,7 @@ void main() {
     expect(tester.getSize(rail).width, SideNavigationRailState.expandedWidth);
     expect(_railSurfaceOpacity(tester).opacity, 1.0);
 
-    await gesture.moveTo(tester.getBottomRight(rail) + const Offset(100, -10));
-    await tester.pumpAndSettle();
+    await _leaveRail(tester, gesture, rail);
 
     expect(tester.getSize(rail).width, SideNavigationRailState.tvCollapsedWidth);
     expect(_railSurfaceOpacity(tester).opacity, 0.0);
@@ -824,7 +1028,8 @@ void main() {
     sideNavKey.currentState!.focusActiveItem();
     await tester.pumpAndSettle();
 
-    // Home -> Libraries -> Search -> Settings. Downloads is hidden on Apple TV.
+    // Home -> Libraries -> Search -> Watch Together -> Settings. Apple TV omits Downloads.
+    await _press(tester, LogicalKeyboardKey.arrowDown);
     await _press(tester, LogicalKeyboardKey.arrowDown);
     await _press(tester, LogicalKeyboardKey.arrowDown);
     await _press(tester, LogicalKeyboardKey.arrowDown);

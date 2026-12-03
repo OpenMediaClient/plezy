@@ -871,8 +871,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
           Consumer2<WatchTogetherProvider, CompanionRemoteProvider>(
             builder: (context, watchTogether, companionRemote, _) {
               final isDesktop = PlatformDetector.shouldActAsRemoteHost(context);
-              void openWatchTogether() =>
-                  Navigator.push(context, MaterialPageRoute(builder: (_) => const WatchTogetherScreen()));
+              void openWatchTogether() => WatchTogetherScreen.open(context);
               void openCompanionRemote() {
                 if (isDesktop) {
                   RemoteSessionDialog.show(context);
@@ -894,7 +893,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                       children: [
                         IconButton(
                           icon: AppIcon(
-                            Symbols.group_rounded,
+                            WatchTogetherScreen.icon,
                             fill: watchTogether.isInSession ? 1 : 0,
                             color: watchTogether.isInSession ? colorScheme.primary : foregroundColor,
                           ),

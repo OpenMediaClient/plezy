@@ -106,6 +106,7 @@ class WatchTogetherProvider extends ChangeNotifier {
   owp.WatchParty<WatchCopy>? _party;
   int _partyRequest = 0;
   bool _quitting = false;
+  bool _pendingRoomControlDefault = false;
   StreamSubscription<owp.PartyState<WatchCopy>>? _stateSubscription;
   StreamSubscription<owp.PartyEvent>? _eventSubscription;
   owp.PartyState<WatchCopy> _state = const owp.PartyState.initial();
@@ -163,6 +164,10 @@ class WatchTogetherProvider extends ChangeNotifier {
   bool get isHost => isInSession && _state.isHost;
   bool get canControl => isInSession && _state.canControl;
   owp.Control get control => room?.control ?? owp.Control.host;
+
+  /// Whether a new room is waiting for the relay to apply its default control mode.
+  bool get isApplyingDefaultRoomControl => _pendingRoomControlDefault;
+
   bool get isLocked => room?.locked ?? false;
   owp.Media? get media => isInSession ? _state.media : null;
   bool get hasMedia => media != null;
@@ -243,7 +248,7 @@ class WatchTogetherProvider extends ChangeNotifier {
   /// The profile whose recent rooms this provider remembers.
   String? get profileId => _profileId();
 
-  Future<owp.WatchParty<WatchCopy>> _newParty() async {
+  Future<owp.WatchParty<WatchCopy>> _newParty({required bool canCreateRoom}) async {
     final request = ++_partyRequest;
     _checkRoomSetup(request);
     await _closeParty();
@@ -262,7 +267,30 @@ class WatchTogetherProvider extends ChangeNotifier {
     _party = party;
     _openedKey = null;
     _playBlocked = false;
-    _stateSubscription = party.states.listen(_onState);
+    var awaitingFirstRoom = canCreateRoom;
+    _stateSubscription = party.states.listen((next) {
+      if (awaitingFirstRoom && next.connection == owp.Connection.connected) {
+        awaitingFirstRoom = false;
+        // Open Watch Party SPEC.md §7.1–7.2: the first snapshot is revision 1
+        // only if this operation created the room. Joining adds a revision.
+        _pendingRoomControlDefault = next.room?.rev == 1;
+      }
+      if (_pendingRoomControlDefault) {
+        if (!next.isHost || next.room?.control == owp.Control.everyone) {
+          _pendingRoomControlDefault = false;
+        } else if (!isConnected && next.connection == owp.Connection.connected) {
+          // Keep the default pending until a snapshot confirms it. The relay
+          // may have missed the command on the previous connection.
+          final current = party.state;
+          if (current.connection == owp.Connection.connected &&
+              current.isHost &&
+              current.room?.control == owp.Control.host) {
+            _guard(() => party.setControl(owp.Control.everyone));
+          }
+        }
+      }
+      _onState(next);
+    });
     _eventSubscription = party.events.listen(_onEvent);
     final player = _player;
     if (player != null && !_isAway) {
@@ -281,7 +309,7 @@ class WatchTogetherProvider extends ChangeNotifier {
   /// Creates a room and joins it as host; returns its code. Throws
   /// [owp.PartyException] with the SDK's code when it fails.
   Future<String> createRoom() async {
-    final code = await _logFailure('create', () async => (await _newParty()).create());
+    final code = await _logFailure('create', () async => (await _newParty(canCreateRoom: true)).create());
     await _rememberRoom(code);
     _shareOpenPlayer();
     return code;
@@ -295,7 +323,7 @@ class WatchTogetherProvider extends ChangeNotifier {
     final normalized = normalizeRoomCode(code);
     if (normalized == null) throw const owp.PartyException(owp.ErrorCode.invalidCode, 'not a room code');
     final party = await _logFailure(create ? 'join or create' : 'join', () async {
-      final party = await _newParty();
+      final party = await _newParty(canCreateRoom: create);
       await party.join(normalized, create: create);
       return party;
     });
@@ -370,7 +398,10 @@ class WatchTogetherProvider extends ChangeNotifier {
   /// Host: ends the room for everyone.
   void endRoom() => _guard(() => _party?.end());
 
-  void setControl(owp.Control mode) => _guard(() => _party?.setControl(mode));
+  void setControl(owp.Control mode) => _guard(() {
+    _party?.setControl(mode);
+    _pendingRoomControlDefault = false;
+  });
   void transferHost(String peerId) => _guard(() => _party?.transferHost(peerId));
   void kick(String peerId) => _guard(() => _party?.kick(peerId));
   void setLocked(bool locked) => _guard(() => _party?.lock(locked));
@@ -792,6 +823,10 @@ class WatchTogetherProvider extends ChangeNotifier {
 
   WatchNotice _refused(owp.PartyException error) {
     appLogger.d('WatchTogether: ${error.code}: ${error.message}');
+    if (error.re == 'setControl' && _pendingRoomControlDefault) {
+      _pendingRoomControlDefault = false;
+      notifyListeners();
+    }
     return RefusedNotice(error.code);
   }
 
@@ -824,6 +859,7 @@ class WatchTogetherProvider extends ChangeNotifier {
     final party = _party;
     if (party == null) return;
     _party = null;
+    _pendingRoomControlDefault = false;
     _attached = false;
     // Cancelling stops the profile's callbacks at once, even when the relay
     // needs more time to finish leaving the room.

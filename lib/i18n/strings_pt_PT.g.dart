@@ -326,6 +326,7 @@ class _Translations$settings$pt_PT extends Translations$settings$pt {
 	@override String get groupLibrariesByServerDescription => 'Agrupar as bibliotecas da barra lateral por servidor multimédia.';
 	@override String get alwaysKeepSidebarOpen => 'Manter a barra lateral sempre aberta';
 	@override String get alwaysKeepSidebarOpenDescription => 'A barra lateral fica expandida e a área de conteúdo ajusta-se';
+	@override String get enableSideNavRoundedCorners => 'Arredondar os cantos da barra lateral';
 	@override String get showUnwatchedCount => 'Mostrar contagem de não vistos';
 	@override String get showUnwatchedCountDescription => 'Mostrar o número de episódios não vistos em séries e temporadas';
 	@override String get showWatchedIndicators => 'Mostrar indicadores de vistos';
@@ -3640,6 +3641,7 @@ extension on TranslationsPtPt {
 			'settings.groupLibrariesByServerDescription' => 'Agrupar as bibliotecas da barra lateral por servidor multimédia.',
 			'settings.alwaysKeepSidebarOpen' => 'Manter a barra lateral sempre aberta',
 			'settings.alwaysKeepSidebarOpenDescription' => 'A barra lateral fica expandida e a área de conteúdo ajusta-se',
+			'settings.enableSideNavRoundedCorners' => 'Arredondar os cantos da barra lateral',
 			'settings.showUnwatchedCount' => 'Mostrar contagem de não vistos',
 			'settings.showUnwatchedCountDescription' => 'Mostrar o número de episódios não vistos em séries e temporadas',
 			'settings.showWatchedIndicators' => 'Mostrar indicadores de vistos',
@@ -3942,9 +3944,9 @@ extension on TranslationsPtPt {
 			'themeEditor.opacity' => 'Opacidade',
 			'themeEditor.hexHint' => '#RRGGBB ou #AARRGGBB',
 			'themeEditor.fromOtherThemes' => 'De outros temas',
-			'themeEditor.swatchLabel' => ({required Object color, required Object theme}) => '${color} (${theme})',
 			_ => null,
 		} ?? switch (path) {
+			'themeEditor.swatchLabel' => ({required Object color, required Object theme}) => '${color} (${theme})',
 			'themeEditor.contrast.textOnBg' => 'Texto sobre o fundo',
 			'themeEditor.contrast.textOnSurface' => 'Texto sobre a superfície',
 			'themeEditor.contrast.textMutedOnBg' => 'Texto secundário sobre o fundo',
@@ -4456,9 +4458,9 @@ extension on TranslationsPtPt {
 			'profiles.pinsDontMatch' => 'Os PINs não correspondem',
 			'profiles.tokenIdentityMismatch' => 'O token do perfil do Plex foi associado a um servidor inesperado',
 			'connections.sectionTitle' => 'Ligações',
-			'connections.addConnection' => 'Adicionar ligação',
 			_ => null,
 		} ?? switch (path) {
+			'connections.addConnection' => 'Adicionar ligação',
 			'connections.addConnectionSubtitleNoProfile' => 'Inicie sessão no Plex ou ligue um servidor Jellyfin ou Emby',
 			'connections.addConnectionSubtitleScoped' => ({required Object displayName}) => 'Adicionar a ${displayName}: Plex, Jellyfin, Emby ou outra ligação de perfil',
 			'connections.sessionExpiredOne' => ({required Object name}) => 'Sessão de ${name} expirada',
@@ -4970,9 +4972,9 @@ extension on TranslationsPtPt {
 			'liveTv.recordShow' => 'Gravar programa',
 			'liveTv.recordSettings.startEarly' => 'Começar antes (segundos)',
 			'liveTv.recordSettings.endLate' => 'Terminar depois (segundos)',
-			'liveTv.recordSettings.newOnly' => 'Apenas episódios novos',
 			_ => null,
 		} ?? switch (path) {
+			'liveTv.recordSettings.newOnly' => 'Apenas episódios novos',
 			'liveTv.recordSettings.anyChannel' => 'Gravar em qualquer canal',
 			'liveTv.recordSettings.anyTime' => 'Gravar a qualquer hora',
 			'liveTv.recordSettings.skipInLibrary' => 'Ignorar episódios que já estão na biblioteca',
@@ -5484,9 +5486,9 @@ extension on TranslationsPtPt {
 			'performanceOverlay.memory' => 'Memória',
 			'performanceOverlay.uiFps' => 'UI FPS',
 			'performanceOverlay.fps' => 'FPS',
-			'performanceOverlay.decoderAndroidHw' => 'Android HW',
 			_ => null,
 		} ?? switch (path) {
+			'performanceOverlay.decoderAndroidHw' => 'Android HW',
 			'performanceOverlay.decoderNvidiaHw' => 'NVIDIA HW',
 			'performanceOverlay.decoderQualcommHw' => 'Qualcomm HW',
 			'performanceOverlay.decoderMediatekHw' => 'MediaTek HW',

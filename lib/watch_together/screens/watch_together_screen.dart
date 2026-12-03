@@ -30,6 +30,12 @@ enum _View { lobby, connecting, room }
 class WatchTogetherScreen extends StatefulWidget {
   const WatchTogetherScreen({super.key});
 
+  static const icon = Symbols.group_rounded;
+
+  static void open(BuildContext context) {
+    unawaited(Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => const WatchTogetherScreen())));
+  }
+
   @override
   State<WatchTogetherScreen> createState() => _WatchTogetherScreenState();
 }
@@ -145,7 +151,7 @@ class _LobbyViewState extends State<_LobbyView> with MountedSetStateMixin {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AppIcon(Symbols.group_rounded, size: 72, fill: 1, color: theme.colorScheme.primary),
+        AppIcon(WatchTogetherScreen.icon, size: 72, fill: 1, color: theme.colorScheme.primary),
         const SizedBox(height: 16),
         Text(t.watchTogether.title, style: theme.textTheme.headlineMedium, textAlign: TextAlign.center),
         const SizedBox(height: 8),

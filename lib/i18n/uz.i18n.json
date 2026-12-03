@@ -231,6 +231,7 @@
     "groupLibrariesByServerDescription": "Yon menyudagi kutubxonalarni serverlar boʻyicha guruhlash.",
     "alwaysKeepSidebarOpen": "Yon menyuni har doim ochiq saqlash",
     "alwaysKeepSidebarOpenDescription": "Yon menyu ochiq holatda qoladi, kontent maydoni unga moslashadi",
+    "enableSideNavRoundedCorners": "Yon menyu burchaklarini yumaloqlash",
     "showUnwatchedCount": "Koʻrilmaganlar sonini koʻrsatish",
     "showUnwatchedCountDescription": "Seriallar va mavsumlarda koʻrilmagan qismlar sonini koʻrsatish",
     "showWatchedIndicators": "Koʻrilgan belgilarni koʻrsatish",

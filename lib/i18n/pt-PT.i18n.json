@@ -231,6 +231,7 @@
     "groupLibrariesByServerDescription": "Agrupar as bibliotecas da barra lateral por servidor multimédia.",
     "alwaysKeepSidebarOpen": "Manter a barra lateral sempre aberta",
     "alwaysKeepSidebarOpenDescription": "A barra lateral fica expandida e a área de conteúdo ajusta-se",
+    "enableSideNavRoundedCorners": "Arredondar os cantos da barra lateral",
     "showUnwatchedCount": "Mostrar contagem de não vistos",
     "showUnwatchedCountDescription": "Mostrar o número de episódios não vistos em séries e temporadas",
     "showWatchedIndicators": "Mostrar indicadores de vistos",
