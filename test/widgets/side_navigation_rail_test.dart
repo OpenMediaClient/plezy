@@ -653,8 +653,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final rail = find.descendant(of: find.byType(SideNavigationRail), matching: find.byType(AnimatedContainer)).first;
-    expect(tester.getSize(rail).width, SideNavigationRailState.collapsedWidth);
+    final rail = find.byType(SideNavigationRail);
+    final collapsedWidth = tester.getSize(rail).width;
+    expect(collapsedWidth, SideNavigationRailState.collapsedWidth);
 
     final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
     addTearDown(gesture.removePointer);
@@ -663,23 +664,18 @@ void main() {
     await gesture.moveTo(tester.getCenter(rail));
     await tester.pumpAndSettle();
 
-    // Floating overlays read as an M3E modal panel: extra-rounded trailing
-    // corners and an edge shadow, and the shell is told to scrim content.
+    // The floating overlay casts a shadow and the shell scrims the content.
     final surface = _railSurfaceOpacity(tester).child! as AnimatedContainer;
     final surfaceDecoration = surface.decoration! as BoxDecoration;
-    expect(
-      surfaceDecoration.borderRadius,
-      const BorderRadius.horizontal(right: Radius.circular(SideNavigationRailState.overlayCornerRadius)),
-    );
     expect(surfaceDecoration.boxShadow, isNotEmpty);
     expect(scrimReports.last, isTrue);
 
-    expect(tester.getSize(rail).width, SideNavigationRailState.expandedWidth);
+    expect(tester.getSize(rail).width, allOf(SideNavigationRailState.expandedWidth, greaterThan(collapsedWidth)));
 
     await gesture.moveTo(tester.getBottomRight(rail) + const Offset(100, -10));
     await tester.pumpAndSettle();
 
-    expect(tester.getSize(rail).width, SideNavigationRailState.collapsedWidth);
+    expect(tester.getSize(rail).width, collapsedWidth);
     expect(scrimReports.last, isFalse);
   });
 

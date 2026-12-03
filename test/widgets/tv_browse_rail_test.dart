@@ -2400,8 +2400,9 @@ void main() {
   });
 
   testWidgets('background gradient stays full bleed beside pushed foreground', (tester) async {
+    const viewportSize = Size(1280, 720);
     tester.view.devicePixelRatio = 1.0;
-    tester.view.physicalSize = const Size(1280, 720);
+    tester.view.physicalSize = viewportSize;
     addTearDown(() {
       tester.view.resetDevicePixelRatio();
       tester.view.resetPhysicalSize();
@@ -2418,8 +2419,8 @@ void main() {
           theme: monoTheme(MonoPalette.dark),
           home: Scaffold(
             body: SizedBox(
-              width: 1060,
-              height: 720,
+              width: viewportSize.width - SideNavigationRailState.expandedWidth,
+              height: viewportSize.height,
               child: TvBrowseRail(
                 focusMemory: focusMemory,
                 hubs: [hub],
@@ -2439,7 +2440,7 @@ void main() {
     );
 
     expect(backgroundPosition.left, -SideNavigationRailState.expandedWidth);
-    expect(backgroundPosition.width, 1280);
+    expect(backgroundPosition.width, viewportSize.width);
   });
 
   testWidgets('background bleed updates do not renotify rail focus', (tester) async {

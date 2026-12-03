@@ -151,6 +151,12 @@ class AppearanceSettingsScreen extends StatelessWidget {
               ),
             if (PlatformDetector.shouldUseSideNavigation(context))
               SettingSwitchTile(
+                pref: SettingsService.sideNavRoundedCorners,
+                icon: Symbols.rounded_corner_rounded,
+                title: t.settings.enableSideNavRoundedCorners,
+              ),
+            if (PlatformDetector.shouldUseSideNavigation(context))
+              SettingSwitchTile(
                 pref: SettingsService.groupLibrariesByServer,
                 icon: Symbols.dns_rounded,
                 title: t.settings.groupLibrariesByServer,

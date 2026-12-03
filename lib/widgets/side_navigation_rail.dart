@@ -439,7 +439,7 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
   Timer? _collapseTimer;
   static const double collapsedWidth = 80.0;
   static const double tvCollapsedWidth = 48.0;
-  static const double expandedWidth = 220.0;
+  static const double expandedWidth = 240.0;
   static const double _horizontalPadding = 12.0;
   static const double _collapsedHorizontalPadding = 4.0;
   static const double _itemGap = 4.0;
@@ -891,17 +891,17 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
     final musicService = context.watch<MusicPlaybackService?>();
     final nowPlayingTrack = widget.isOfflineMode || !PlatformDetector.isTV() ? null : musicService?.currentTrack;
 
-    // Listen to fullscreen + the groupLibrariesByServer / showExploreTab
-    // settings so the rail rebuilds when they are toggled in Appearance, and to
-    // librariesSectionExpanded so the Libraries header toggle repaints.
+    // Rebuild for fullscreen changes and live updates to sidebar preferences.
     return ListenableBuilder(
       listenable: Listenable.merge([
         FullscreenStateManager(),
         SettingsService.instance.listenable(SettingsService.groupLibrariesByServer),
         SettingsService.instance.listenable(SettingsService.showExploreTab),
         SettingsService.instance.listenable(SettingsService.librariesSectionExpanded),
+        SettingsService.instance.listenable(SettingsService.sideNavRoundedCorners),
       ]),
       builder: (context, _) {
+        final roundedCorners = !isCollapsed && SettingsService.instance.read(SettingsService.sideNavRoundedCorners);
         final hasExplore = hasExploreSource && SettingsService.instance.read(SettingsService.showExploreTab);
         // Server grouping: only when multi-server AND the user-facing toggle is on.
         final groupByServerSetting = SettingsService.instance.read(SettingsService.groupLibrariesByServer);
@@ -979,15 +979,11 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
                           curve: expandCurve,
                           decoration: BoxDecoration(
                             color: t.surface,
-                            // Open rails read as an M3E panel: rounded
-                            // trailing corners, extra-rounded plus an edge
-                            // shadow while floating over content (modal)
-                            // instead of pushing it.
-                            borderRadius: isCollapsed
-                                ? BorderRadius.zero
-                                : BorderRadius.horizontal(
+                            borderRadius: roundedCorners
+                                ? BorderRadius.horizontal(
                                     right: Radius.circular(_isFloatingPanel ? overlayCornerRadius : t.radiusLg),
-                                  ),
+                                  )
+                                : BorderRadius.zero,
                             boxShadow: _isFloatingPanel
                                 ? [BoxShadow(color: Colors.black.withValues(alpha: 0.35), blurRadius: 24)]
                                 : const [],
