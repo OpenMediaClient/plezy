@@ -729,6 +729,23 @@ void main() {
     expect(scrimReports.last, isFalse);
   });
 
+  testWidgets('tapping the rail expands it and tapping outside restores the collapsed width', (tester) async {
+    await _pumpBasicRail(tester);
+    final rail = find.byType(SideNavigationRail);
+    final collapsedWidth = tester.getSize(rail).width;
+    expect(collapsedWidth, SideNavigationRailState.collapsedWidth);
+
+    await tester.tap(rail, kind: PointerDeviceKind.touch);
+    await tester.pumpAndSettle();
+    expect(tester.getSize(rail).width, SideNavigationRailState.expandedWidth);
+
+    final scaffold = tester.getRect(find.byType(Scaffold));
+    final outside = Offset((tester.getRect(rail).right + scaffold.right) / 2, scaffold.center.dy);
+    await tester.tapAt(outside, kind: PointerDeviceKind.touch);
+    await tester.pumpAndSettle();
+    expect(tester.getSize(rail).width, collapsedWidth);
+  });
+
   /// An always-open rail is docked: hovering it must not report a floating
   /// panel, or the shell scrims the app behind an already-visible sidebar.
   testWidgets('always-open rail reports no floating panel on hover', (tester) async {

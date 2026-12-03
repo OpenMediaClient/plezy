@@ -11,7 +11,6 @@ import 'package:plezy/providers/multi_server_provider.dart';
 import 'package:plezy/providers/theme_provider.dart';
 import 'package:plezy/screens/settings/appearance_settings_screen.dart';
 import 'package:plezy/screens/settings/theme_settings_screen.dart';
-import 'package:plezy/services/multi_server_manager.dart';
 import 'package:plezy/services/settings_service.dart' hide ThemeMode;
 import 'package:plezy/services/settings_service.dart' as settings show ThemeMode;
 import 'package:plezy/services/supporter/supporter_mode.dart';
@@ -23,19 +22,110 @@ import 'package:provider/provider.dart';
 import '../../test_helpers/multi_server_fixtures.dart';
 import '../../test_helpers/prefs.dart';
 
-Future<List<int>> _rightCornerAlpha(WidgetTester tester, Finder rail) async {
+typedef _RailPaint = ({Color topCorner, Color topSurface, Color bottomCorner, Color bottomSurface});
+
+Future<_RailPaint> _sampleRailPaint(WidgetTester tester, Finder rail) async {
   final boundary = tester.renderObject<RenderRepaintBoundary>(rail);
-  final alpha = await tester.runAsync(() async {
+  final paint = await tester.runAsync(() async {
     final image = await boundary.toImage();
     try {
       final pixels = (await image.toByteData())!;
-      final rowBytes = image.width * 4;
-      return [pixels.getUint8(rowBytes - 1), pixels.getUint8(rowBytes * image.height - 1)];
+      Color pixelAt(int x, int y) {
+        final offset = (y * image.width + x) * 4;
+        return Color.fromARGB(
+          pixels.getUint8(offset + 3),
+          pixels.getUint8(offset),
+          pixels.getUint8(offset + 1),
+          pixels.getUint8(offset + 2),
+        );
+      }
+
+      final center = image.width ~/ 2;
+      final right = image.width - 1;
+      final bottom = image.height - 1;
+      return (
+        topCorner: pixelAt(right, 0),
+        topSurface: pixelAt(center, 0),
+        bottomCorner: pixelAt(right, bottom),
+        bottomSurface: pixelAt(center, bottom),
+      );
     } finally {
       image.dispose();
     }
   });
-  return alpha!;
+  return paint!;
+}
+
+void _expectSquareCorners(_RailPaint paint) {
+  expect(paint.topCorner, paint.topSurface);
+  expect(paint.bottomCorner, paint.bottomSurface);
+}
+
+void _expectRoundedCorners(_RailPaint paint, _RailPaint squarePaint) {
+  expect(paint.topSurface, squarePaint.topSurface);
+  expect(paint.bottomSurface, squarePaint.bottomSurface);
+  expect(paint.topCorner.a, lessThan(paint.topSurface.a));
+  expect(paint.bottomCorner.a, lessThan(paint.bottomSurface.a));
+}
+
+Future<Finder> _pumpRailBesideAppearance(WidgetTester tester, {required bool alwaysExpanded}) async {
+  final supporter = SupporterService.forTesting(availability: SupporterAvailability.hidden);
+  addTearDown(supporter.dispose);
+  final theme = ThemeProvider(supporter: supporter);
+  addTearDown(theme.dispose);
+  final libraries = LibrariesProvider();
+  addTearDown(libraries.dispose);
+  final hiddenLibraries = (await tester.runAsync(() async {
+    final provider = HiddenLibrariesProvider();
+    addTearDown(provider.dispose);
+    await provider.ensureInitialized();
+    return provider;
+  }))!;
+  final servers = testMultiServer().provider;
+
+  const railKey = ValueKey('sidebar-paint');
+  await tester.pumpWidget(
+    TranslationProvider(
+      child: MultiProvider(
+        providers: [
+          ChangeNotifierProvider<ThemeProvider>.value(value: theme),
+          ChangeNotifierProvider<LibrariesProvider>.value(value: libraries),
+          ChangeNotifierProvider<HiddenLibrariesProvider>.value(value: hiddenLibraries),
+          ChangeNotifierProvider<MultiServerProvider>.value(value: servers),
+        ],
+        child: MaterialApp(
+          theme: monoTheme(MonoPalette.dark).copyWith(platform: TargetPlatform.linux),
+          home: Scaffold(
+            body: Row(
+              children: [
+                RepaintBoundary(
+                  key: railKey,
+                  child: SideNavigationRail(
+                    selectedTab: NavigationTabId.discover,
+                    alwaysExpanded: alwaysExpanded,
+                    onDestinationSelected: (_) {},
+                    onLibrarySelected: (_) {},
+                  ),
+                ),
+                const Expanded(child: AppearanceSettingsScreen()),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return find.byKey(railKey);
+}
+
+Future<Finder> _showRoundedCornersSwitch(WidgetTester tester) async {
+  final appearance = find.byType(AppearanceSettingsScreen);
+  final switchTile = find.widgetWithText(SwitchListTile, t.settings.enableSideNavRoundedCorners);
+  final scrollable = find.descendant(of: appearance, matching: find.byType(Scrollable)).first;
+  await tester.scrollUntilVisible(switchTile, tester.getSize(appearance).height / 2, scrollable: scrollable);
+  await tester.pumpAndSettle();
+  return switchTile;
 }
 
 void main() {
@@ -80,79 +170,48 @@ void main() {
     expect(find.text(t.settings.autoHidePerformanceOverlay), findsNothing);
   });
 
-  testWidgets('Appearance can round the expanded sidebar corners, which are square by default', (tester) async {
-    final supporter = SupporterService.forTesting(availability: SupporterAvailability.hidden);
-    addTearDown(supporter.dispose);
-    final theme = ThemeProvider(supporter: supporter);
-    addTearDown(theme.dispose);
-    final libraries = LibrariesProvider();
-    addTearDown(libraries.dispose);
-    final hiddenLibraries = (await tester.runAsync(() async {
-      final provider = HiddenLibrariesProvider();
-      addTearDown(provider.dispose);
-      await provider.ensureInitialized();
-      return provider;
-    }))!;
-    final servers = testMultiServerProvider(MultiServerManager());
-    addTearDown(servers.dispose);
-
-    const railKey = ValueKey('sidebar-paint');
-    await tester.pumpWidget(
-      TranslationProvider(
-        child: MultiProvider(
-          providers: [
-            ChangeNotifierProvider<ThemeProvider>.value(value: theme),
-            ChangeNotifierProvider<LibrariesProvider>.value(value: libraries),
-            ChangeNotifierProvider<HiddenLibrariesProvider>.value(value: hiddenLibraries),
-            ChangeNotifierProvider<MultiServerProvider>.value(value: servers),
-          ],
-          child: MaterialApp(
-            theme: monoTheme(MonoPalette.dark).copyWith(platform: TargetPlatform.linux),
-            home: Scaffold(
-              body: Row(
-                children: [
-                  RepaintBoundary(
-                    key: railKey,
-                    child: SideNavigationRail(
-                      selectedTab: NavigationTabId.discover,
-                      isSidebarFocused: false,
-                      alwaysExpanded: false,
-                      onDestinationSelected: (_) {},
-                      onLibrarySelected: (_) {},
-                    ),
-                  ),
-                  const Expanded(child: AppearanceSettingsScreen()),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    final rail = find.byKey(railKey);
+  testWidgets('Appearance rounds the hover sidebar corners while preserving its surface', (tester) async {
+    final rail = await _pumpRailBesideAppearance(tester, alwaysExpanded: false);
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     addTearDown(mouse.removePointer);
     await mouse.addPointer(location: tester.getCenter(rail));
     await tester.pumpAndSettle();
-    expect(await _rightCornerAlpha(tester, rail), everyElement(255));
+    expect(tester.getSize(rail).width, SideNavigationRailState.expandedWidth);
+    final squarePaint = await _sampleRailPaint(tester, rail);
+    _expectSquareCorners(squarePaint);
 
-    await mouse.moveTo(tester.getTopRight(find.byType(AppearanceSettingsScreen)) + const Offset(-20, 30));
-    await tester.pumpAndSettle();
-    final label = find.text('Enable Side-Nav Rounded Corners');
-    final scrollable = find.descendant(of: find.byType(AppearanceSettingsScreen), matching: find.byType(Scrollable));
-    await tester.scrollUntilVisible(label, 350, scrollable: scrollable.first);
+    await mouse.moveTo(tester.getCenter(find.byType(AppearanceSettingsScreen)));
+    await tester.pump(SideNavigationRailState.hoverCollapseDelay);
     await tester.pumpAndSettle();
 
-    final toggle = find.ancestor(of: label, matching: find.byType(SwitchListTile));
+    final toggle = await _showRoundedCornersSwitch(tester);
     expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
-    await tester.tap(label);
+    await tester.tap(toggle);
     await tester.pumpAndSettle();
     expect(tester.widget<SwitchListTile>(toggle).value, isTrue);
     await mouse.moveTo(tester.getCenter(rail));
     await tester.pumpAndSettle();
-    expect(await _rightCornerAlpha(tester, rail), everyElement(lessThan(255)));
+    expect(tester.getSize(rail).width, SideNavigationRailState.expandedWidth);
+    _expectRoundedCorners(await _sampleRailPaint(tester, rail), squarePaint);
+  });
+
+  testWidgets('Appearance rounds and squares the corners while the sidebar stays pinned open', (tester) async {
+    final rail = await _pumpRailBesideAppearance(tester, alwaysExpanded: true);
+    final toggle = await _showRoundedCornersSwitch(tester);
+    final expandedWidth = tester.getSize(rail).width;
+    expect(expandedWidth, SideNavigationRailState.expandedWidth);
+    final squarePaint = await _sampleRailPaint(tester, rail);
+    _expectSquareCorners(squarePaint);
+
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(tester.getSize(rail).width, expandedWidth);
+    _expectRoundedCorners(await _sampleRailPaint(tester, rail), squarePaint);
+
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(tester.getSize(rail).width, expandedWidth);
+    expect(await _sampleRailPaint(tester, rail), squarePaint);
   });
 
   testWidgets('the Theme entry opens the theme picker and a pick applies live', (tester) async {
