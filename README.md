@@ -31,7 +31,7 @@ A modern client for Plex, Jellyfin, and Emby on desktop, mobile, and TV. Built w
 | Linux | RPM · [x64](https://github.com/OpenMediaClient/plezy/releases/latest/download/plezy-linux-x64.rpm) · [arm64](https://github.com/OpenMediaClient/plezy/releases/latest/download/plezy-linux-arm64.rpm)<br>DEB · [x64](https://github.com/OpenMediaClient/plezy/releases/latest/download/plezy-linux-x64.deb) · [arm64](https://github.com/OpenMediaClient/plezy/releases/latest/download/plezy-linux-arm64.deb)<br>Arch (.pkg.tar.zst) · [x64](https://github.com/OpenMediaClient/plezy/releases/latest/download/plezy-linux-x64.pkg.tar.zst) · [arm64](https://github.com/OpenMediaClient/plezy/releases/latest/download/plezy-linux-arm64.pkg.tar.zst)<br>AppImage · [x64](https://github.com/OpenMediaClient/plezy/releases/latest/download/plezy-linux-x64.AppImage) · [arm64](https://github.com/OpenMediaClient/plezy/releases/latest/download/plezy-linux-arm64.AppImage)<br>Flatpak · [x64](https://github.com/OpenMediaClient/plezy/releases/latest/download/plezy-linux-x64.flatpak) · [arm64](https://github.com/OpenMediaClient/plezy/releases/latest/download/plezy-linux-arm64.flatpak)<br>Portable tar.gz · [x64](https://github.com/OpenMediaClient/plezy/releases/latest/download/plezy-linux-x64.tar.gz) · [arm64](https://github.com/OpenMediaClient/plezy/releases/latest/download/plezy-linux-arm64.tar.gz) |
 | Windows | [EXE installer](https://github.com/OpenMediaClient/plezy/releases/latest/download/plezy-windows-installer.exe) |
 | macOS | [DMG (x64, arm64)](https://github.com/OpenMediaClient/plezy/releases/latest/download/plezy-macos.dmg) |
-| iOS | [IPA](https://github.com/OpenMediaClient/plezy/releases/latest/download/plezy-ios.ipa) |
+| iOS / Apple TV | [Installation options](#ios-and-apple-tv) |
 
 ## Features
 
@@ -244,6 +244,17 @@ python3 scripts/maestro/run_maestro.py basic
 ```
 
 </details>
+
+## iOS and Apple TV
+
+We publish an unsigned IPA for iPhone and iPad. You're welcome to sideload it using any method that works for your device. [Download the latest iOS IPA](https://github.com/OpenMediaClient/plezy/releases/latest/download/plezy-ios.ipa).
+
+- AltStore Classic and Sideloadly can sign and install the IPA from macOS or Windows using your Apple Account. [AltStore Classic setup](https://faq.altstore.io/altstore-classic) · [Sideloadly setup](https://sideloadly.io/)
+- If your tool requires Developer Mode, enable it under **Settings → Privacy & Security** on iOS or iPadOS 16 and later. With a free Apple Account, refresh the signing every seven days. [Developer Mode](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device) · [Free-account limits](https://developer.apple.com/help/account/basics/about-your-developer-account/)
+
+For Apple TV, you can build the tvOS target from source on a Mac and run it on your paired Apple TV in Xcode. [tvOS Xcode workspace](tvos/Runner.xcworkspace) · [Apple's device setup guide](https://developer.apple.com/documentation/xcode/distributing-apps-to-your-development-devices)
+
+We have no plans to enroll in or pay for the Apple Developer Program.
 
 ## Contributing
 
