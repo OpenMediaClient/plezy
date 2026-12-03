@@ -836,6 +836,71 @@ void main() {
     expect(find.text(t.watchTogether.createRoom), findsOneWidget);
   });
 
+  testWidgets('Up from the pinned footer reveals Downloads and Search in order', (tester) async {
+    final sideNavKey = GlobalKey<SideNavigationRailState>();
+    final libraries = List.generate(
+      50,
+      (index) =>
+          _library(id: 'movies-$index', title: 'Movies $index', serverId: ServerId('server-a'), serverName: 'Server A'),
+    );
+    await _pumpBasicRail(
+      tester,
+      sideNavKey: sideNavKey,
+      selectedTab: NavigationTabId.settings,
+      isSidebarFocused: true,
+      libraries: libraries,
+    );
+
+    final downloads = find.text(t.navigation.downloads);
+    final search = find.text(t.common.search);
+    expect(downloads.hitTestable(), findsNothing);
+    expect(search.hitTestable(), findsNothing);
+
+    Finder focusedLabel(Finder label) => find.descendant(
+      of: find.byElementPredicate((element) => element == FocusManager.instance.primaryFocus?.context),
+      matching: label.hitTestable(),
+    );
+
+    sideNavKey.currentState!.focusActiveItem();
+    await tester.pumpAndSettle();
+    expect(focusedLabel(find.text(t.common.settings)), findsOneWidget);
+    await _press(tester, LogicalKeyboardKey.arrowUp);
+    expect(focusedLabel(find.text(t.watchTogether.title)), findsOneWidget);
+    await _press(tester, LogicalKeyboardKey.arrowUp);
+    expect(focusedLabel(downloads), findsOneWidget);
+    await _press(tester, LogicalKeyboardKey.arrowUp);
+    expect(focusedLabel(search), findsOneWidget);
+  });
+
+  testWidgets('a short window lets users scroll from Home to the footer actions', (tester) async {
+    await _pumpBasicRail(tester, alwaysExpanded: true);
+
+    final watchTogether = find.widgetWithText(NavigationRailItem, t.watchTogether.title);
+    final settings = find.widgetWithText(NavigationRailItem, t.common.settings);
+    final shortHeight = tester.getBottomLeft(settings).dy - tester.getTopLeft(watchTogether).dy;
+    final originalSize = tester.view.physicalSize;
+    addTearDown(tester.view.resetPhysicalSize);
+    tester.view.physicalSize = Size(originalSize.width, shortHeight * tester.view.devicePixelRatio);
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text(t.common.home).hitTestable(), findsOneWidget);
+
+    final rail = find.byType(SideNavigationRail);
+    final scrollable = find.descendant(of: rail, matching: find.byType(Scrollable));
+    final scrollStep = tester.getSize(rail).height / 2;
+    for (final label in [
+      t.common.search,
+      t.watchTogether.title,
+      t.common.settings,
+      if (Platform.isLinux || Platform.isWindows) t.common.fullscreen,
+    ]) {
+      final visibleLabel = find.text(label).hitTestable();
+      await tester.scrollUntilVisible(visibleLabel, scrollStep, scrollable: scrollable);
+      expect(visibleLabel, findsOneWidget);
+    }
+  });
+
   testWidgets('clicking Watch Together in the sidebar opens the room lobby', (tester) async {
     final watchTogether = WatchTogetherProvider();
     addTearDown(watchTogether.dispose);

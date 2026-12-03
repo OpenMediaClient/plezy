@@ -161,8 +161,8 @@ void main() {
       expect(find.byType(WatchTestPlayerPage), findsOneWidget);
       host.setLocked(true);
       await world.until(() => guest.isLocked, 'the guest sees the lock');
-      host.setControl(owp.Control.everyone);
-      await world.until(() => guest.canControl, 'the guest sees the control');
+      host.setControl(owp.Control.host);
+      await world.until(() => !guest.canControl, 'the guest sees the host-only control mode');
       await settleWatchFrames(tester);
       expect(_prompt, findsNothing);
       expect(guest.state.mismatch, isNotNull, reason: 'the mismatch still waits for an answer');

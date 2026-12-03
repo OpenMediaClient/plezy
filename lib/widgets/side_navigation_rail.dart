@@ -93,6 +93,7 @@ class NavigationRailItem extends StatelessWidget {
   /// Fixed collapsed item height so the collapse morph interpolates between
   /// known extents (32px pill + breathing room).
   static const double collapsedItemHeight = 40;
+  static const double _expandedItemHeight = 48;
 
   final IconData icon;
   final IconData? selectedIcon;
@@ -170,7 +171,7 @@ class NavigationRailItem extends StatelessWidget {
     this.horizontalPadding = 17,
     this.startIndent = 0,
     this.expandedContentWidth = SideNavigationRailState.expandedWidth - 24,
-    this.expandedHeight = 48,
+    this.expandedHeight = _expandedItemHeight,
     this.suppressSelectedBackground = false,
     this.focusAlpha = 0.12,
     this.selectedFocusAlpha = 0.15,
@@ -465,6 +466,7 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
   static const double _primaryIconSize = 24.0;
   static const double _serverIconSize = 18.0;
   static const double _itemGap = 4.0;
+  static const double _footerBottomPadding = 12.0;
 
   /// How long the floating sidebar stays open after the pointer leaves.
   static const Duration hoverCollapseDelay = Duration(milliseconds: 150);
@@ -1024,133 +1026,110 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
                         canRequestFocus: false,
                         skipTraversal: true,
                         onKeyEvent: (node, event) => _handleVerticalNavigation(node, event, focusOrder),
-                        child: Column(
-                          children: [
-                            SizedBox(height: _getTopPadding(context)),
-                            Expanded(
-                              child: AnimatedPadding(
-                                padding: .symmetric(horizontal: horizontalPadding),
-                                duration: expandDuration,
-                                curve: expandCurve,
-                                child: ListView(
-                                  padding: EdgeInsets.zero,
-                                  clipBehavior: Clip.hardEdge,
-                                  children: [
-                                    if (widget.isOfflineMode && widget.onReconnect != null) ...[
-                                      _buildReconnectItem(isCollapsed: isCollapsed),
-                                      const SizedBox(height: _itemGap),
-                                    ],
-                                    if (!widget.isOfflineMode) ...[
-                                      _buildNavItem(
-                                        icon: Symbols.home_rounded,
-                                        selectedIcon: Symbols.home_rounded,
-                                        label: Translations.of(context).common.home,
-                                        isSelected: widget.selectedTab == NavigationTabId.discover,
-                                        onTap: () => widget.onDestinationSelected(NavigationTabId.discover),
-                                        focusNode: _focusTracker.get(_kHome),
-                                        isCollapsed: isCollapsed,
-                                      ),
-                                      const SizedBox(height: _itemGap),
-                                      // Now Playing — only while a music session is live.
-                                      if (nowPlayingTrack != null && musicService != null) ...[
-                                        _buildNowPlayingItem(nowPlayingTrack, musicService, isCollapsed: isCollapsed),
-                                        const SizedBox(height: _itemGap),
-                                      ],
-                                      _buildLibrariesSection(
-                                        visibleRows,
-                                        hiddenRows,
-                                        hiddenLibraries.length,
-                                        t,
-                                        isCollapsed: isCollapsed,
-                                      ),
-                                      const SizedBox(height: _itemGap),
-                                      if (context.watch<MultiServerProvider>().hasLiveTv) ...[
-                                        _buildNavItem(
-                                          icon: Symbols.live_tv_rounded,
-                                          selectedIcon: Symbols.live_tv_rounded,
-                                          label: Translations.of(context).navigation.liveTv,
-                                          isSelected: widget.selectedTab == NavigationTabId.liveTv,
-                                          onTap: () => widget.onDestinationSelected(NavigationTabId.liveTv),
-                                          focusNode: _focusTracker.get('liveTv'),
-                                          isCollapsed: isCollapsed,
-                                        ),
-                                        const SizedBox(height: _itemGap),
-                                      ],
-                                      if (hasExplore) ...[
-                                        _buildNavItem(
-                                          icon: Symbols.explore_rounded,
-                                          selectedIcon: Symbols.explore_rounded,
-                                          label: Translations.of(context).navigation.explore,
-                                          isSelected: widget.selectedTab == NavigationTabId.explore,
-                                          onTap: () => widget.onDestinationSelected(NavigationTabId.explore),
-                                          focusNode: _focusTracker.get(_kExplore),
-                                          isCollapsed: isCollapsed,
-                                        ),
-                                        const SizedBox(height: _itemGap),
-                                      ],
-                                      _buildNavItem(
-                                        icon: Symbols.search_rounded,
-                                        selectedIcon: Symbols.search_rounded,
-                                        label: Translations.of(context).common.search,
-                                        isSelected: widget.selectedTab == NavigationTabId.search,
-                                        onTap: () => widget.onDestinationSelected(NavigationTabId.search),
-                                        focusNode: _focusTracker.get(_kSearch),
-                                        isCollapsed: isCollapsed,
-                                      ),
-                                      const SizedBox(height: _itemGap),
-                                    ],
-                                    // Downloads (hidden on Apple TV — no user
-                                    // file storage)
-                                    if (_showDownloads) ...[
-                                      _buildNavItem(
-                                        icon: Symbols.download_rounded,
-                                        selectedIcon: Symbols.download_rounded,
-                                        label: Translations.of(context).navigation.downloads,
-                                        isSelected: widget.selectedTab == NavigationTabId.downloads,
-                                        onTap: () => widget.onDestinationSelected(NavigationTabId.downloads),
-                                        focusNode: _focusTracker.get(_kDownloads),
-                                        isCollapsed: isCollapsed,
-                                      ),
-                                    ],
-                                  ],
+                        child: _buildRailLayout(
+                          context,
+                          horizontalPadding: horizontalPadding,
+                          destinations: Column(
+                            crossAxisAlignment: .stretch,
+                            children: [
+                              if (widget.isOfflineMode && widget.onReconnect != null) ...[
+                                _buildReconnectItem(isCollapsed: isCollapsed),
+                                const SizedBox(height: _itemGap),
+                              ],
+                              if (!widget.isOfflineMode) ...[
+                                _buildNavItem(
+                                  icon: Symbols.home_rounded,
+                                  selectedIcon: Symbols.home_rounded,
+                                  label: Translations.of(context).common.home,
+                                  isSelected: widget.selectedTab == NavigationTabId.discover,
+                                  onTap: () => widget.onDestinationSelected(NavigationTabId.discover),
+                                  focusNode: _focusTracker.get(_kHome),
+                                  isCollapsed: isCollapsed,
                                 ),
-                              ),
-                            ),
-                            AnimatedPadding(
-                              padding: .fromLTRB(horizontalPadding, _itemGap, horizontalPadding, 12),
-                              duration: expandDuration,
-                              curve: expandCurve,
-                              child: Column(
-                                mainAxisSize: .min,
-                                children: [
-                                  if (!widget.isOfflineMode) ...[
-                                    _buildNavItem(
-                                      icon: WatchTogetherScreen.icon,
-                                      selectedIcon: WatchTogetherScreen.icon,
-                                      label: Translations.of(context).watchTogether.title,
-                                      isSelected: false,
-                                      onTap: () => WatchTogetherScreen.open(context),
-                                      focusNode: _focusTracker.get(_kWatchTogether),
-                                      isCollapsed: isCollapsed,
-                                    ),
-                                    const SizedBox(height: _itemGap),
-                                  ],
+                                const SizedBox(height: _itemGap),
+                                // Now Playing — only while a music session is live.
+                                if (nowPlayingTrack != null && musicService != null) ...[
+                                  _buildNowPlayingItem(nowPlayingTrack, musicService, isCollapsed: isCollapsed),
+                                  const SizedBox(height: _itemGap),
+                                ],
+                                _buildLibrariesSection(
+                                  visibleRows,
+                                  hiddenRows,
+                                  hiddenLibraries.length,
+                                  t,
+                                  isCollapsed: isCollapsed,
+                                ),
+                                const SizedBox(height: _itemGap),
+                                if (hasLiveTv) ...[
                                   _buildNavItem(
-                                    icon: Symbols.settings_rounded,
-                                    selectedIcon: Symbols.settings_rounded,
-                                    label: Translations.of(context).common.settings,
-                                    isSelected: widget.selectedTab == NavigationTabId.settings,
-                                    onTap: () => widget.onDestinationSelected(NavigationTabId.settings),
-                                    focusNode: _focusTracker.get(_kSettings),
+                                    icon: Symbols.live_tv_rounded,
+                                    selectedIcon: Symbols.live_tv_rounded,
+                                    label: Translations.of(context).navigation.liveTv,
+                                    isSelected: widget.selectedTab == NavigationTabId.liveTv,
+                                    onTap: () => widget.onDestinationSelected(NavigationTabId.liveTv),
+                                    focusNode: _focusTracker.get('liveTv'),
                                     isCollapsed: isCollapsed,
                                   ),
-                                  if (_showFullscreenToggle) ...[
-                                    const SizedBox(height: _itemGap),
-                                    _buildFullscreenItem(isCollapsed: isCollapsed),
-                                  ],
+                                  const SizedBox(height: _itemGap),
                                 ],
+                                if (hasExplore) ...[
+                                  _buildNavItem(
+                                    icon: Symbols.explore_rounded,
+                                    selectedIcon: Symbols.explore_rounded,
+                                    label: Translations.of(context).navigation.explore,
+                                    isSelected: widget.selectedTab == NavigationTabId.explore,
+                                    onTap: () => widget.onDestinationSelected(NavigationTabId.explore),
+                                    focusNode: _focusTracker.get(_kExplore),
+                                    isCollapsed: isCollapsed,
+                                  ),
+                                  const SizedBox(height: _itemGap),
+                                ],
+                                _buildNavItem(
+                                  icon: Symbols.search_rounded,
+                                  selectedIcon: Symbols.search_rounded,
+                                  label: Translations.of(context).common.search,
+                                  isSelected: widget.selectedTab == NavigationTabId.search,
+                                  onTap: () => widget.onDestinationSelected(NavigationTabId.search),
+                                  focusNode: _focusTracker.get(_kSearch),
+                                  isCollapsed: isCollapsed,
+                                ),
+                                const SizedBox(height: _itemGap),
+                              ],
+                              // Downloads (hidden on Apple TV — no user
+                              // file storage)
+                              if (_showDownloads)
+                                _buildNavItem(
+                                  icon: Symbols.download_rounded,
+                                  selectedIcon: Symbols.download_rounded,
+                                  label: Translations.of(context).navigation.downloads,
+                                  isSelected: widget.selectedTab == NavigationTabId.downloads,
+                                  onTap: () => widget.onDestinationSelected(NavigationTabId.downloads),
+                                  focusNode: _focusTracker.get(_kDownloads),
+                                  isCollapsed: isCollapsed,
+                                ),
+                            ],
+                          ),
+                          footerActions: [
+                            if (!widget.isOfflineMode)
+                              _buildNavItem(
+                                icon: WatchTogetherScreen.icon,
+                                selectedIcon: WatchTogetherScreen.icon,
+                                label: Translations.of(context).watchTogether.title,
+                                isSelected: false,
+                                onTap: () => WatchTogetherScreen.open(context),
+                                focusNode: _focusTracker.get(_kWatchTogether),
+                                isCollapsed: isCollapsed,
                               ),
+                            _buildNavItem(
+                              icon: Symbols.settings_rounded,
+                              selectedIcon: Symbols.settings_rounded,
+                              label: Translations.of(context).common.settings,
+                              isSelected: widget.selectedTab == NavigationTabId.settings,
+                              onTap: () => widget.onDestinationSelected(NavigationTabId.settings),
+                              focusNode: _focusTracker.get(_kSettings),
+                              isCollapsed: isCollapsed,
                             ),
+                            if (_showFullscreenToggle) _buildFullscreenItem(isCollapsed: isCollapsed),
                           ],
                         ),
                       ),
@@ -1160,6 +1139,59 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
               ),
             ),
           ),
+        );
+      },
+    );
+  }
+
+  Widget _buildRailLayout(
+    BuildContext context, {
+    required double horizontalPadding,
+    required Widget destinations,
+    required List<Widget> footerActions,
+  }) {
+    final topPadding = _getTopPadding(context);
+    const rowHeight = NavigationRailItem._expandedItemHeight;
+    final footerHeight = footerActions.length * (rowHeight + _itemGap) + _footerBottomPadding;
+    final footer = AnimatedPadding(
+      padding: .fromLTRB(horizontalPadding, 0, horizontalPadding, _footerBottomPadding),
+      duration: expandDuration,
+      curve: expandCurve,
+      child: Column(
+        mainAxisSize: .min,
+        children: [
+          for (final action in footerActions) ...[const SizedBox(height: _itemGap), action],
+        ],
+      ),
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Leave room for a destination alongside the footer, even while expanding.
+        final pinFooter = constraints.maxHeight >= topPadding + rowHeight + footerHeight;
+        return Column(
+          children: [
+            SizedBox(height: pinFooter ? topPadding : 0),
+            Expanded(
+              // Keep offscreen destinations mounted so Up from the pinned
+              // footer can focus and reveal the adjacent row.
+              child: SingleChildScrollView(
+                child: Column(
+                  children: [
+                    SizedBox(height: pinFooter ? 0 : topPadding),
+                    AnimatedPadding(
+                      padding: .symmetric(horizontal: horizontalPadding),
+                      duration: expandDuration,
+                      curve: expandCurve,
+                      child: destinations,
+                    ),
+                    if (!pinFooter) footer,
+                  ],
+                ),
+              ),
+            ),
+            if (pinFooter) footer,
+          ],
         );
       },
     );

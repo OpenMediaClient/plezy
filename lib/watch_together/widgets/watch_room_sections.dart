@@ -238,13 +238,14 @@ class WatchRoomHeader extends StatelessWidget {
           style: theme.textTheme.bodyMedium,
           textAlign: TextAlign.center,
         ),
-        Text(
-          provider.control == owp.Control.everyone
-              ? t.watchTogether.anyoneCanControl
-              : t.watchTogether.hostControlsPlayback,
-          style: _muted(context, theme.textTheme.bodySmall),
-          textAlign: TextAlign.center,
-        ),
+        if (!provider.isApplyingDefaultRoomControl)
+          Text(
+            provider.control == owp.Control.everyone
+                ? t.watchTogether.anyoneCanControl
+                : t.watchTogether.hostControlsPlayback,
+            style: _muted(context, theme.textTheme.bodySmall),
+            textAlign: TextAlign.center,
+          ),
         if (provider.isLocked)
           Padding(
             padding: const EdgeInsets.only(top: 4),
@@ -834,15 +835,19 @@ class WatchHostSettingsSection extends StatelessWidget {
     final provider = context.watch<WatchTogetherProvider>();
     if (!provider.isHost) return const SizedBox.shrink();
     final everyone = provider.control == owp.Control.everyone;
+    final applyingDefault = provider.isApplyingDefaultRoomControl;
+    final controlDescription = everyone ? t.watchTogether.anyoneCanControl : t.watchTogether.hostControlsPlayback;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         FocusableSwitchListTile(
           secondary: const AppIcon(Symbols.sports_esports_rounded, fill: 1),
           title: Text(t.watchTogether.letEveryoneControl),
-          subtitle: Text(everyone ? t.watchTogether.anyoneCanControl : t.watchTogether.hostControlsPlayback),
-          value: everyone,
-          onChanged: (value) => provider.setControl(value ? owp.Control.everyone : owp.Control.host),
+          subtitle: Text(applyingDefault ? t.common.loading : controlDescription),
+          value: applyingDefault || everyone,
+          onChanged: applyingDefault
+              ? null
+              : (value) => provider.setControl(value ? owp.Control.everyone : owp.Control.host),
         ),
         FocusableSwitchListTile(
           secondary: const AppIcon(Symbols.lock_rounded, fill: 1),
