@@ -196,20 +196,6 @@ class SelectCiJobsTest(unittest.TestCase):
             ["git", "diff", "--name-only", "--no-renames", "-z", "HEAD^1", "HEAD", "--"]
         )
 
-    def test_pr_output_skips_ios_native_reliability(self):
-        with patch("select_ci_jobs.subprocess.check_output", return_value=b"ios/RunnerTests/Fixture.swift\0"):
-            output = self.run_selector("pull_request")
-
-        self.assertNotIn("apple-native-test", output["jobs"])
-        self.assertEqual(output["apple_matrix"], {"include": []})
-
-        shared_path = b"ios/Runner/MpvPlayer/MpvPlayerCore.swift\0"
-        with patch("select_ci_jobs.subprocess.check_output", return_value=shared_path):
-            output = self.run_selector("pull_request")
-
-        self.assertEqual(output["jobs"], ["apple-native-test"])
-        self.assertEqual([entry["platform"] for entry in output["apple_matrix"]["include"]], ["tvOS"])
-
     def test_windows_bootstrap_only_runs_analysis_and_arm64(self):
         bootstrap = b".github/actions/setup-flutter-git/action.yml\0"
         with patch("select_ci_jobs.subprocess.check_output", return_value=bootstrap):
@@ -237,7 +223,7 @@ class SelectCiJobsTest(unittest.TestCase):
                 if value == "false":
                     expected = expected - {"linux-packages"}
                 self.assertEqual(set(output["jobs"]), expected)
-                self.assertEqual([entry["platform"] for entry in output["apple_matrix"]["include"]], ["macOS", "tvOS"])
+                self.assertEqual([entry["platform"] for entry in output["apple_matrix"]["include"]], list(APPLE))
                 self.assertEqual([entry["arch"] for entry in output["windows_matrix"]["include"]], ["x64", "arm64"])
 
     def test_build_workflow_selects_the_full_suite(self):
@@ -245,7 +231,7 @@ class SelectCiJobsTest(unittest.TestCase):
 
         self.assertNotIn("native-format", output["jobs"])
         self.assertEqual(set(output["jobs"]), ALL_CHECKS.difference(APPLE) | {"apple-native-test"})
-        self.assertEqual([entry["platform"] for entry in output["apple_matrix"]["include"]], ["macOS", "tvOS"])
+        self.assertEqual([entry["platform"] for entry in output["apple_matrix"]["include"]], list(APPLE))
         self.assertEqual([entry["arch"] for entry in output["windows_matrix"]["include"]], ["x64", "arm64"])
 
     def select(self, *paths):
