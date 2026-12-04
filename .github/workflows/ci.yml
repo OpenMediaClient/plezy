@@ -661,6 +661,19 @@ jobs:
           python3 -m unittest discover -s scripts/fdroid/tests
 
 
+  release-notes-worker:
+    name: Release notes Worker tests
+    needs: changes
+    if: ${{ contains(fromJSON(needs.changes.outputs.jobs), 'release-notes-worker') }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - run: node --test scripts/release/notes-worker/worker.test.mjs
+
   flatpak:
     name: Flatpak release checks
     needs: changes
@@ -729,8 +742,11 @@ jobs:
             libva-dev libxkbcommon-dev libpulse-dev libdbus-1-dev libdrm-dev \
             libdisplay-info-dev libgbm-dev libwayland-dev wayland-protocols liblcms2-dev libmujs-dev \
             liblua5.2-dev libarchive-tools imagemagick ruby-dev build-essential \
-            zsync desktop-file-utils
+            zsync desktop-file-utils cmark
           sudo gem install fpm --version 1.17.0 --no-document
+
+      - name: Test release notes in DEB and Arch packages
+        run: python3 -m unittest scripts.checks.test_native_package_changelogs.NativePackageChangelogsTest.test_deb_and_arch_include_release_notes
 
       # Keyed the same way build.yml keys it: the lock names the asset and its
       # checksum, so editing the lock is what invalidates the cache.
@@ -879,7 +895,10 @@ jobs:
           persist-credentials: false
 
       - name: Install RPM packaging tools
-        run: dnf -y install gnupg2 ImageMagick python3 rpm-build rpm-sign tar gzip
+        run: dnf -y install cmark cpio gnupg2 ImageMagick python3 rpm-build rpm-sign tar gzip
+
+      - name: Test release notes in signed RPMs
+        run: python3 -m unittest scripts.checks.test_native_package_changelogs.NativePackageChangelogsTest.test_signed_rpm_includes_release_notes
 
       - name: Download the resolved Linux bundle
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
@@ -930,6 +949,7 @@ jobs:
       - dependency-check
       - server
       - website
+      - release-notes-worker
       - flatpak
       - linux-packages
       - rpm-package-smoke

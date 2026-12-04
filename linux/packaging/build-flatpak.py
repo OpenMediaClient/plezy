@@ -21,7 +21,7 @@ import tempfile
 import xml.etree.ElementTree as ET
 
 from flatpak.config import APP_ID, ARCHITECTURES, BRANCH, HOMEPAGE, ICON_URL, PUBLIC_KEY, REPOSITORY_URL, RUNTIME_REPO
-from flatpak.metadata import note_paragraphs
+from flatpak.metadata import add_release
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = SCRIPT_DIR.parent.parent
@@ -29,15 +29,6 @@ sys.path.insert(0, str(PROJECT_ROOT / "scripts"))
 from pubspec_version import parse_pubspec_version
 
 FLATPAK_DIR = SCRIPT_DIR / "flatpak"
-
-
-def add_release(releases, version, date, notes):
-    release = ET.SubElement(releases, "release", version=version, date=date)
-    if notes:
-        ET.SubElement(release, "url", type="details").text = f"{HOMEPAGE}/releases/tag/{version}"
-        description = ET.SubElement(release, "description")
-        for paragraph in note_paragraphs(notes):
-            ET.SubElement(description, "p").text = paragraph
 
 
 def add_remote_icon(component):
@@ -97,7 +88,7 @@ def main():
         metadata = ET.parse(template / f"{APP_ID}.metainfo.xml")
         component = metadata.getroot()
         releases = ET.SubElement(component, "releases")
-        add_release(releases, version, datetime.now(timezone.utc).date().isoformat(), notes)
+        add_release(releases, version, datetime.now(timezone.utc).date().isoformat(), notes, HOMEPAGE)
         if args.release_history:
             current = tuple(map(int, version.split(".")))
             history = {}
@@ -111,7 +102,7 @@ def main():
             for previous in sorted(history, reverse=True)[:9]:
                 entry = history[previous]
                 date = datetime.fromisoformat(entry["published_at"]).date().isoformat()
-                add_release(releases, entry["tag_name"], date, entry.get("body") or entry.get("body_text") or "")
+                add_release(releases, entry["tag_name"], date, entry.get("body") or entry.get("body_text") or "", HOMEPAGE)
         metadata.write(stage / f"{APP_ID}.metainfo.xml", encoding="utf-8", xml_declaration=True)
         for size in (64, 128, 256, 512):
             icon = stage / f"icons/hicolor/{size}x{size}/apps/{APP_ID}.png"

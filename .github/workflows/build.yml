@@ -53,7 +53,7 @@ env:
     libxss-dev libxpresent-dev libxkbcommon-dev libpulse-dev libdbus-1-dev libdrm-dev
     libdisplay-info-dev libgbm-dev libwayland-dev wayland-protocols liblcms2-dev libmujs-dev liblua5.2-dev
     ruby ruby-dev rubygems build-essential libarchive-tools imagemagick libcurl4-openssl-dev
-    zsync desktop-file-utils
+    zsync desktop-file-utils cmark
 
 jobs:
   validate-trusted-ref:
@@ -878,12 +878,20 @@ jobs:
       # bundle; the internal run exists for by-hand packaging outside CI.
       - name: Build Linux Packages
         shell: bash
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          RELEASE_NOTES: ${{ inputs.release_notes }}
         run: |
+          notes=()
+          if [[ -n "$RELEASE_TAG" ]]; then
+            printf '%s\n' "$RELEASE_NOTES" > "$RUNNER_TEMP/linux-release-notes.md"
+            notes+=(--release-notes "$RUNNER_TEMP/linux-release-notes.md")
+          fi
           BUILD_DIR="$BUNDLE_DIR" \
           ARCH_SUFFIX=${{ matrix.arch }} \
           OUTPUT_DIR="$GITHUB_WORKSPACE" \
           PLEZY_SKIP_HOST_DEP_CHECK=1 \
-          python3 linux/packaging/build-packages.py --format deb --format pacman
+          python3 linux/packaging/build-packages.py --format deb --format pacman "${notes[@]}"
 
       # Only the finished packages can show that the declared dependencies
       # arrived. Same script the smoke build runs, so the two jobs cannot
@@ -897,18 +905,16 @@ jobs:
         shell: bash
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends appstream appstream-compose cmark flatpak flatpak-builder gnupg
+          sudo apt-get install -y --no-install-recommends appstream appstream-compose flatpak flatpak-builder gnupg
           flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
           flatpak install --user --noninteractive -y flathub org.freedesktop.Platform//25.08 org.freedesktop.Sdk//25.08
 
-      - name: Prepare Flatpak release notes
+      - name: Fetch Flatpak release history
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_NOTES: ${{ inputs.release_notes }}
         if: inputs.release_tag != ''
         run: |
-          printf '%s\n' "$RELEASE_NOTES" > "$RUNNER_TEMP/flatpak-release-notes.md"
           gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" -H 'Accept: application/vnd.github.full+json' > "$RUNNER_TEMP/flatpak-history.json"
 
       - name: Build Flatpak bundle
@@ -921,7 +927,7 @@ jobs:
           builder=(python3 linux/packaging/build-flatpak.py --bundle "$BUNDLE_DIR" --arch "$ARCH" --output "$GITHUB_WORKSPACE")
           if [[ -n "$RELEASE_TAG" ]]; then
             bash linux/packaging/flatpak/with-signing-key.sh "${builder[@]}" \
-              --release-notes "$RUNNER_TEMP/flatpak-release-notes.md" --release-history "$RUNNER_TEMP/flatpak-history.json"
+              --release-notes "$RUNNER_TEMP/linux-release-notes.md" --release-history "$RUNNER_TEMP/flatpak-history.json"
           else
             "${builder[@]}"
           fi
@@ -995,7 +1001,7 @@ jobs:
           persist-credentials: false
 
       - name: Install RPM packaging tools
-        run: dnf -y install createrepo_c gnupg2 ImageMagick python3 rpm-build rpm-sign tar gzip
+        run: dnf -y install cmark createrepo_c gnupg2 ImageMagick python3 rpm-build rpm-sign tar gzip
 
       - name: Download Linux x64 release artifacts
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
@@ -1013,13 +1019,20 @@ jobs:
         shell: bash
         env:
           PLEZY_RPM_SIGNING_KEY: ${{ secrets.PLEZY_RPM_SIGNING_KEY }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          RELEASE_NOTES: ${{ inputs.release_notes }}
         run: |
+          notes=()
+          if [[ -n "$RELEASE_TAG" ]]; then
+            printf '%s\n' "$RELEASE_NOTES" > "$RUNNER_TEMP/linux-release-notes.md"
+            notes+=(--release-notes "$RUNNER_TEMP/linux-release-notes.md")
+          fi
           for arch in x64 arm64; do
             mkdir -p "bundle-$arch" "rpm/linux-$arch"
             tar -xzf "artifacts/linux-$arch/plezy-linux-$arch.tar.gz" -C "bundle-$arch"
             BUILD_DIR="$PWD/bundle-$arch" OUTPUT_DIR="$PWD/rpm/linux-$arch" \
               ARCH_SUFFIX="$arch" PLEZY_SKIP_HOST_DEP_CHECK=1 \
-              python3 linux/packaging/build-packages.py --format rpm
+              python3 linux/packaging/build-packages.py --format rpm "${notes[@]}"
             python3 linux/packaging/check-package-deps.py "rpm/linux-$arch" --arch "$arch" --format rpm
           done
 
@@ -1168,7 +1181,7 @@ jobs:
                 <title>Version ${VERSION}</title>
                 <sparkle:version>${BUILD_NUMBER}</sparkle:version>
                 <sparkle:shortVersionString>${VERSION}</sparkle:shortVersionString>
-                <sparkle:releaseNotesLink>${RELEASE_URL}/tag/${VERSION}</sparkle:releaseNotesLink>
+                <sparkle:releaseNotesLink>https://plezy.starlitluna.com/gh-html/${GITHUB_REPOSITORY}/${VERSION}</sparkle:releaseNotesLink>
                 <enclosure url="${RELEASE_URL}/download/${VERSION}/plezy-macos.dmg"
                            length="${MACOS_DMG_SIZE}" type="application/octet-stream"
                            sparkle:edSignature="${MACOS_ED_SIG}"

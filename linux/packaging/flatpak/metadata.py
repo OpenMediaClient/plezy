@@ -1,5 +1,6 @@
 from html.parser import HTMLParser
 import subprocess
+import xml.etree.ElementTree as ET
 
 
 class ReleaseText(HTMLParser):
@@ -29,3 +30,14 @@ def note_paragraphs(notes: str) -> list[str]:
     document.feed(rendered)
     document.close()
     return [line.strip() for line in "".join(document.parts).splitlines() if line.strip()]
+
+
+def add_release(releases, version: str, date: str, notes: str, homepage: str) -> list[str]:
+    release = ET.SubElement(releases, "release", version=version, date=date)
+    paragraphs = note_paragraphs(notes)
+    if notes:
+        ET.SubElement(release, "url", type="details").text = f"{homepage}/releases/tag/{version}"
+        description = ET.SubElement(release, "description")
+        for paragraph in paragraphs:
+            ET.SubElement(description, "p").text = paragraph
+    return paragraphs

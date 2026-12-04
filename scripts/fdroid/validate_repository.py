@@ -145,6 +145,7 @@ def _validate_index_v2(
     index: dict[str, Any],
     expected_apks: dict[str, dict[str, Any]],
     repo_dir: Path,
+    release_notes: str,
 ) -> None:
     repo = index.get("repo")
     packages = index.get("packages")
@@ -194,6 +195,10 @@ def _validate_index_v2(
         if not isinstance(file_entry, dict) or not isinstance(manifest, dict):
             raise RepositoryError(f"index-v2 version {apk_hash} is incomplete")
         filename = expected["repo_filename"]
+        if release_notes:
+            changelogs = version.get("whatsNew")
+            if not isinstance(changelogs, dict) or changelogs.get("en-US") != release_notes:
+                raise RepositoryError(f"{filename} index-v2 changelog does not match the GitHub release notes")
         file_checks = {
             "name": f"/{filename}",
             "sha256": apk_hash,
@@ -277,7 +282,7 @@ def validate_repository(args: argparse.Namespace) -> None:
         if _sha256(repo_dir / filename) != expected["sha256"]:
             raise RepositoryError(f"{filename} changed after APK verification")
 
-    _validate_index_v2(index_v2, expected_apks, repo_dir)
+    _validate_index_v2(index_v2, expected_apks, repo_dir, manifest["release"].get("notes", ""))
     index = _load_json_from_jar(
         repo_dir / "index-v1.jar",
         "index-v1.json",

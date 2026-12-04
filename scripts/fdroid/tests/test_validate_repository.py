@@ -222,6 +222,19 @@ class ValidateRepositoryCommandTest(unittest.TestCase):
             self.assertNotEqual(0, result.returncode)
             self.assertIn("signed entry index field sha256", result.stderr)
 
+    def test_rejects_signed_index_missing_the_release_notes(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            fdroid_root, manifest_path = _prepare_repository(Path(directory))
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            manifest["release"]["notes"] = "- Keep browsing where you left off."
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            self._sign_indexes(fdroid_root)
+
+            result = self._run_validator(fdroid_root, manifest_path)
+
+            self.assertNotEqual(0, result.returncode)
+            self.assertIn("index-v2 changelog does not match the GitHub release notes", result.stderr)
+
     def test_rejects_unsigned_index(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             fdroid_root, manifest_path = _prepare_repository(Path(directory))
