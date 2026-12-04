@@ -479,6 +479,57 @@ final class MpvPlayerContractTests: XCTestCase {
     wait(for: [completion], timeout: 2)
   }
 
+  func testPlaybackPositionPollAllowsASlowPropertyReply() {
+    final class DelayedPositionCore: MpvPlayerCoreBase {
+      private var delay: TimeInterval = 2.1
+
+      override func getPropertyAsync(_ name: String, completion: @escaping (Result<String?, Error>) -> Void) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+          completion(.success("3.25"))
+        }
+        delay = 0
+      }
+    }
+
+    XCTAssertEqual(waitForPlaybackPosition(DelayedPositionCore(), atLeast: 3), 3.25)
+  }
+
+  private final class ScriptedPlaybackPositionCore: MpvPlayerCoreBase {
+    private let startedAt = ProcessInfo.processInfo.systemUptime
+    private let doubleSpeedAfter: TimeInterval
+    private var replyDelays: [TimeInterval]
+    private(set) var readCount = 0
+
+    init(replyDelays: [TimeInterval], doubleSpeedAfter: TimeInterval = .infinity) {
+      self.replyDelays = replyDelays
+      self.doubleSpeedAfter = doubleSpeedAfter
+    }
+
+    override func getPropertyAsync(_ name: String, completion: @escaping (Result<String?, Error>) -> Void) {
+      readCount += 1
+      let elapsed = ProcessInfo.processInfo.systemUptime - startedAt
+      let position = 4 + elapsed + max(0, elapsed - doubleSpeedAfter)
+      let delay = replyDelays.isEmpty ? 0 : replyDelays.removeFirst()
+      DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+        completion(.success(String(position)))
+      }
+    }
+  }
+
+  func testDelayedPositionReplyDoesNotMakeNormalPlaybackMeasureAsDoubleSpeed() throws {
+    // Delay readiness and the first attempt at each rate sample.
+    let core = ScriptedPlaybackPositionCore(replyDelays: [3, 0.45, 0, 0.45])
+    let rate = try measurePlaybackRate(core, after: 3)
+    XCTAssertEqual(rate, 1, accuracy: 0.1)
+    XCTAssertGreaterThanOrEqual(core.readCount, 5)
+  }
+
+  func testDelayedPositionRepliesDoNotHideALateSwitchToDoubleSpeed() throws {
+    let core = ScriptedPlaybackPositionCore(replyDelays: [0, 0.45, 0, 0.45], doubleSpeedAfter: 2)
+    let rate = try measurePlaybackRate(core, after: 3)
+    XCTAssertLessThan(rate, 1.5, "The rate check must reject a late switch to double speed")
+  }
+
   // ao_avfoundation queues seconds of audio filtered at the old speed. A Watch
   // Together room pauses, changes its rate and plays; playback must run at the
   // new rate from the paused position, not drift off while that queue drains.
@@ -1068,19 +1119,20 @@ final class MpvPlayerContractTests: XCTestCase {
       && (event.data?["text"] as? String)?.contains(text) == true
   }
 
-  /// An audio core playing 30 s of silence through ao_avfoundation for three
-  /// seconds, long enough to fill the renderer's read-ahead.
+  /// Plays silence through ao_avfoundation until the renderer's read-ahead is full.
   private func startSilentPlayback() throws -> (MpvAudioPlayerCore, URL) {
     let file = FileManager.default.temporaryDirectory
       .appendingPathComponent("plezy-silence-\(UUID().uuidString).wav")
-    try silentWav(seconds: 30).write(to: file)
+    // Budget for 20 s of warm-up at 1x, 10 s of readiness and the rate
+    // window at 2x, plus headroom for the surrounding property calls.
+    try silentWav(seconds: 75).write(to: file)
     let core = MpvAudioPlayerCore()
     XCTAssertTrue(core.initialize())
     core.command(["loadfile", file.path])
     XCTAssertSuccess(awaitProperty(core, name: "pause", value: "no"))
     do {
       _ = try XCTUnwrap(
-        waitForPlaybackPosition(core, atLeast: 3),
+        waitForPlaybackPosition(core, atLeast: 3, timeout: 20),
         "Silent playback did not advance far enough to fill the audio buffer"
       )
     } catch {
@@ -1097,37 +1149,94 @@ final class MpvPlayerContractTests: XCTestCase {
     try? FileManager.default.removeItem(at: file)
   }
 
-  private func waitForPlaybackPosition(_ core: MpvPlayerCoreBase, atLeast target: Double) -> Double? {
-    let deadline = ProcessInfo.processInfo.systemUptime + 10
-    repeat {
-      if let value = try? awaitGetProperty(core, name: "time-pos").get(),
+  private func waitForPlaybackPosition(
+    _ core: MpvPlayerCoreBase,
+    atLeast target: Double,
+    timeout: TimeInterval = 10
+  ) -> Double? {
+    let clock = ProcessInfo.processInfo
+    let deadline = clock.systemUptime + timeout
+    while true {
+      let remaining = deadline - clock.systemUptime
+      guard remaining > 0 else { return nil }
+      // Simulator startup can delay a property reply. Use the playback
+      // deadline for the read as well as the poll.
+      if let value = try? awaitGetProperty(core, name: "time-pos", timeout: remaining).get(),
         let position = Double(value), position >= target
       {
         return position
       }
-      pump(0.25)
-    } while ProcessInfo.processInfo.systemUptime < deadline
-    return nil
+      let delay = min(0.25, deadline - clock.systemUptime)
+      guard delay > 0 else { return nil }
+      pump(delay)
+    }
   }
 
-  /// Wait for playback to advance after the write or resume before measuring.
-  /// A three-second sample accommodates time-pos steps of up to a second at 2x.
   private func assertPlaysAtDoubleSpeed(
     _ core: MpvPlayerCoreBase,
     after positionAfterWrite: Double,
     file: StaticString = #filePath,
     line: UInt = #line
   ) throws {
-    let startPosition = try XCTUnwrap(
+    let rate = try measurePlaybackRate(core, after: positionAfterWrite, file: file, line: line)
+    XCTAssertEqual(rate, 2, accuracy: 0.5, "Playback rate after the speed write", file: file, line: line)
+  }
+
+  /// Wait for playback to advance after the write or resume before measuring.
+  /// A three-second sample accommodates time-pos steps of up to a second at 2x.
+  private func measurePlaybackRate(
+    _ core: MpvPlayerCoreBase,
+    after positionAfterWrite: Double,
+    file: StaticString = #filePath,
+    line: UInt = #line
+  ) throws -> Double {
+    _ = try XCTUnwrap(
       waitForPlaybackPosition(core, atLeast: positionAfterWrite + 1),
       "Playback did not advance after the speed write",
       file: file, line: line
     )
     let clock = ProcessInfo.processInfo
-    let startedAt = clock.systemUptime
-    pump(3)
-    let rate = (try timePos(core) - startPosition) / (clock.systemUptime - startedAt)
-    XCTAssertEqual(rate, 2, accuracy: 0.5, "Playback rate after the speed write", file: file, line: line)
+    let windowStart = clock.systemUptime
+    let windowEnd = windowStart + 3
+    let sampleSlack: TimeInterval = 0.4
+    let start = try XCTUnwrap(
+      freshPlaybackSample(core, by: windowStart + sampleSlack),
+      "Could not get a fresh playback position at the start of the rate window",
+      file: file, line: line
+    )
+    let untilEnd = windowEnd - clock.systemUptime
+    if untilEnd > 0 {
+      pump(untilEnd)
+    }
+    let end = try XCTUnwrap(
+      freshPlaybackSample(core, by: windowEnd + sampleSlack),
+      "Could not get a fresh playback position at the end of the rate window",
+      file: file, line: line
+    )
+    return (end.position - start.position) / (end.uptime - start.uptime)
+  }
+
+  private func freshPlaybackSample(
+    _ core: MpvPlayerCoreBase,
+    by deadline: TimeInterval
+  ) -> (position: Double, uptime: TimeInterval)? {
+    let clock = ProcessInfo.processInfo
+    while true {
+      let requestedAt = clock.systemUptime
+      let timeout = min(0.25, deadline - requestedAt)
+      guard timeout > 0 else { return nil }
+      let result = awaitGetProperty(core, name: "time-pos", timeout: timeout)
+      let receivedAt = clock.systemUptime
+      let latency = receivedAt - requestedAt
+      // mpv samples the position between request and reply. Bound the timing
+      // uncertainty and use the midpoint for both samples.
+      if latency <= timeout, let value = try? result.get(), let position = Double(value) {
+        return (position, requestedAt + latency / 2)
+      }
+      let delay = min(0.025, deadline - receivedAt)
+      guard delay > 0 else { return nil }
+      pump(delay)
+    }
   }
 
   /// 48 kHz stereo 16-bit PCM silence.
@@ -1180,14 +1289,25 @@ final class MpvPlayerContractTests: XCTestCase {
     return propertyResult ?? .failure(failure)
   }
 
-  private func awaitGetProperty(_ core: MpvPlayerCoreBase, name: String) -> Result<String?, Error> {
-    let completion = expectation(description: "get \(name)")
+  private func awaitGetProperty(
+    _ core: MpvPlayerCoreBase,
+    name: String,
+    timeout: TimeInterval = 2
+  ) -> Result<String?, Error> {
+    let completion = XCTestExpectation(description: "get \(name)")
     var propertyResult: Result<String?, Error>?
     core.getPropertyAsync(name) {
       propertyResult = $0
       completion.fulfill()
     }
-    wait(for: [completion], timeout: 2)
+    guard XCTWaiter.wait(for: [completion], timeout: timeout) == .completed else {
+      let timeoutError = NSError(
+        domain: "MpvPlayerContractTests",
+        code: 1,
+        userInfo: [NSLocalizedDescriptionKey: "Timed out getting mpv property \(name)"]
+      )
+      return .failure(timeoutError)
+    }
     return propertyResult ?? .failure(failure)
   }
 
