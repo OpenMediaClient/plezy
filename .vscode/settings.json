@@ -37,6 +37,7 @@
 		"**/__pycache__/**": true,
 		"**/.pytest_cache/**": true
 	},
+	"search.followSymlinks": false,
 	"[dart]": {
 		"editor.defaultFormatter": "Dart-Code.dart-code"
 	}
