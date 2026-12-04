@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 import argparse
+from datetime import datetime, timezone
+from email.utils import format_datetime
 import os
 import subprocess
 import shutil
 import sys
 import tempfile
 from pathlib import Path
+import xml.etree.ElementTree as ET
 
 SCRIPT_DIR = Path(__file__).parent.resolve()
 PROJECT_ROOT = SCRIPT_DIR.parent.parent
@@ -173,12 +176,12 @@ def generate_icons():
             shutil.copy(source, dest)
 
 
-def get_file_mappings() -> list[str]:
+def get_file_mappings(metainfo: Path) -> list[str]:
     """Get file mappings for fpm."""
     mappings = [
         f"{BUILD_DIR}/=/opt/plezy/",
         f"{SCRIPT_DIR}/{APP_ID}.desktop=/usr/share/applications/{APP_ID}.desktop",
-        f"{SCRIPT_DIR}/flatpak/{APP_ID}.metainfo.xml=/usr/share/metainfo/{APP_ID}.metainfo.xml",
+        f"{metainfo}=/usr/share/metainfo/{APP_ID}.metainfo.xml",
         f"{SCRIPT_DIR}/plezy.sh=/usr/bin/plezy",
     ]
 
@@ -190,7 +193,16 @@ def get_file_mappings() -> list[str]:
     return mappings
 
 
-def build_rpm(version: str, arch: str, depends: list[str], output: Path, secret: str):
+def rpm_changelog(version: str, date: datetime, paragraphs: list[str]) -> str:
+    weekday, day, month, year, *_ = format_datetime(date).split()
+    header = f"* {weekday.rstrip(',')} {month} {day} {year} {METADATA['maintainer']} - {version}-1"
+    # A release can contain literal RPM macros. Escape '%' in the spec text.
+    entries = [f"- {paragraph.replace('%', '%%')}" for paragraph in paragraphs]
+    return "\n".join([header, *entries, ""])
+
+
+def build_rpm(version: str, arch: str, depends: list[str], output: Path, secret: str,
+              files: list[str], changelog: str):
     rpm_dir = SCRIPT_DIR / 'rpm'
     sys.path.insert(0, str(rpm_dir))
     from rpm_signing import PUBLIC_KEY, package_identity, signing_key, verify_packages
@@ -199,7 +211,7 @@ def build_rpm(version: str, arch: str, depends: list[str], output: Path, secret:
     with signing_key(secret, public_key) as (home, fingerprint), tempfile.TemporaryDirectory() as directory:
         work = Path(directory)
         stage = work / 'stage'
-        for mapping in get_file_mappings():
+        for mapping in files:
             source, destination = mapping.split('=', 1)
             path = stage / destination.lstrip('/')
             if Path(source).is_dir():
@@ -222,12 +234,14 @@ def build_rpm(version: str, arch: str, depends: list[str], output: Path, secret:
             if program.is_file():
                 program.chmod(0o755)
 
+        spec = work / 'plezy.spec'
+        spec.write_text((rpm_dir / 'plezy.spec').read_text(encoding='utf-8') + changelog, encoding='utf-8')
         subprocess.run([
             'rpmbuild', '-bb', '--target', arch, '--define', f'_topdir {work}',
             '--define', f'_tmppath {work}',
             '--define', f'plezy_stagedir {stage}', '--define', f'plezy_version {version}',
             '--define', 'plezy_requires ' + ', '.join(depends),
-            str(rpm_dir / 'plezy.spec'),
+            str(spec),
         ], check=True)
         packages = list((work / 'RPMS' / arch).glob('*.rpm'))
         if len(packages) != 1:
@@ -244,7 +258,8 @@ def build_rpm(version: str, arch: str, depends: list[str], output: Path, secret:
         shutil.move(package, output)
 
 
-def build_package(distro: str, version: str, rpm_signing_key: str):
+def build_package(distro: str, version: str, rpm_signing_key: str, files: list[str], changelog: str,
+                  notes_path: Path | None):
     """Build a package for the specified distro."""
     config = DISTROS[distro]
     arch = ARCH_MAP[ARCH_SUFFIX][distro]
@@ -253,7 +268,7 @@ def build_package(distro: str, version: str, rpm_signing_key: str):
     print(f"Building .{config['ext']} package ({arch})...")
 
     if distro == 'rpm':
-        build_rpm(version, arch, config['depends'], output_file, rpm_signing_key)
+        build_rpm(version, arch, config['depends'], output_file, rpm_signing_key, files, changelog)
         print(f"Created: {output_file}")
         return
 
@@ -286,7 +301,11 @@ def build_package(distro: str, version: str, rpm_signing_key: str):
         "--package", str(output_file),
     ])
 
-    cmd.extend(get_file_mappings())
+    if notes_path and distro == 'deb':
+        cmd.extend(['--deb-upstream-changelog', str(notes_path)])
+    cmd.extend(files)
+    if notes_path and distro == 'pacman':
+        cmd.append(f'{notes_path}=/.CHANGELOG')
 
     subprocess.run(cmd, check=True)
     print(f"Created: {output_file}")
@@ -295,7 +314,9 @@ def build_package(distro: str, version: str, rpm_signing_key: str):
 def main():
     parser = argparse.ArgumentParser(description='Package the resolved Plezy Linux bundle')
     parser.add_argument('--format', action='append', choices=DISTROS, help='build only the selected format(s)')
-    formats = parser.parse_args().format or list(DISTROS)
+    parser.add_argument('--release-notes', type=Path, help='Markdown changelog for a tagged release')
+    args = parser.parse_args()
+    formats = args.format or list(DISTROS)
     rpm_signing_key = os.environ.pop('PLEZY_RPM_SIGNING_KEY', '')
     # Verify build exists
     if not BUILD_DIR.exists():
@@ -383,8 +404,29 @@ def main():
     # Generate icons
     generate_icons()
 
-    for distro in formats:
-        build_package(distro, version, rpm_signing_key)
+    with tempfile.TemporaryDirectory(prefix='plezy-package-metadata-') as temporary:
+        metainfo = SCRIPT_DIR / 'flatpak' / f'{APP_ID}.metainfo.xml'
+        changelog = ''
+        notes_path = None
+        if args.release_notes:
+            from flatpak.metadata import add_release
+
+            date = datetime.now(timezone.utc)
+            metadata = ET.parse(metainfo)
+            releases = ET.SubElement(metadata.getroot(), 'releases')
+            notes = args.release_notes.read_text(encoding='utf-8')
+            paragraphs = add_release(releases, version, date.date().isoformat(), notes, METADATA['url'])
+            if not paragraphs:
+                parser.error('--release-notes must contain readable changelog text')
+            changelog = rpm_changelog(version, date, paragraphs)
+            notes_path = Path(temporary) / 'release-notes.md'
+            notes_path.write_text(notes, encoding='utf-8')
+            metainfo = Path(temporary) / metainfo.name
+            metadata.write(metainfo, encoding='utf-8', xml_declaration=True)
+
+        files = get_file_mappings(metainfo)
+        for distro in formats:
+            build_package(distro, version, rpm_signing_key, files, changelog, notes_path)
 
     print("\nAll packages built successfully!")
     for f in sorted(OUTPUT_DIR.glob(f"{ARTIFACT_PREFIX}-linux-{ARCH_SUFFIX}.*")):

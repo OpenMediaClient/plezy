@@ -18,9 +18,11 @@ Future<void> showUpdateAvailableDialog(
     builder: (dialogContext) {
       final latestVersion = updateInfo['latestVersion'] as String;
       final releaseUrl = updateInfo['releaseUrl'] as String;
+      final releaseNotes = (updateInfo['releaseNotes'] as String?)?.trim() ?? '';
 
       return AlertDialog(
         title: Text(title),
+        scrollable: releaseNotes.isNotEmpty,
         content: Column(
           mainAxisSize: .min,
           crossAxisAlignment: .start,
@@ -34,6 +36,7 @@ Future<void> showUpdateAvailableDialog(
               t.update.currentVersion(version: updateInfo['currentVersion']),
               style: Theme.of(dialogContext).textTheme.bodySmall,
             ),
+            if (releaseNotes.isNotEmpty) ...[const SizedBox(height: 16), Text(releaseNotes)],
           ],
         ),
         actions: [

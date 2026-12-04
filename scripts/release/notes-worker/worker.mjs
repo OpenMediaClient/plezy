@@ -8,6 +8,10 @@ const defaultGitHubBackoffMs = 60000;
 
 class GitHubRateLimitError extends Error {}
 
+function releaseKey(owner, repo, tag) {
+  return `${owner.toLowerCase()}/${repo.toLowerCase()}/${tag}`;
+}
+
 async function githubRetryAt(response) {
   if (response.status !== 403 && response.status !== 429) return;
 
@@ -29,10 +33,11 @@ async function githubRetryAt(response) {
 }
 
 function releaseNotFound() {
-  return new Response('Release not found', {
+  return {
+    body: 'Release not found',
     status: 404,
     headers: { 'Cache-Control': 'public, max-age=30' },
-  });
+  };
 }
 
 async function getFromGitHub(url, options, fetchGitHub) {
@@ -63,7 +68,7 @@ async function renderReleaseNotes(owner, repo, tag, token, fetchGitHub) {
       return releaseNotFound();
     }
     if (!repository.ok) {
-      return new Response('GitHub repository lookup failed', { status: 502 });
+      return { body: 'GitHub repository lookup failed', status: 502 };
     }
     if ((await repository.json()).private !== false) {
       return releaseNotFound();
@@ -75,7 +80,7 @@ async function renderReleaseNotes(owner, repo, tag, token, fetchGitHub) {
     return releaseNotFound();
   }
   if (!release.ok) {
-    return new Response('GitHub release lookup failed', { status: 502 });
+    return { body: 'GitHub release lookup failed', status: 502 };
   }
 
   const { body, draft } = await release.json();
@@ -90,11 +95,12 @@ async function renderReleaseNotes(owner, repo, tag, token, fetchGitHub) {
     body: JSON.stringify({ text: body ?? '', mode: 'gfm' }),
   });
   if (!rendered.ok) {
-    return new Response('GitHub Markdown rendering failed', { status: 502 });
+    return { body: 'GitHub Markdown rendering failed', status: 502 };
   }
 
   const html = await rendered.text();
-  return new Response(`<!DOCTYPE html>
+  return {
+    body: `<!DOCTYPE html>
 <html>
 <head>
 <meta charset="utf-8">
@@ -102,15 +108,17 @@ async function renderReleaseNotes(owner, repo, tag, token, fetchGitHub) {
 <body>
 ${html.trimEnd()}
 </body>
-</html>`, {
+</html>`,
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
       'Cache-Control': 'public, max-age=14400, no-transform',
     },
-  });
+  };
 }
 
 export class GitHubReleaseNotes {
+  #inFlight = new Map();
+
   constructor(state, env) {
     this.storage = state.storage;
     this.token = env.GITHUB_TOKEN;
@@ -121,6 +129,18 @@ export class GitHubReleaseNotes {
 
   async fetch(request) {
     const [, owner, repo, tag] = notesPath.exec(new URL(request.url).pathname);
+    const key = releaseKey(owner, repo, tag);
+    let render = this.#inFlight.get(key);
+    if (!render) {
+      render = this.#load(owner, repo, tag).finally(() => this.#inFlight.delete(key));
+      this.#inFlight.set(key, render);
+    }
+    // Share the rendered data so each request owns its response body.
+    const { body, ...options } = await render;
+    return new Response(body, options);
+  }
+
+  async #load(owner, repo, tag) {
     const signal = AbortSignal.timeout(githubTimeoutMs);
     const fetchGitHub = async (url, options) => {
       if (Date.now() < this.retryAt) throw new GitHubRateLimitError();
@@ -141,14 +161,15 @@ export class GitHubReleaseNotes {
     } catch (error) {
       if (error instanceof GitHubRateLimitError) {
         const waitSeconds = Math.max(1, Math.ceil((this.retryAt - Date.now()) / 1000));
-        return new Response('GitHub rate limit reached', {
+        return {
+          body: 'GitHub rate limit reached',
           status: 503,
           headers: { 'Retry-After': String(waitSeconds) },
-        });
+        };
       }
       return signal.aborted
-        ? new Response('GitHub request timed out', { status: 504 })
-        : new Response('GitHub request failed', { status: 502 });
+        ? { body: 'GitHub request timed out', status: 504 }
+        : { body: 'GitHub request failed', status: 502 };
     }
   }
 }
@@ -167,7 +188,7 @@ export default {
 
     const [, owner, repo, tag] = match;
     // Share entries across equivalent URLs with different casing or query strings.
-    const cacheKey = new Request(`${url.origin}/gh-html/${owner.toLowerCase()}/${repo.toLowerCase()}/${tag}?render=v1`);
+    const cacheKey = new Request(`${url.origin}/gh-html/${releaseKey(owner, repo, tag)}?render=v1`);
     const cache = caches.default;
     let response = await cache.match(cacheKey);
     if (!response) {

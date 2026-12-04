@@ -40,5 +40,3 @@ cp -a "%{plezy_stagedir}/." "%{buildroot}/"
 %{_sysconfdir}/pki/rpm-gpg/RPM-GPG-KEY-plezy
 
 %changelog
-* Tue Dec 01 2026 OpenMediaClient <rpm@openmediaclient.github.io> - 3.0.0-1
-- Build and sign Plezy RPMs with the official update repository configured.

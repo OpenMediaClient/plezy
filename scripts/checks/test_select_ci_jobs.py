@@ -142,6 +142,7 @@ class SelectCiJobsTest(unittest.TestCase):
         paths = (
             "linux/packaging/io.github.openmediaclient.plezy.desktop",
             "linux/packaging/flatpak/io.github.openmediaclient.plezy.metainfo.xml",
+            "linux/packaging/flatpak/metadata.py",
         )
         for path in paths:
             with self.subTest(path=path):

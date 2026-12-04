@@ -142,6 +142,8 @@ def _validate_release(release: dict[str, Any]) -> dict[str, Any]:
             raise ReleaseError(f"release field {field} is missing or invalid")
     if not isinstance(release.get("assets"), list):
         raise ReleaseError("release assets are missing or invalid")
+    if release.get("body") is not None and not isinstance(release["body"], str):
+        raise ReleaseError("release notes must be text")
     return release
 
 
@@ -275,6 +277,7 @@ def fetch_release(args: argparse.Namespace) -> dict[str, Any]:
             "name": release.get("name") or release["tag_name"],
             "url": release["html_url"],
             "published_at": release["published_at"],
+            "notes": (release.get("body") or "").replace("\r\n", "\n").replace("\r", "\n").strip(),
         },
         "assets": asset_identities,
     }

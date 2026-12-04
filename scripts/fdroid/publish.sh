@@ -17,7 +17,6 @@ app_metadata="$fdroid_workspace/metadata/$package_id"
 
 cd "$project_dir"
 cp -R "$script_dir/"{config.yml,config,metadata} "$fdroid_workspace/"
-python3 -m scripts.fdroid.site_config "$fdroid_workspace" "$app_metadata.yml"
 cp "$project_dir/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png" "$fdroid_workspace/fdroid-icon.png"
 mkdir -p "$app_metadata/en-US/phoneScreenshots"
 cp "$fdroid_workspace/fdroid-icon.png" "$app_metadata/en-US/icon.png"
@@ -44,6 +43,7 @@ python3 "$script_dir/verify_release.py" \
   --repo-dir "$fdroid_workspace/repo" --aapt2 "$FDROID_BUILD_TOOLS/aapt2" \
   --apksigner "$FDROID_BUILD_TOOLS/apksigner" --apk-signer-sha256 "$FDROID_APK_SIGNER_SHA256" \
   --repository-certificate "$fdroid_workspace/certificate.der"
+python3 -m scripts.fdroid.site_config "$fdroid_workspace" "$app_metadata.yml" "$fdroid_workspace/verified.json"
 apk_signer="$(python3 -c 'import json, sys; print(json.load(sys.stdin)["apks"][0]["signer_sha256"])' < "$fdroid_workspace/verified.json")"
 printf '\nAllowedAPKSigningKeys: %s\n' "$apk_signer" >> "$app_metadata.yml"
 

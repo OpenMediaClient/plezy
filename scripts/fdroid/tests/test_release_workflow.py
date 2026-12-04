@@ -2,6 +2,7 @@ import json
 import os
 import re
 import subprocess
+import tarfile
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
@@ -11,6 +12,45 @@ import yaml
 
 
 class ReleaseWorkflowTest(unittest.TestCase):
+    def test_tagged_release_passes_the_finalized_notes_to_native_linux_packages(self) -> None:
+        root = Path(__file__).resolve().parents[3]
+        workflow = yaml.load((root / '.github/workflows/build.yml').read_text(encoding='utf-8'), Loader=yaml.BaseLoader)
+        notes = '## Playback\n\n- Resume progress at 100%.\n- Keep `$(literal)` intact.'
+        with tempfile.TemporaryDirectory() as temporary:
+            workspace = Path(temporary)
+            recorder = workspace / 'python3'
+            recorder.write_text(
+                '#!/bin/sh\n'
+                'case "$1" in */build-packages.py) ;; *) exit 0 ;; esac\n'
+                'while [ "$#" -gt 0 ]; do\n'
+                '  if [ "$1" = --release-notes ]; then cat "$2"; exit; fi\n'
+                '  shift\n'
+                'done\n', encoding='utf-8',
+            )
+            recorder.chmod(0o755)
+            for arch in ('x64', 'arm64'):
+                artifacts = workspace / f'artifacts/linux-{arch}'
+                artifacts.mkdir(parents=True)
+                with tarfile.open(artifacts / f'plezy-linux-{arch}.tar.gz', 'w:gz'):
+                    pass
+
+            for job, name, packages in (
+                ('build-linux', 'Build Linux Packages', 1),
+                ('package-rpm', 'Build and verify signed RPMs', 2),
+            ):
+                step = next(s for s in workflow['jobs'][job]['steps'] if s.get('name') == name)
+                with self.subTest(job=job):
+                    script = step['run'].replace('${{ matrix.arch }}', 'x64')
+                    result = subprocess.run(['bash', '-e', '-c', script], cwd=workspace, text=True,
+                                            capture_output=True, env={
+                        **os.environ, 'PATH': f"{workspace}:{os.environ['PATH']}",
+                        'RELEASE_TAG': '3.1.0', 'RELEASE_NOTES': notes, 'RUNNER_TEMP': temporary,
+                        'BUNDLE_DIR': temporary, 'GITHUB_WORKSPACE': temporary,
+                    })
+                    self.assertEqual(0, result.returncode, result.stderr)
+                    self.assertEqual((notes + '\n') * packages, result.stdout)
+                    self.assertEqual('${{ inputs.release_notes }}', step['env']['RELEASE_NOTES'])
+
     def test_published_stable_drafts_can_dispatch_pages(self) -> None:
         root = Path(__file__).resolve().parents[3]
         dispatcher = yaml.load(

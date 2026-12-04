@@ -202,6 +202,35 @@ test('serves cached notes when GitHub becomes unavailable', async (t) => {
   assert.equal(await cached.text(), await first.text());
 });
 
+test('concurrent requests for the same uncached release share one GitHub render', async (t) => {
+  const markdownApi = 'https://api.github.com/markdown';
+  const github = t.mock.method(globalThis, 'fetch', async (url) => {
+    if (url.toLowerCase() === repositoryApi.toLowerCase()) {
+      return Response.json({ private: false });
+    }
+    if (url.toLowerCase() === releaseApi.toLowerCase()) {
+      return Response.json({ body: '## Fixes' });
+    }
+    assert.equal(url, markdownApi);
+    return new Response('<h2>Fixes</h2>');
+  });
+  const env = { GITHUB_TOKEN: 'fixture-token' };
+  const alternateUrl = notesUrl.replace('/OpenMediaClient/plezy/', '/openmediaclient/Plezy/');
+
+  const responses = await Promise.all([
+    requestNotes(notesUrl, { headers: { 'CF-Connecting-IP': '192.0.2.1' } }, env),
+    requestNotes(`${alternateUrl}?source=updater`, { headers: { 'CF-Connecting-IP': '192.0.2.2' } }, env),
+    requestNotes(notesUrl, { method: 'HEAD', headers: { 'CF-Connecting-IP': '192.0.2.3' } }, env),
+  ]);
+
+  assert.deepEqual(responses.map(({ status }) => status), [200, 200, 200]);
+  const [first, second, head] = await Promise.all(responses.map((response) => response.text()));
+  assert.match(first, /<h2>Fixes<\/h2>/);
+  assert.equal(second, first);
+  assert.equal(head, '');
+  assert.deepEqual(github.mock.calls.map(({ arguments: [url] }) => url), [repositoryApi, releaseApi, markdownApi]);
+});
+
 test('keeps a recently missing release available as a 404 during a GitHub outage', async (t) => {
   const missingUrl = notesUrl.replace('3.1.0', 'missing-tag');
   const github = t.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 404 }));

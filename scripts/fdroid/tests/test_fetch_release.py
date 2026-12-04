@@ -88,6 +88,7 @@ class FetchReleaseCommandTest(unittest.TestCase):
                 "prerelease": False,
                 "published_at": "2026-07-13T12:00:00Z",
                 "html_url": "https://github.com/OpenMediaClient/plezy/releases/tag/2.9.1",
+                "body": "New this release\r\n\r\n- Keep browsing where you left off.\r- Resume playback.",
                 "assets": assets,
             }
             metadata_path = temporary_path / "release.json"
@@ -125,6 +126,10 @@ class FetchReleaseCommandTest(unittest.TestCase):
             self.assertTrue(manifest["publish"])
             self.assertEqual(12345, manifest["release"]["id"])
             self.assertEqual("2.9.1", manifest["release"]["tag"])
+            self.assertEqual(
+                "New this release\n\n- Keep browsing where you left off.\n- Resume playback.",
+                manifest["release"]["notes"],
+            )
             self.assertEqual(fingerprint, manifest["previous_publication"]["repository_fingerprint"])
             self.assertEqual(set(ARCHIVES), {asset["abi"] for asset in manifest["assets"]})
 
