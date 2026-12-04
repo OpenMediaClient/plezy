@@ -479,7 +479,7 @@ final class MpvPlayerContractTests: XCTestCase {
     wait(for: [completion], timeout: 2)
   }
 
-  func testPlaybackPositionPollAllowsASlowPropertyReply() {
+  func testPlaybackPositionPollAllowsASlowPropertyReply() throws {
     final class DelayedPositionCore: MpvPlayerCoreBase {
       private var delay: TimeInterval = 2.1
 
@@ -491,7 +491,91 @@ final class MpvPlayerContractTests: XCTestCase {
       }
     }
 
-    XCTAssertEqual(waitForPlaybackPosition(DelayedPositionCore(), atLeast: 3), 3.25)
+    XCTAssertEqual(try waitForPlaybackPosition(DelayedPositionCore(), atLeast: 3), 3.25)
+  }
+
+  private final class WarmupAudioCore: MpvAudioPlayerCore {
+    private var positions: [String]
+    private let fallbackPosition: String?
+    private(set) var isDisposed = false
+
+    init(positions: [String], fallbackPosition: String? = nil) {
+      self.positions = positions
+      self.fallbackPosition = fallbackPosition
+    }
+
+    override func initialize() -> Bool { true }
+    override func command(_ args: [String]) {}
+
+    override func setPropertyAsync(
+      _ name: String, value: String, completion: @escaping (Result<Void, Error>) -> Void
+    ) {
+      completion(.success(()))
+    }
+
+    override func getPropertyAsync(_ name: String, completion: @escaping (Result<String?, Error>) -> Void) {
+      // A missing fallback leaves requests pending once scripted replies run out.
+      let position = positions.isEmpty ? fallbackPosition : positions.removeFirst()
+      if let position {
+        completion(.success(position))
+      }
+    }
+
+    override func dispose() {
+      isDisposed = true
+    }
+  }
+
+  func testSilentPlaybackWarmupRetriesWithAFreshCoreAfterAReadTimeout() throws {
+    let stalled = WarmupAudioCore(positions: ["0", "0"])
+    let ready = WarmupAudioCore(positions: ["3.25"])
+    let file = URL(fileURLWithPath: "/silence.wav")
+    var attempts = 0
+
+    let core = try warmSilentPlayback(file, timeout: 0.75) {
+      attempts += 1
+      if attempts == 1 { return stalled }
+      XCTAssertTrue(stalled.isDisposed)
+      return ready
+    }
+
+    XCTAssertTrue(core === ready)
+    XCTAssertFalse(ready.isDisposed)
+    XCTAssertEqual(attempts, 2)
+  }
+
+  func testSilentPlaybackWarmupStopsAfterTwoTimeouts() {
+    let file = URL(fileURLWithPath: "/silence.wav")
+    var attempts: [WarmupAudioCore] = []
+
+    XCTAssertThrowsError(
+      try warmSilentPlayback(file, timeout: 0.05) {
+        let core = WarmupAudioCore(positions: attempts.count < 2 ? [] : ["3.25"])
+        attempts.append(core)
+        return core
+      }
+    ) { error in
+      XCTAssertTrue(error is PropertyReadTimeout)
+    }
+
+    XCTAssertEqual(attempts.count, 2)
+    XCTAssertTrue(attempts.allSatisfy(\.isDisposed))
+  }
+
+  func testSilentPlaybackWarmupFailsWithoutRetryWhenPositionDoesNotAdvance() throws {
+    let stationary = WarmupAudioCore(positions: [], fallbackPosition: "0.5")
+    let ready = WarmupAudioCore(positions: ["3.25"])
+    let file = URL(fileURLWithPath: "/silence.wav")
+    var attempts = 0
+
+    let core = try warmSilentPlayback(file, timeout: 0.6) {
+      attempts += 1
+      return attempts == 1 ? stationary : ready
+    }
+
+    XCTAssertNil(core)
+    XCTAssertEqual(attempts, 1)
+    XCTAssertTrue(stationary.isDisposed)
   }
 
   private final class ScriptedPlaybackPositionCore: MpvPlayerCoreBase {
@@ -1126,26 +1210,54 @@ final class MpvPlayerContractTests: XCTestCase {
     // Budget for 20 s of warm-up at 1x, 10 s of readiness and the rate
     // window at 2x, plus headroom for the surrounding property calls.
     try silentWav(seconds: 75).write(to: file)
-    let core = MpvAudioPlayerCore()
-    XCTAssertTrue(core.initialize())
-    core.command(["loadfile", file.path])
-    XCTAssertSuccess(awaitProperty(core, name: "pause", value: "no"))
     do {
-      _ = try XCTUnwrap(
-        waitForPlaybackPosition(core, atLeast: 3, timeout: 20),
+      let core = try XCTUnwrap(
+        warmSilentPlayback(file),
         "Silent playback did not advance far enough to fill the audio buffer"
       )
+      XCTAssertEqual(try awaitGetProperty(core, name: "current-ao").get(), "avfoundation")
+      return (core, file)
     } catch {
-      stopSilentPlayback(core, file: file)
+      try? FileManager.default.removeItem(at: file)
       throw error
     }
-    XCTAssertEqual(try awaitGetProperty(core, name: "current-ao").get(), "avfoundation")
-    return (core, file)
+  }
+
+  private func warmSilentPlayback(
+    _ file: URL,
+    timeout: TimeInterval = 20,
+    makeCore: () -> MpvAudioPlayerCore = { MpvAudioPlayerCore() }
+  ) throws -> MpvAudioPlayerCore? {
+    for attempt in 1...2 {
+      let core = makeCore()
+      var warmed = false
+      defer {
+        if !warmed { disposeSilentPlaybackCore(core) }
+      }
+      guard core.initialize() else {
+        XCTFail("Could not initialize the silent playback fixture")
+        return nil
+      }
+      core.command(["loadfile", file.path])
+      try awaitProperty(core, name: "pause", value: "no").get()
+      do {
+        warmed = try waitForPlaybackPosition(core, atLeast: 3, timeout: timeout) != nil
+        return warmed ? core : nil
+      } catch let timeout as PropertyReadTimeout {
+        guard attempt == 1 else { throw timeout }
+        XCTContext.runActivity(named: "Silent playback warm-up retry: time-pos read timed out") { _ in }
+      }
+    }
+    return nil
+  }
+
+  private func disposeSilentPlaybackCore(_ core: MpvAudioPlayerCore) {
+    core.dispose()
+    core.queue.sync {}
   }
 
   private func stopSilentPlayback(_ core: MpvAudioPlayerCore, file: URL) {
-    core.dispose()
-    core.queue.sync {}
+    disposeSilentPlaybackCore(core)
     try? FileManager.default.removeItem(at: file)
   }
 
@@ -1153,7 +1265,7 @@ final class MpvPlayerContractTests: XCTestCase {
     _ core: MpvPlayerCoreBase,
     atLeast target: Double,
     timeout: TimeInterval = 10
-  ) -> Double? {
+  ) throws -> Double? {
     let clock = ProcessInfo.processInfo
     let deadline = clock.systemUptime + timeout
     while true {
@@ -1161,9 +1273,11 @@ final class MpvPlayerContractTests: XCTestCase {
       guard remaining > 0 else { return nil }
       // Simulator startup can delay a property reply. Use the playback
       // deadline for the read as well as the poll.
-      if let value = try? awaitGetProperty(core, name: "time-pos", timeout: remaining).get(),
-        let position = Double(value), position >= target
-      {
+      let result = awaitGetProperty(core, name: "time-pos", timeout: remaining)
+      if case .failure(let timeout as PropertyReadTimeout) = result {
+        throw timeout
+      }
+      if case .success(let value?) = result, let position = Double(value), position >= target {
         return position
       }
       let delay = min(0.25, deadline - clock.systemUptime)
@@ -1191,7 +1305,7 @@ final class MpvPlayerContractTests: XCTestCase {
     line: UInt = #line
   ) throws -> Double {
     _ = try XCTUnwrap(
-      waitForPlaybackPosition(core, atLeast: positionAfterWrite + 1),
+      try? waitForPlaybackPosition(core, atLeast: positionAfterWrite + 1),
       "Playback did not advance after the speed write",
       file: file, line: line
     )
@@ -1289,6 +1403,11 @@ final class MpvPlayerContractTests: XCTestCase {
     return propertyResult ?? .failure(failure)
   }
 
+  private struct PropertyReadTimeout: LocalizedError {
+    let name: String
+    var errorDescription: String? { "Timed out getting mpv property \(name)" }
+  }
+
   private func awaitGetProperty(
     _ core: MpvPlayerCoreBase,
     name: String,
@@ -1300,15 +1419,11 @@ final class MpvPlayerContractTests: XCTestCase {
       propertyResult = $0
       completion.fulfill()
     }
-    guard XCTWaiter.wait(for: [completion], timeout: timeout) == .completed else {
-      let timeoutError = NSError(
-        domain: "MpvPlayerContractTests",
-        code: 1,
-        userInfo: [NSLocalizedDescriptionKey: "Timed out getting mpv property \(name)"]
-      )
-      return .failure(timeoutError)
+    switch XCTWaiter.wait(for: [completion], timeout: timeout) {
+    case .completed: return propertyResult ?? .failure(failure)
+    case .timedOut: return .failure(PropertyReadTimeout(name: name))
+    default: return .failure(failure)
     }
-    return propertyResult ?? .failure(failure)
   }
 
   private func XCTAssertSuccess(

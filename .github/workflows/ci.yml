@@ -482,12 +482,38 @@ jobs:
               output.write(f"APPLE_TEST_DESTINATION={destination}\n")
           PY
 
+      - name: Build iOS native reliability tests
+        if: matrix.platform == 'iOS'
+        run: |
+          xcodebuild build-for-testing \
+            -workspace "${{ matrix.workspace }}" \
+            -scheme Runner \
+            -configuration Debug \
+            -destination "$APPLE_TEST_DESTINATION" \
+            -derivedDataPath "$RUNNER_TEMP/ios-native-reliability" \
+            -showBuildTimingSummary \
+            -disableAutomaticPackageResolution \
+            CODE_SIGNING_ALLOWED=NO \
+            COMPILER_INDEX_STORE_ENABLE=NO
+
       - name: Run Apple native reliability tests
         id: apple-native-tests
+        env:
+          APPLE_TEST_PLATFORM: ${{ matrix.platform }}
         run: |
           results_dir="$RUNNER_TEMP/apple-native-test-results"
           mkdir -p "$results_dir"
-          xcodebuild test \
+          test_args=(test)
+          if [[ "$APPLE_TEST_PLATFORM" == iOS ]]; then
+            # All iOS tests run in one XCTest class. Extra simulator clones
+            # add startup work, and sysdiagnose delays reporting failures.
+            test_args=(test-without-building
+              -derivedDataPath "$RUNNER_TEMP/ios-native-reliability"
+              -parallel-testing-enabled NO
+              -collect-test-diagnostics never
+            )
+          fi
+          xcodebuild "${test_args[@]}" \
             -workspace "${{ matrix.workspace }}" \
             -scheme Runner \
             -configuration Debug \
@@ -496,6 +522,20 @@ jobs:
             -disableAutomaticPackageResolution \
             CODE_SIGNING_ALLOWED=NO \
             COMPILER_INDEX_STORE_ENABLE=NO
+
+      - name: Log iOS playback warm-up retries
+        if: ${{ !cancelled() && matrix.platform == 'iOS' }}
+        run: |
+          result_bundle="$RUNNER_TEMP/apple-native-test-results/Runner.xcresult"
+          [[ -d "$result_bundle" ]] || exit 0
+          for test_name in testSpeedWrittenWhilePausedTakesEffectOnPlay testSpeedWrittenWhilePlayingTakesEffectAtOnce; do
+            if activities=$(xcrun xcresulttool get test-results activities --path "$result_bundle" \
+              --test-id "MpvPlayerContractTests/$test_name()" 2>/dev/null); then
+              jq -r --arg test "$test_name" '
+                .. | strings | select(startswith("Silent playback warm-up retry:")) | "\($test): \(.)"
+              ' <<< "$activities"
+            fi
+          done
 
       - name: Print Apple native test summary
         if: failure() && steps.apple-native-tests.outcome == 'failure'
