@@ -581,17 +581,24 @@ final class MpvPlayerContractTests: XCTestCase {
   private final class ScriptedPlaybackPositionCore: MpvPlayerCoreBase {
     private let startedAt = ProcessInfo.processInfo.systemUptime
     private let doubleSpeedAfter: TimeInterval
+    private let stopReplyingAfter: TimeInterval
     private var replyDelays: [TimeInterval]
     private(set) var readCount = 0
 
-    init(replyDelays: [TimeInterval], doubleSpeedAfter: TimeInterval = .infinity) {
+    init(
+      replyDelays: [TimeInterval],
+      doubleSpeedAfter: TimeInterval = .infinity,
+      stopReplyingAfter: TimeInterval = .infinity
+    ) {
       self.replyDelays = replyDelays
       self.doubleSpeedAfter = doubleSpeedAfter
+      self.stopReplyingAfter = stopReplyingAfter
     }
 
     override func getPropertyAsync(_ name: String, completion: @escaping (Result<String?, Error>) -> Void) {
       readCount += 1
       let elapsed = ProcessInfo.processInfo.systemUptime - startedAt
+      guard elapsed < stopReplyingAfter else { return }
       let position = 4 + elapsed + max(0, elapsed - doubleSpeedAfter)
       let delay = replyDelays.isEmpty ? 0 : replyDelays.removeFirst()
       DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
@@ -601,17 +608,23 @@ final class MpvPlayerContractTests: XCTestCase {
   }
 
   func testDelayedPositionReplyDoesNotMakeNormalPlaybackMeasureAsDoubleSpeed() throws {
-    // Delay readiness and the first attempt at each rate sample.
-    let core = ScriptedPlaybackPositionCore(replyDelays: [3, 0.45, 0, 0.45])
+    // Delay readiness, the first start read, and both reads after the window ends.
+    let core = ScriptedPlaybackPositionCore(replyDelays: [3, 0.45, 0, 0, 0.45, 0.45])
     let rate = try measurePlaybackRate(core, after: 3)
     XCTAssertEqual(rate, 1, accuracy: 0.1)
     XCTAssertGreaterThanOrEqual(core.readCount, 5)
   }
 
   func testDelayedPositionRepliesDoNotHideALateSwitchToDoubleSpeed() throws {
-    let core = ScriptedPlaybackPositionCore(replyDelays: [0, 0.45, 0, 0.45], doubleSpeedAfter: 2)
+    let core = ScriptedPlaybackPositionCore(replyDelays: [0, 0.45, 0, 0, 0.45, 0.45], doubleSpeedAfter: 2)
     let rate = try measurePlaybackRate(core, after: 3)
     XCTAssertLessThan(rate, 1.5, "The rate check must reject a late switch to double speed")
+  }
+
+  func testRateUsesFreshPositionBeforeWindowEndWhenTheEndReadsTimeOut() throws {
+    let core = ScriptedPlaybackPositionCore(replyDelays: [], doubleSpeedAfter: 0, stopReplyingAfter: 3)
+    let rate = try measurePlaybackRate(core, after: 3)
+    XCTAssertEqual(rate, 2, accuracy: 0.1)
   }
 
   // ao_avfoundation queues seconds of audio filtered at the old speed. A Watch
@@ -1318,12 +1331,19 @@ final class MpvPlayerContractTests: XCTestCase {
       "Could not get a fresh playback position at the start of the rate window",
       file: file, line: line
     )
+    // Keep a fresh backup from the last quarter-second of the same window.
+    // CI can miss both reads after the endpoint even when the start read succeeds.
+    let untilBackup = windowEnd - 0.25 - clock.systemUptime
+    if untilBackup > 0 {
+      pump(untilBackup)
+    }
+    let backupEnd = freshPlaybackSample(core, by: windowEnd)
     let untilEnd = windowEnd - clock.systemUptime
     if untilEnd > 0 {
       pump(untilEnd)
     }
     let end = try XCTUnwrap(
-      freshPlaybackSample(core, by: windowEnd + sampleSlack),
+      freshPlaybackSample(core, by: windowEnd + sampleSlack) ?? backupEnd,
       "Could not get a fresh playback position at the end of the rate window",
       file: file, line: line
     )
