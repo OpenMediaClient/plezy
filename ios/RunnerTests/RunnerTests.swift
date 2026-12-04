@@ -527,7 +527,7 @@ final class MpvPlayerContractTests: XCTestCase {
   }
 
   func testSilentPlaybackWarmupRetriesWithAFreshCoreAfterAReadTimeout() throws {
-    let stalled = WarmupAudioCore(positions: ["0", "0"])
+    let stalled = WarmupAudioCore(positions: [])
     let ready = WarmupAudioCore(positions: ["3.25"])
     let file = URL(fileURLWithPath: "/silence.wav")
     var attempts = 0
