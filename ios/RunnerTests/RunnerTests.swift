@@ -491,7 +491,7 @@ final class MpvPlayerContractTests: XCTestCase {
       }
     }
 
-    XCTAssertEqual(try waitForPlaybackPosition(DelayedPositionCore(), atLeast: 3), 3.25)
+    XCTAssertEqual(try waitForPlaybackPosition(positionSampling(DelayedPositionCore()), atLeast: 3), 3.25)
   }
 
   private final class WarmupAudioCore: MpvAudioPlayerCore {
@@ -578,8 +578,8 @@ final class MpvPlayerContractTests: XCTestCase {
     XCTAssertTrue(stationary.isDisposed)
   }
 
-  private final class ScriptedPlaybackPositionCore: MpvPlayerCoreBase {
-    private let startedAt = ProcessInfo.processInfo.systemUptime
+  private final class ScriptedPlaybackPositions {
+    private var uptime: TimeInterval = 0
     private let doubleSpeedAfter: TimeInterval
     private let stopReplyingAfter: TimeInterval
     private var replyDelays: [TimeInterval]
@@ -595,35 +595,45 @@ final class MpvPlayerContractTests: XCTestCase {
       self.stopReplyingAfter = stopReplyingAfter
     }
 
-    override func getPropertyAsync(_ name: String, completion: @escaping (Result<String?, Error>) -> Void) {
+    var sampling: PlaybackPositionSampling {
+      PlaybackPositionSampling(
+        uptime: { self.uptime },
+        wait: { self.uptime += $0 },
+        read: readPosition
+      )
+    }
+
+    private func readPosition(timeout: TimeInterval) -> Result<String?, Error> {
       readCount += 1
-      let elapsed = ProcessInfo.processInfo.systemUptime - startedAt
-      guard elapsed < stopReplyingAfter else { return }
-      let position = 4 + elapsed + max(0, elapsed - doubleSpeedAfter)
+      let requestedAt = uptime
       let delay = replyDelays.isEmpty ? 0 : replyDelays.removeFirst()
-      DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
-        completion(.success(String(position)))
+      guard requestedAt < stopReplyingAfter, delay <= timeout else {
+        uptime += timeout
+        return .failure(PropertyReadTimeout(name: "time-pos"))
       }
+      uptime += delay
+      let position = 4 + requestedAt + max(0, requestedAt - doubleSpeedAfter)
+      return .success(String(position))
     }
   }
 
   func testDelayedPositionReplyDoesNotMakeNormalPlaybackMeasureAsDoubleSpeed() throws {
     // Delay readiness, the first start read, and both reads after the window ends.
-    let core = ScriptedPlaybackPositionCore(replyDelays: [3, 0.45, 0, 0, 0.45, 0.45])
-    let rate = try measurePlaybackRate(core, after: 3)
+    let positions = ScriptedPlaybackPositions(replyDelays: [3, 0.45, 0, 0, 0.45, 0.45])
+    let rate = try measurePlaybackRate(positions.sampling, after: 3)
     XCTAssertEqual(rate, 1, accuracy: 0.1)
-    XCTAssertGreaterThanOrEqual(core.readCount, 5)
+    XCTAssertGreaterThanOrEqual(positions.readCount, 5)
   }
 
   func testDelayedPositionRepliesDoNotHideALateSwitchToDoubleSpeed() throws {
-    let core = ScriptedPlaybackPositionCore(replyDelays: [0, 0.45, 0, 0, 0.45, 0.45], doubleSpeedAfter: 2)
-    let rate = try measurePlaybackRate(core, after: 3)
+    let positions = ScriptedPlaybackPositions(replyDelays: [0, 0.45, 0, 0, 0.45, 0.45], doubleSpeedAfter: 2)
+    let rate = try measurePlaybackRate(positions.sampling, after: 3)
     XCTAssertLessThan(rate, 1.5, "The rate check must reject a late switch to double speed")
   }
 
   func testRateUsesFreshPositionBeforeWindowEndWhenTheEndReadsTimeOut() throws {
-    let core = ScriptedPlaybackPositionCore(replyDelays: [], doubleSpeedAfter: 0, stopReplyingAfter: 3)
-    let rate = try measurePlaybackRate(core, after: 3)
+    let positions = ScriptedPlaybackPositions(replyDelays: [], doubleSpeedAfter: 0, stopReplyingAfter: 3)
+    let rate = try measurePlaybackRate(positions.sampling, after: 3)
     XCTAssertEqual(rate, 2, accuracy: 0.1)
   }
 
@@ -1254,7 +1264,7 @@ final class MpvPlayerContractTests: XCTestCase {
       core.command(["loadfile", file.path])
       try awaitProperty(core, name: "pause", value: "no").get()
       do {
-        warmed = try waitForPlaybackPosition(core, atLeast: 3, timeout: timeout) != nil
+        warmed = try waitForPlaybackPosition(positionSampling(core), atLeast: 3, timeout: timeout) != nil
         return warmed ? core : nil
       } catch let timeout as PropertyReadTimeout {
         guard attempt == 1 else { throw timeout }
@@ -1274,28 +1284,41 @@ final class MpvPlayerContractTests: XCTestCase {
     try? FileManager.default.removeItem(at: file)
   }
 
+  private struct PlaybackPositionSampling {
+    let uptime: () -> TimeInterval
+    let wait: (TimeInterval) -> Void
+    let read: (TimeInterval) -> Result<String?, Error>
+  }
+
+  private func positionSampling(_ core: MpvPlayerCoreBase) -> PlaybackPositionSampling {
+    PlaybackPositionSampling(
+      uptime: { ProcessInfo.processInfo.systemUptime },
+      wait: pump,
+      read: { self.awaitGetProperty(core, name: "time-pos", timeout: $0) }
+    )
+  }
+
   private func waitForPlaybackPosition(
-    _ core: MpvPlayerCoreBase,
+    _ sampling: PlaybackPositionSampling,
     atLeast target: Double,
     timeout: TimeInterval = 10
   ) throws -> Double? {
-    let clock = ProcessInfo.processInfo
-    let deadline = clock.systemUptime + timeout
+    let deadline = sampling.uptime() + timeout
     while true {
-      let remaining = deadline - clock.systemUptime
+      let remaining = deadline - sampling.uptime()
       guard remaining > 0 else { return nil }
       // Simulator startup can delay a property reply. Use the playback
       // deadline for the read as well as the poll.
-      let result = awaitGetProperty(core, name: "time-pos", timeout: remaining)
+      let result = sampling.read(remaining)
       if case .failure(let timeout as PropertyReadTimeout) = result {
         throw timeout
       }
       if case .success(let value?) = result, let position = Double(value), position >= target {
         return position
       }
-      let delay = min(0.25, deadline - clock.systemUptime)
+      let delay = min(0.25, deadline - sampling.uptime())
       guard delay > 0 else { return nil }
-      pump(delay)
+      sampling.wait(delay)
     }
   }
 
@@ -1305,45 +1328,44 @@ final class MpvPlayerContractTests: XCTestCase {
     file: StaticString = #filePath,
     line: UInt = #line
   ) throws {
-    let rate = try measurePlaybackRate(core, after: positionAfterWrite, file: file, line: line)
+    let rate = try measurePlaybackRate(positionSampling(core), after: positionAfterWrite, file: file, line: line)
     XCTAssertEqual(rate, 2, accuracy: 0.5, "Playback rate after the speed write", file: file, line: line)
   }
 
   /// Wait for playback to advance after the write or resume before measuring.
   /// A three-second sample accommodates time-pos steps of up to a second at 2x.
   private func measurePlaybackRate(
-    _ core: MpvPlayerCoreBase,
+    _ sampling: PlaybackPositionSampling,
     after positionAfterWrite: Double,
     file: StaticString = #filePath,
     line: UInt = #line
   ) throws -> Double {
     _ = try XCTUnwrap(
-      try? waitForPlaybackPosition(core, atLeast: positionAfterWrite + 1),
+      try? waitForPlaybackPosition(sampling, atLeast: positionAfterWrite + 1),
       "Playback did not advance after the speed write",
       file: file, line: line
     )
-    let clock = ProcessInfo.processInfo
-    let windowStart = clock.systemUptime
+    let windowStart = sampling.uptime()
     let windowEnd = windowStart + 3
     let sampleSlack: TimeInterval = 0.4
     let start = try XCTUnwrap(
-      freshPlaybackSample(core, by: windowStart + sampleSlack),
+      freshPlaybackSample(sampling, by: windowStart + sampleSlack),
       "Could not get a fresh playback position at the start of the rate window",
       file: file, line: line
     )
     // Keep a fresh backup from the last quarter-second of the same window.
     // CI can miss both reads after the endpoint even when the start read succeeds.
-    let untilBackup = windowEnd - 0.25 - clock.systemUptime
+    let untilBackup = windowEnd - 0.25 - sampling.uptime()
     if untilBackup > 0 {
-      pump(untilBackup)
+      sampling.wait(untilBackup)
     }
-    let backupEnd = freshPlaybackSample(core, by: windowEnd)
-    let untilEnd = windowEnd - clock.systemUptime
+    let backupEnd = freshPlaybackSample(sampling, by: windowEnd)
+    let untilEnd = windowEnd - sampling.uptime()
     if untilEnd > 0 {
-      pump(untilEnd)
+      sampling.wait(untilEnd)
     }
     let end = try XCTUnwrap(
-      freshPlaybackSample(core, by: windowEnd + sampleSlack) ?? backupEnd,
+      freshPlaybackSample(sampling, by: windowEnd + sampleSlack) ?? backupEnd,
       "Could not get a fresh playback position at the end of the rate window",
       file: file, line: line
     )
@@ -1351,16 +1373,15 @@ final class MpvPlayerContractTests: XCTestCase {
   }
 
   private func freshPlaybackSample(
-    _ core: MpvPlayerCoreBase,
+    _ sampling: PlaybackPositionSampling,
     by deadline: TimeInterval
   ) -> (position: Double, uptime: TimeInterval)? {
-    let clock = ProcessInfo.processInfo
     while true {
-      let requestedAt = clock.systemUptime
+      let requestedAt = sampling.uptime()
       let timeout = min(0.25, deadline - requestedAt)
       guard timeout > 0 else { return nil }
-      let result = awaitGetProperty(core, name: "time-pos", timeout: timeout)
-      let receivedAt = clock.systemUptime
+      let result = sampling.read(timeout)
+      let receivedAt = sampling.uptime()
       let latency = receivedAt - requestedAt
       // mpv samples the position between request and reply. Bound the timing
       // uncertainty and use the midpoint for both samples.
@@ -1369,7 +1390,7 @@ final class MpvPlayerContractTests: XCTestCase {
       }
       let delay = min(0.025, deadline - receivedAt)
       guard delay > 0 else { return nil }
-      pump(delay)
+      sampling.wait(delay)
     }
   }
 
