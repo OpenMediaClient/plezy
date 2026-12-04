@@ -499,7 +499,6 @@ jobs:
 
       - name: Print Apple native test summary
         if: failure() && steps.apple-native-tests.outcome == 'failure'
-        continue-on-error: true
         run: |
           result_bundle="$RUNNER_TEMP/apple-native-test-results/Runner.xcresult"
           if [[ -d "$result_bundle" ]]; then
