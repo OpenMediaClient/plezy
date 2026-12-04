@@ -1168,7 +1168,7 @@ jobs:
                 <title>Version ${VERSION}</title>
                 <sparkle:version>${BUILD_NUMBER}</sparkle:version>
                 <sparkle:shortVersionString>${VERSION}</sparkle:shortVersionString>
-                <sparkle:releaseNotesLink>${RELEASE_URL}/tag/${VERSION}</sparkle:releaseNotesLink>
+                <sparkle:releaseNotesLink>https://plezy.starlitluna.com/gh-html/${GITHUB_REPOSITORY}/${VERSION}</sparkle:releaseNotesLink>
                 <enclosure url="${RELEASE_URL}/download/${VERSION}/plezy-macos.dmg"
                            length="${MACOS_DMG_SIZE}" type="application/octet-stream"
                            sparkle:edSignature="${MACOS_ED_SIG}"

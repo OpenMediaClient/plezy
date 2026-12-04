@@ -14,7 +14,7 @@ LINUX = ("linux-native-test", "linux-packages")
 WINDOWS = ("windows-native-test",)
 WINDOWS_ARM64 = "windows-arm64"
 APP_CHECKS = DART + ANDROID + LINUX + WINDOWS + APPLE
-ALL_CHECKS = frozenset(APP_CHECKS + ("dependency-check", "server", "website", "flatpak"))
+ALL_CHECKS = frozenset(APP_CHECKS + ("dependency-check", "server", "website", "flatpak", "release-notes-worker"))
 
 # Each path uses the first matching rule. Include cross-platform consumers in
 # that rule. New files outside known areas get the full suite by default.
@@ -49,6 +49,7 @@ PATH_RULES = (
     (("server/*", "scripts/ci_server_checks.sh", ".dockerignore"), ("server",)),
     (("scripts/release/deploy.py",), ("analyze", "website", "flatpak")),
     (("scripts/release/test_deploy.py",), ("analyze", "flatpak")),
+    (("scripts/release/notes-worker/*",), ("release-notes-worker",)),
     (("scripts/release/upload_symbols.dart", "scripts/release/symbol_cli.dart"), DART),
     (("website/*", "scripts/fdroid/*", "scripts/ci_website_checks.sh"), ("website",)),
     (("scripts/checks/*check_bun_audit.py",), ("analyze", "website")),

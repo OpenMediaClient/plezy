@@ -4,6 +4,7 @@ import re
 import subprocess
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import yaml
@@ -81,6 +82,40 @@ class ReleaseWorkflowTest(unittest.TestCase):
 
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('already published', result.stderr)
+
+    def test_native_updaters_receive_rendered_notes_for_the_release(self) -> None:
+        root = Path(__file__).resolve().parents[3]
+        workflow = yaml.load((root / '.github/workflows/build.yml').read_text(encoding='utf-8'), Loader=yaml.BaseLoader)
+        generate = next(step['run'] for step in workflow['jobs']['create-release']['steps']
+                        if step.get('name') == 'Generate appcast.xml')
+        generate = (generate.replace('${{ steps.version.outputs.version }}', '4.5.6')
+                    .replace('${{ steps.version.outputs.build_number }}', '789'))
+
+        with tempfile.TemporaryDirectory() as temporary:
+            artifacts = Path(temporary) / 'artifacts'
+            for directory, prefix, package in (
+                ('macos-dmg', 'macos', 'dmg'),
+                ('windows-installer', 'win', 'installer'),
+            ):
+                artifact = artifacts / directory
+                artifact.mkdir(parents=True)
+                (artifact / f'{prefix}-ed-signature.txt').write_text('fixture-signature', encoding='utf-8')
+                (artifact / f'{prefix}-{package}-size.txt').write_text('1024', encoding='utf-8')
+
+            subprocess.run(['bash', '-e', '-o', 'pipefail', '-c', generate], cwd=temporary, check=True,
+                           capture_output=True, text=True, env={
+                               **os.environ, 'GITHUB_SERVER_URL': 'https://github.com',
+                               'GITHUB_REPOSITORY': 'OpenMediaClient/plezy',
+                           })
+            appcast = ET.parse(Path(temporary) / 'appcast.xml')
+
+        sparkle = '{http://www.andymatuschak.org/xml-namespaces/sparkle}'
+        expected_notes = 'https://plezy.starlitluna.com/gh-html/OpenMediaClient/plezy/4.5.6'
+        for platform in ('macos', 'windows'):
+            with self.subTest(platform=platform):
+                notes = [item.findtext(f'{sparkle}releaseNotesLink') for item in appcast.findall('./channel/item')
+                         if item.find(f'./enclosure[@{sparkle}os="{platform}"]') is not None]
+                self.assertEqual([expected_notes], notes)
 
     def test_rpm_packaging_downloads_only_the_release_bundles(self) -> None:
         root = Path(__file__).resolve().parents[3]

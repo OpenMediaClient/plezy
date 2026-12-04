@@ -70,6 +70,11 @@ class SelectCiJobsTest(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertEqual(self.select(path), expected)
 
+    def test_release_notes_worker_changes_select_its_tests(self):
+        for filename in ("worker.mjs", "worker.test.mjs", "wrangler.jsonc"):
+            with self.subTest(filename=filename):
+                self.assertEqual(self.select(f"scripts/release/notes-worker/{filename}"), {"release-notes-worker"})
+
     def test_ios_sources_compiled_by_tvos_run_both_checks(self):
         paths = (
             "ios/Runner/MpvPlayer/MpvPlayerCore.swift",
