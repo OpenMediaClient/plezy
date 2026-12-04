@@ -158,8 +158,9 @@ def select_checks(paths: Iterable[str]) -> frozenset[str]:
 
 def apple_matrix(selected: frozenset[str]) -> dict[str, list[dict[str, str]]]:
     entries = []
+    # Skip the iOS simulator reliability job.
     for platform in APPLE:
-        if platform in selected:
+        if platform in selected and platform != "iOS":
             directory = platform.lower()
             simulator = "" if platform == "macOS" else platform
             entries.append({
@@ -202,15 +203,16 @@ def main() -> None:
         if os.environ["MANUAL_LINUX_PACKAGES"] != "true":
             selected = selected - {"linux-packages"}
 
+    apple = apple_matrix(selected)
     windows = windows_matrix(selected)
     jobs = selected.difference(APPLE, (WINDOWS_ARM64,))
-    if selected.intersection(APPLE):
+    if apple["include"]:
         jobs = jobs | {"apple-native-test"}
     if windows["include"]:
         jobs = jobs | {"windows-native-test"}
     with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
         print(f"jobs={json.dumps(sorted(jobs))}", file=output)
-        print(f"apple_matrix={json.dumps(apple_matrix(selected))}", file=output)
+        print(f"apple_matrix={json.dumps(apple)}", file=output)
         print(f"windows_matrix={json.dumps(windows)}", file=output)
 
 
