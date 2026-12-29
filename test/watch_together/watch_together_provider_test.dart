@@ -692,6 +692,17 @@ void main() {
       expect(h.provider.participants.single.client, 'Plezy/${AppVersion.unknown}');
     });
 
+    _roomTest('shared controls let guests select media until the host switches them off', (world) async {
+      final host = world.host();
+      final guest = world.guest();
+      await world.together(host, [guest]);
+      expect(guest.provider.state.canSetMedia, isTrue);
+      host.provider.setControl(owp.Control.host);
+      await world.until(() => !guest.provider.state.canSetMedia, 'guest can no longer select media');
+      host.provider.setControl(owp.Control.everyone);
+      await world.until(() => guest.provider.state.canSetMedia, 'guest can select media again');
+    });
+
     _roomTest('host transfer, control mode and lock; a guest is refused host commands', (world) async {
       final h = world.host();
       final g = world.guest();
@@ -803,6 +814,49 @@ void main() {
         'the host sees the guest matched',
       );
       expect(hostPlayer.adapter.isReleased, isFalse);
+    });
+
+    _roomTest('a guest selection shares markers with the host and other guests exactly once', (world) async {
+      final host = world.member(
+        'Host',
+        clientFor: (_) => _hostServer,
+        findCopies: (query, {abort}) => world.guestAnswer(query),
+      );
+      final sender = world.member('Sender', clientFor: (_) => _hostServer);
+      final guest = world.guest();
+      final hostScreen = _Screen(host)..listen();
+      final guestScreen = _Screen(guest)..listen();
+      await world.together(host, [sender, guest]);
+      final intro = MediaMarker(id: 1, type: 'intro', startTimeOffset: 0, endTimeOffset: 45000);
+      sender.provider.setLocalMarkers(_hostAlien, [intro]);
+      await world.hostPlays(sender, _hostAlien);
+      await world.until(() => host.provider.isFollowing && guest.provider.isFollowing, 'everyone follows the guest');
+      for (final screen in [hostScreen, guestScreen]) {
+        final player = screen.players.single.player;
+        final shared = screen.member.provider.sharedMarkersFor(player, _guestAlien, []);
+        expect(shared.single.endTime, intro.endTime);
+      }
+      expect(host.provider.isHost, isTrue);
+      expect(world.relay.sent('setMedia'), hasLength(1));
+    });
+
+    _roomTest('a returning guest follows the next item without sharing the previous one again', (world) async {
+      final host = world.host();
+      final guest = world.member(
+        'Guest',
+        clientFor: (_) => _hostServer,
+        findCopies: (query, {abort}) => world.guestAnswer(query),
+      );
+      final screen = _Screen(guest)..listen();
+      await world.together(host, [guest]);
+      await world.hostPlays(guest, _alien('previous', 'host-nas'));
+      guest.provider.setBackgrounded(true);
+      await world.hostPlays(host, _hostAlien);
+      await world.until(() => guest.provider.roomCopy?.ref == _copyOf(_guestAlien), 'the guest finds the next item');
+      guest.provider.setBackgrounded(false);
+      await world.until(() => guest.provider.isFollowing, 'the guest follows the next item');
+      expect(world.relay.sent('setMedia'), hasLength(2));
+      expect(screen.players.single.adapter.copy, _copyOf(_guestAlien));
     });
 
     _roomTest('a guest gets only missing skip times for the file being watched', (world) async {
@@ -1210,11 +1264,14 @@ void main() {
           expect(world.guestQueries.single.ids.toJson(), {'imdb': 'tt0078748', 'tmdb': 348});
           expect(g.provider.state.match?.deltaMs, 800);
 
+          expect(g.provider.canSetMedia, isTrue);
+          h.provider.setControl(owp.Control.host);
+          await world.until(() => !g.provider.canControl && !g.provider.state.canSetMedia, 'host-only controls');
           expect(g.provider.pause(), isTrue);
           await world.wait(const Duration(milliseconds: 50));
           expect(g.notices.last, isA<ControlRefusedNotice>());
           h.provider.setControl(owp.Control.everyone);
-          await world.until(() => g.provider.canControl, 'the guest controls');
+          await world.until(() => g.provider.canSetMedia, 'the guest can control playback and select media');
           await world.until(() => h.provider.room?.phase == owp.Phase.playing, 'the room plays');
           expect(g.provider.pause(), isTrue);
           await world.noticed<ActionNotice>(h, 'the host sees the pause', (n) => n.kind == 'pause');

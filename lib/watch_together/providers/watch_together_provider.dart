@@ -146,6 +146,7 @@ class WatchTogetherProvider extends ChangeNotifier {
   WatchPlayerHooks? _playerHooks;
   Object? _playerHooksOwner;
   String? _markerKey;
+  ({String key, PlaybackExtras extras})? _guestNextExtras;
   Completer<List<MediaMarker>> _localMarkers = Completer();
   List<MediaMarker> _roomMarkers = const [];
 
@@ -175,6 +176,7 @@ class WatchTogetherProvider extends ChangeNotifier {
   String? get myPeerId => _state.peerId;
   bool get isHost => isInSession && _state.isHost;
   bool get canControl => isInSession && _state.canControl;
+  bool get canSetMedia => canControl && _state.canSetMedia;
   owp.Control get control => room?.control ?? owp.Control.host;
 
   /// Whether a new room is waiting for the relay to apply its default control mode.
@@ -309,7 +311,7 @@ class WatchTogetherProvider extends ChangeNotifier {
           if (current.connection == owp.Connection.connected &&
               current.isHost &&
               current.room?.control == owp.Control.host) {
-            _guard(() => party.setControl(owp.Control.everyone));
+            _guard(() => _setRoomControl(owp.Control.everyone));
           }
         }
       }
@@ -437,9 +439,16 @@ class WatchTogetherProvider extends ChangeNotifier {
   void endRoom() => _guard(() => _party?.end());
 
   void setControl(owp.Control mode) => _guard(() {
-    _party?.setControl(mode);
+    _setRoomControl(mode);
     _pendingRoomControlDefault = false;
   });
+
+  // Plezy's shared-controls switch grants both playback and media selection.
+  void _setRoomControl(owp.Control mode) {
+    _party?.setControl(mode);
+    _party?.setMediaControl(mode);
+  }
+
   void transferHost(String peerId) => _guard(() => _party?.transferHost(peerId));
   void kick(String peerId) => _guard(() => _party?.kick(peerId));
   void setLocked(bool locked) => _guard(() => _party?.lock(locked));
@@ -594,6 +603,7 @@ class WatchTogetherProvider extends ChangeNotifier {
     _playerHooksOwner = null;
     _playerHooks = null;
     _markerKey = null;
+    _guestNextExtras = null;
   }
 
   /// The controls can load before or after the screen opens the file.
@@ -610,9 +620,22 @@ class WatchTogetherProvider extends ChangeNotifier {
     _localMarkers.complete(markers);
   }
 
+  // The previous episode's controls can still finish loading during Next.
+  // Keep the prepared result tied to the destination until its controls open.
+  void prepareGuestNext(MediaItem item, PlaybackExtras extras) {
+    _guestNextExtras = (key: item.globalKey, extras: extras);
+  }
+
+  PlaybackExtras? takeGuestNextExtras(MediaItem item) {
+    final next = _guestNextExtras;
+    if (next == null || next.key != item.globalKey) return null;
+    _guestNextExtras = null;
+    return next.extras;
+  }
+
   List<MediaMarker> sharedMarkersFor(Player player, MediaItem item, List<MediaMarker> local) {
     final adapter = _player?.adapter;
-    if (_roomMarkers.isEmpty || isHost || adapter == null || !follows(adapter)) return const [];
+    if (_roomMarkers.isEmpty || roomCopy?.id == '' || adapter == null || !follows(adapter)) return const [];
     if (!identical(adapter.player, player) || adapter.copy.item?.globalKey != item.globalKey) {
       return const [];
     }
@@ -623,10 +646,14 @@ class WatchTogetherProvider extends ChangeNotifier {
   /// room can't get (a download of an offline server). [roomLaunch] is true
   /// when the room asked for this file.
   ///
-  /// A host shares the file with the room. A guest's player follows the room
-  /// when it opened the room's file or another version of it, and else sits
-  /// out so the room doesn't wait for it.
-  void playerOpened(PlezyPlayerAdapter adapter, {required bool shareable, required bool roomLaunch}) {
+  /// Share a local selection once. Opening the room's choice is never a new
+  /// selection, even when the host is following a guest.
+  void playerOpened(
+    PlezyPlayerAdapter adapter, {
+    required bool shareable,
+    required bool roomLaunch,
+    bool automatic = false,
+  }) {
     final previous = _player?.adapter;
     if (previous != null && !identical(previous, adapter)) previous.release();
     _player = (adapter: adapter, shareable: shareable);
@@ -638,27 +665,19 @@ class WatchTogetherProvider extends ChangeNotifier {
       _attached = true;
       return;
     }
-    if (isHost) {
-      if (!shareable) {
-        // The room keeps its media; this file plays on its own meanwhile.
-        _attached = false;
-        unawaited(party.detachPlayer());
-        _notify(const NotSharedNotice());
-      } else {
-        party.attachPlayer(adapter, copy);
-        _attached = true;
-        if (!(_state.choice?.ref == copy && _state.choice?.id == '')) {
-          unawaited(shareCopy(adapter, positionMs: adapter.positionMs));
-        }
-      }
-      notifyListeners();
-      return;
-    }
     final choice = _state.choice?.ref;
     final otherVersion = choice != null && choice.serverId == copy.serverId && choice.itemId == copy.itemId;
-    if (choice == copy) {
+    if (isHost && !shareable) {
+      _attached = false;
+      unawaited(party.detachPlayer());
+      _notify(const NotSharedNotice());
+    } else if (choice == copy) {
       party.attachPlayer(adapter, copy);
       _attached = true;
+    } else if (!roomLaunch && shareable && canSetMedia && (isHost || (!automatic && !otherVersion))) {
+      party.attachPlayer(adapter, copy);
+      _attached = true;
+      unawaited(shareCopy(adapter, positionMs: adapter.positionMs));
     } else if ((roomLaunch || otherVersion) && media != null && copy.item != null) {
       // The room asked for this file, or the user switched the version the
       // room picked: this file becomes the user's pick for the room's media.
@@ -739,6 +758,11 @@ class WatchTogetherProvider extends ChangeNotifier {
       _attached = false;
       notifyListeners();
     } else if (player != null) {
+      // Resuming an old player is not a selection if the room moved on.
+      if (isConnected && roomCopy?.ref != player.adapter.copy) {
+        _openChoice();
+        return;
+      }
       playerOpened(player.adapter, shareable: player.shareable, roomLaunch: false);
     }
   }
@@ -748,19 +772,21 @@ class WatchTogetherProvider extends ChangeNotifier {
     if (_attached && identical(_player?.adapter, adapter)) _party?.playerChanged();
   }
 
-  /// Host: shares the file [adapter] has open with the room, starting at
+  /// Shares the file [adapter] has open with the room, starting at
   /// [positionMs]. Waits up to 30 s for the player's length when the server
   /// has none. When the room can't get it, the room's media stops and the
   /// host is told.
   Future<bool> shareCopy(PlezyPlayerAdapter adapter, {int positionMs = 0}) async {
     final party = _party;
     final copy = adapter.copy;
-    if (party == null || !isHost || copy.item == null) return false;
+    if (party == null || !canSetMedia || copy.item == null) return false;
     final generation = ++_shareGeneration;
     bool current() =>
-        !_disposed && identical(_party, party) && generation == _shareGeneration && isHost && !adapter.isReleased;
+        !_disposed && identical(_party, party) && generation == _shareGeneration && canSetMedia && !adapter.isReleased;
     final client = _clientFor(copy.serverId);
     if (client == null) return _shareFailed(party, current);
+    // The controls may consume the prepared result while we look up the media IDs.
+    final next = _guestNextExtras;
     var result = await describeCopy(copy, client: client, playerDurationMs: adapter.durationMs);
     if (result.failure == DescribeFailure.noDuration) {
       final waited = clock.stopwatch()..start();
@@ -773,8 +799,10 @@ class WatchTogetherProvider extends ChangeNotifier {
     if (!current()) return false;
     final media = result.media;
     if (media == null) return _shareFailed(party, current);
-    // Reuse the controls' lookup. Slow metadata must not hold up the room.
-    if (_markerKey == copy.item!.globalKey) {
+    if (next != null && next.key == copy.item!.globalKey) {
+      addSkipMarkers(media, next.extras.markers);
+    } else if (_markerKey == copy.item!.globalKey) {
+      // Reuse the controls' lookup. Slow metadata must not hold up the room.
       final markers = await _localMarkers.future.timeout(const Duration(seconds: 2), onTimeout: () => const []);
       if (!current()) return false;
       addSkipMarkers(media, markers);
@@ -791,7 +819,7 @@ class WatchTogetherProvider extends ChangeNotifier {
   bool _shareFailed(owp.WatchParty<WatchCopy> party, bool Function() current) {
     if (!current()) return false;
     _notify(const ShareFailedNotice());
-    if (_state.media != null) _guard(party.clearMedia);
+    if (isHost && _state.media != null) _guard(party.clearMedia);
     return false;
   }
 
@@ -876,6 +904,9 @@ class WatchTogetherProvider extends ChangeNotifier {
       ),
       owp.ParticipantJoinedEvent(:final participant) => JoinedNotice(participant.name),
       owp.ParticipantLeftEvent(:final participant) => LeftNotice(participant.name),
+      // Older relays still support shared playback, with host-only media.
+      owp.ErrorEvent(:final error) when error.re == 'setMediaControl' && error.code == owp.ErrorCode.unsupported =>
+        null,
       owp.ErrorEvent(:final error) => _refused(error),
       owp.ResolveFailedEvent(:final error) => _resolveFailed(error),
       owp.PlayBlockedEvent(:final error) => _blocked(error),

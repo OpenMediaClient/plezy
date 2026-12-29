@@ -20,12 +20,11 @@ extension _VideoPlayerWatchTogetherMethods on VideoPlayerScreenState {
     return watchTogether;
   }
 
-  /// The room starts this open, so it opens paused: a host's file waits for
-  /// everyone once shared, and a guest's for the room.
-  bool _watchTogetherOwnsPlaybackStart() {
+  /// Open paused when following the room or selecting a file for everyone.
+  bool _watchTogetherOwnsPlaybackStart({bool selectingMedia = false}) {
     final room = _watchTogetherRoom();
     if (room == null || !room.isConnected) return false;
-    if (room.isHost) return _roomCanGetOpenedFile();
+    if (room.isHost || (selectingMedia && room.canSetMedia)) return _roomCanGetOpenedFile();
     return _wtRoomOpen || _followedRoom() != null;
   }
 
@@ -40,8 +39,10 @@ extension _VideoPlayerWatchTogetherMethods on VideoPlayerScreenState {
   /// Without control of a room that drives this player, presses do nothing.
   bool _canControlPlayback() => !_shuttingDown && (_followedRoom()?.canControl ?? true);
 
-  /// Another item replaces the room's media for everyone: host only.
-  bool _canNavigateMediaItems() => !_shuttingDown && (_followedRoom()?.isHost ?? true);
+  bool _canNavigateMediaItems() => !_shuttingDown && (_followedRoom()?.canSetMedia ?? true);
+
+  // Everyone may have Next, but only one player should advance at EOF.
+  bool _canAutoAdvance() => !_shuttingDown && (_followedRoom()?.isHost ?? true);
 
   /// Registers this screen as the player the room switches and closes.
   void _registerWithWatchTogether() {
@@ -101,7 +102,7 @@ extension _VideoPlayerWatchTogetherMethods on VideoPlayerScreenState {
   /// earlier open of the same file in the same player stays (a quality or
   /// track reload); any other open gets a new one. [startupHold] keeps the
   /// room waiting while the screen still prepares the file.
-  void _bindWatchTogether({Future<void>? startupHold}) {
+  void _bindWatchTogether({Future<void>? startupHold, bool automatic = false}) {
     final watchTogether = _watchTogetherProvider;
     final currentPlayer = player;
     final roomOpen = _wtRoomOpen;
@@ -129,7 +130,7 @@ extension _VideoPlayerWatchTogetherMethods on VideoPlayerScreenState {
     if (startupHold != null) adapter.hold(startupHold);
     _wtAdapter = adapter;
     if (_isPlayerInitialized) watchTogether.expectLocalMarkers(_currentMetadata);
-    watchTogether.playerOpened(adapter, shareable: _roomCanGetOpenedFile(), roomLaunch: roomOpen);
+    watchTogether.playerOpened(adapter, shareable: _roomCanGetOpenedFile(), roomLaunch: roomOpen, automatic: automatic);
   }
 
   /// Keeps the room waiting until [until] completes: the player is busy with

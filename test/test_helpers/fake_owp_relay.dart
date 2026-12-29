@@ -51,6 +51,7 @@ final class FakeOwpRelay {
   var _atMs = 0;
   double _rate = 1;
   var _control = 'host';
+  var _mediaControl = 'host';
   var _locked = false;
   Map<String, Object?>? _media;
   List<String> _waitingOn = const [];
@@ -213,6 +214,7 @@ final class FakeOwpRelay {
     _atMs = nowMs();
     _rate = 1;
     _control = 'host';
+    _mediaControl = 'host';
     _locked = false;
     _media = null;
     _waitingOn = const [];
@@ -232,8 +234,11 @@ final class FakeOwpRelay {
   }
 
   void _command(_Member me, String? type, Map<String, Object?> message) {
-    final hostOnly = const {'setMedia', 'clearMedia', 'setControl', 'transferHost', 'kick', 'lock', 'end'};
+    final hostOnly = const {'setControl', 'setMediaControl', 'transferHost', 'kick', 'lock', 'end'};
     if (hostOnly.contains(type) && !me.host) return _refuse(me.conn, type!, 'forbidden');
+    if ((type == 'setMedia' || type == 'clearMedia') && !me.host && _mediaControl != 'everyone') {
+      return _refuse(me.conn, type!, 'forbidden');
+    }
     if (const {'play', 'pause', 'seek', 'rate'}.contains(type)) {
       if (!me.host && _control != 'everyone') return _refuse(me.conn, type!, 'forbidden');
       if (_media == null) return _refuse(me.conn, type!, 'invalid_message');
@@ -281,6 +286,9 @@ final class FakeOwpRelay {
         }
         _rate = (message['rate']! as num).toDouble();
         _broadcast(action: action('rate'));
+      case 'setMediaControl':
+        _mediaControl = message['mode']! as String;
+        _broadcast();
       case 'setControl':
         if (holdNextControlChange) {
           holdNextControlChange = false;
@@ -419,6 +427,7 @@ final class FakeOwpRelay {
     'atMs': _atMs,
     'rate': _rate,
     'control': _control,
+    'mediaControl': _mediaControl,
     'locked': _locked,
     'waitingOn': _waitingOn,
     'participants': [

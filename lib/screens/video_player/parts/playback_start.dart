@@ -286,7 +286,7 @@ extension _VideoPlayerPlaybackStartMethods on VideoPlayerScreenState {
         outcome: attempt.outcome,
         // In a Watch Together room the room owns the start: open paused and
         // let the room start everyone together.
-        watchTogetherOwnsStart: _watchTogetherOwnsPlaybackStart,
+        watchTogetherOwnsStart: () => _watchTogetherOwnsPlaybackStart(selectingMedia: true),
         resolveShouldAutoStart: (wtOwnsStart) => !wtOwnsStart,
         resumePosition: () => resumePosition,
         mediaClient: () => mediaClientForTracks,

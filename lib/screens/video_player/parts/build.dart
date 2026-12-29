@@ -248,7 +248,7 @@ extension _VideoPlayerBuildMethods on VideoPlayerScreenState {
                             final following = adapter != null && wt.follows(adapter);
                             return (
                               canControlPlayback: !following || wt.canControl,
-                              canNavigateMediaItems: !following || wt.isHost,
+                              canNavigateMediaItems: !following || wt.canSetMedia,
                             );
                           });
                       canEndItem = context.select<WatchTogetherProvider, bool>((wt) {

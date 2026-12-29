@@ -20,11 +20,13 @@ extension _PlexVideoControlsPlaybackExtrasMethods on _PlexVideoControlsState {
     final room = context.read<WatchTogetherProvider?>();
 
     try {
-      final extras = await VideoControlsPlaybackExtrasLoader(
-        metadata: metadata,
-        database: database,
-        client: client,
-      ).load(forceRefresh: forceRefresh);
+      final extras =
+          room?.takeGuestNextExtras(metadata) ??
+          await VideoControlsPlaybackExtrasLoader(
+            metadata: metadata,
+            database: database,
+            client: client,
+          ).load(forceRefresh: forceRefresh);
       // Discard stale responses — the item may have swapped mid-flight.
       if (!mounted || widget.metadata.globalKey != loadKey) return;
       if (extras != null) _applyPlaybackExtras(extras);

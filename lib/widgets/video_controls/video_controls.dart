@@ -622,8 +622,7 @@ class PlexVideoControls extends StatefulWidget {
   /// Whether the user can control playback (false in host-only mode for non-host).
   final bool canControl;
 
-  /// Whether the user may choose another queue item or episode. Watch
-  /// Together guests never own this capability, even in anyone-control mode.
+  /// Whether the user may choose another queue item or episode.
   final bool canNavigateMediaItems;
 
   /// Notifier for whether first video frame has rendered (shows loading state when false).

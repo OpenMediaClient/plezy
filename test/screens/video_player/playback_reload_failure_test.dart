@@ -6,13 +6,17 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:openwatchparty/openwatchparty.dart' as owp;
+import 'package:os_media_controls/os_media_controls.dart' show NextTrackEvent, PreviousTrackEvent;
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plezy/database/app_database.dart';
 import 'package:plezy/i18n/strings.g.dart';
 import 'package:plezy/media/ids.dart';
 import 'package:plezy/media/media_backend.dart';
+import 'package:plezy/media/media_item.dart';
 import 'package:plezy/media/media_server_client.dart';
+import 'package:plezy/media/media_source_info.dart';
 import 'package:plezy/media/play_queue.dart';
 import 'package:plezy/media/server_capabilities.dart';
 import 'package:plezy/models/transcode_quality_preset.dart';
@@ -22,6 +26,7 @@ import 'package:plezy/providers/account_preferences_controller.dart';
 import 'package:plezy/providers/multi_server_provider.dart';
 import 'package:plezy/providers/companion_remote_provider.dart';
 import 'package:plezy/providers/playback_state_provider.dart';
+import 'package:plezy/providers/shader_provider.dart';
 import 'package:plezy/screens/video_player_screen.dart';
 import 'package:plezy/screens/video_player/live_tv_session_args.dart';
 import 'package:plezy/services/download_storage_service.dart';
@@ -50,6 +55,7 @@ import '../../test_helpers/multi_server_fixtures.dart';
 import '../../test_helpers/prefs.dart';
 import '../../test_helpers/playback_report_fakes.dart';
 import '../../test_helpers/pump.dart';
+import '../../test_helpers/watch_room_harness.dart';
 import '../../test_helpers/watch_together_fakes.dart';
 
 /// Exercises source reloads through the screen while the room remains live.
@@ -699,6 +705,7 @@ void main() {
           ChangeNotifierProvider<OfflineWatchSyncService>.value(value: offlineWatch),
           ChangeNotifierProvider<AccountPreferencesController>.value(value: accountPreferences),
           ChangeNotifierProvider<WatchTogetherProvider>.value(value: watchTogether ?? WatchTogetherProvider()),
+          ChangeNotifierProvider(create: (_) => ShaderProvider()),
           Provider<AppDatabase>.value(value: db),
           ChangeNotifierProvider(create: (_) => CompanionRemoteProvider()),
         ],
@@ -717,6 +724,195 @@ void main() {
     key.currentState!.player = fakePlayer;
     return (key: key, player: fakePlayer);
   }
+
+  for (final senderIsHost in [true, false]) {
+    testWidgets('a ${senderIsHost ? 'host' : 'guest'} library selection waits for the room to start', (tester) async {
+      final client = _ReloadClient();
+      final ids = client.externalIdsGate = Completer<void>();
+      final room = WatchRoomHarness(tester);
+      final host = room.member('Host', clientFor: (_) => client);
+      final guest = room.member('Guest', clientFor: (_) => client);
+      await room.together(host, [guest]);
+      final sender = senderIsHost ? host : guest;
+      await withMockPlayerChannels(
+        methodChannelName: 'com.plezy/mpv_player',
+        eventChannelName: 'com.plezy/mpv_player/events',
+        testBody: () async {
+          try {
+            final screen = await pumpReloadScreen(tester, watchTogether: sender, client: client);
+            screen.player.emitPlaying(false);
+            await tester.pump();
+            unawaited(screen.key.currentState!.debugStartPlaybackForTesting());
+            await pumpUntil(tester, () => screen.player.openCalls > 0);
+            expect(host.hasMedia, isFalse);
+            expect(screen.player.state.playing, isFalse);
+            ids.complete();
+            await pumpUntil(tester, () => host.hasMedia && sender.isFollowing);
+          } finally {
+            await closeRooms(tester, [guest, host]);
+          }
+        },
+      );
+    });
+  }
+
+  void guestNavigationTest(
+    String description,
+    Future<void> Function(WidgetTester, VideoPlayerScreenState, WatchTogetherProvider, FakeOwpRelay, _ReloadClient)
+    check, {
+    bool localPlayback = false,
+  }) {
+    testWidgets(description, (tester) async {
+      final client = _ReloadClient();
+      final room = WatchRoomHarness(tester);
+      final host = room.host();
+      final guest = room.member('Guest', clientFor: (_) => client);
+      await room.together(host, [guest]);
+      if (localPlayback) {
+        host.setControl(owp.Control.host);
+        await pumpUntil(tester, () => !guest.canSetMedia);
+        await room.hostPlays(host, watchMovie(id: 'host-movie'));
+      }
+      await withMockPlayerChannels(
+        methodChannelName: 'com.plezy/mpv_player',
+        eventChannelName: 'com.plezy/mpv_player/events',
+        testBody: () async {
+          try {
+            final screen = await pumpReloadScreen(tester, watchTogether: guest, client: client);
+            final state = screen.key.currentState!..debugBindWatchTogetherForTesting();
+            screen.player.emitPlaybackRestart();
+            if (localPlayback) {
+              host.setControl(owp.Control.everyone);
+              await pumpUntil(tester, () => guest.canSetMedia);
+              expect(guest.isFollowing, isFalse);
+            } else {
+              await pumpUntil(tester, () => guest.isFollowing);
+            }
+            state.debugCommitAdjacentEpisodesForTesting(
+              AdjacentEpisodes(
+                next: testMediaItem(id: 'next', title: 'Next', serverId: 'srv-1', backend: MediaBackend.jellyfin),
+                previous: testMediaItem(
+                  id: 'previous',
+                  title: 'Previous',
+                  serverId: 'srv-1',
+                  backend: MediaBackend.jellyfin,
+                ),
+                nextStatus: QueueNavigationStatus.found,
+                previousStatus: QueueNavigationStatus.found,
+              ),
+            );
+            await check(tester, state, host, room.relay, client);
+          } finally {
+            await closeRooms(tester, [guest, host]);
+          }
+        },
+      );
+    });
+  }
+
+  guestNavigationTest('guest local autoplay leaves the room playing its own movie', (
+    tester,
+    state,
+    host,
+    relay,
+    client,
+  ) async {
+    final movie = host.media!.title;
+    await SettingsService.instance.write(SettingsService.autoPlayNextEpisode, true);
+    await SettingsService.instance.write(SettingsService.playNextCountdown, 0);
+    final player = state.player! as _ReloadPlayer;
+    player.emitPlaying(false);
+    player.setCompleted(true);
+    state.debugCompleteVideoForTesting();
+    await pumpUntil(tester, () => state.debugWatchTogetherAdapter?.copy.itemId == 'next');
+    await tester.pump();
+    expect(host.media?.title, movie);
+  }, localPlayback: true);
+
+  guestNavigationTest('guest Next shares an uncached intro', (tester, state, host, relay, client) async {
+    final intro = MediaMarker(id: 1, type: 'intro', startTimeOffset: 0, endTimeOffset: 45000);
+    client.nextMarkers = [intro];
+    state.debugMediaControlRouterForTesting().route(const NextTrackEvent());
+    await pumpUntil(tester, () => host.media?.title == 'Next' || host.isAtMediaEnd);
+    expect(host.media?.title, 'Next');
+    expect((host.media!.ext!['app.plezy'] as Map)['markers'], [
+      ['intro', intro.startTimeOffset, intro.endTimeOffset],
+    ]);
+    expect(relay.sent('seek'), isEmpty);
+  });
+
+  void guestNextIntroTest(String description, {bool latePrevious = false, bool shareFirst = false}) {
+    guestNavigationTest(description, (tester, state, host, relay, client) async {
+      await initializeDateFormatting('en');
+      TvDetectionService.debugSetAppleTVOverride(true);
+      PlatformDetector.debugSetIsDesktopOSOverride(false);
+      addTearDown(() {
+        TvDetectionService.debugSetAppleTVOverride(null);
+        PlatformDetector.debugSetIsDesktopOSOverride(null);
+      });
+      if (latePrevious) client.previousExtrasGate = Completer<void>();
+      await state.debugMarkPlaybackStartedForTesting();
+      await tester.pump();
+      client.nextMarkers = [MediaMarker(id: 1, type: 'intro', startTimeOffset: 0, endTimeOffset: 45000)];
+      if (shareFirst) client.cachedNextMarkers = client.nextMarkers;
+      client.chapters = [MediaChapter(id: 1, title: 'Beginning', startTimeOffset: 0)];
+      final ids = client.externalIdsGate = Completer<void>();
+      final controls = find.byType(PlexVideoControls);
+      tester.widget<PlexVideoControls>(controls).onNext!();
+      if (latePrevious) {
+        // The next intro is ready, but the controls still show the previous item.
+        await tester.idle();
+        client.previousExtrasGate!.complete();
+      }
+      if (!shareFirst) {
+        await pumpUntil(tester, () => tester.widget<PlexVideoControls>(controls).metadata.id == 'next');
+        await tester.pump();
+      }
+      ids.complete();
+      await pumpUntil(tester, () => host.media?.title == 'Next');
+      expect((host.media!.ext!['app.plezy'] as Map)['markers'], [
+        ['intro', 0, 45000],
+      ]);
+    });
+  }
+
+  guestNextIntroTest('guest Next keeps the fresh intro while the controls load');
+  guestNextIntroTest('guest Next keeps the intro when the previous lookup finishes late', latePrevious: true);
+  guestNextIntroTest(
+    'guest Next shares the intro before the controls switch despite a late previous lookup',
+    latePrevious: true,
+    shareFirst: true,
+  );
+
+  guestNavigationTest('guest Next without markers leaves advancement to the host', (
+    tester,
+    state,
+    host,
+    relay,
+    client,
+  ) async {
+    final epoch = relay.epoch;
+    state.debugMediaControlRouterForTesting().route(const NextTrackEvent());
+    await pumpUntil(tester, () => host.isAtMediaEnd || relay.epoch != epoch);
+    expect(host.isAtMediaEnd, isTrue);
+    expect(relay.epoch, epoch);
+    expect(state.debugWatchTogetherAdapter?.copy.itemId, 'movie-prior');
+    await tester.pump();
+    expect(state.debugPlayNextPromptVisibleForTesting, isFalse, reason: 'only the host runs Play Next');
+  });
+
+  guestNavigationTest('guest Previous selects the prior item even without markers', (
+    tester,
+    state,
+    host,
+    relay,
+    client,
+  ) async {
+    (state.player! as _ReloadPlayer).setPosition(Duration.zero);
+    state.debugMediaControlRouterForTesting().route(const PreviousTrackEvent());
+    await pumpUntil(tester, () => host.media?.title == 'Previous');
+    expect(relay.sent('seek'), isEmpty);
+  });
 
   group('TV background suspend', () {
     testWidgets('a suspend under the Play Next prompt restores the prompt and its countdown', (tester) async {
@@ -1263,6 +1459,15 @@ class _ReloadPlayer extends FakeSyncPlayer {
   bool get needsDecoderRefreshAfterDisplaySwitch => false;
 
   @override
+  Future<void> setBoxFitMode(int mode) async {}
+
+  @override
+  Future<void> setVideoZoom(double scale) async {}
+
+  @override
+  Future<void> command(List<String> args) async {}
+
+  @override
   Future<void> setProperty(String name, String value) async {}
 
   @override
@@ -1302,6 +1507,27 @@ class _ReloadPlayer extends FakeSyncPlayer {
 }
 
 class _ReloadClient with PlaybackReportRecorder implements MediaServerClient {
+  @override
+  Future<MediaItem?> fetchItem(String id) async => null;
+
+  List<MediaMarker> nextMarkers = [];
+  List<MediaMarker> cachedNextMarkers = [];
+  List<MediaChapter> chapters = [];
+  Completer<void>? previousExtrasGate;
+  Completer<void>? externalIdsGate;
+  @override
+  Future<PlaybackExtras> fetchPlaybackExtras(
+    String itemId, {
+    String? introPattern,
+    String? creditsPattern,
+    bool forceChapterFallback = false,
+    bool forceRefresh = false,
+  }) async {
+    if (itemId == 'movie-prior') await previousExtrasGate?.future;
+    final markers = forceRefresh ? nextMarkers : cachedNextMarkers;
+    return PlaybackExtras(chapters: chapters, markers: itemId == 'next' ? markers : []);
+  }
+
   final reports = <PlaybackReportCall>[];
   Completer<void>? stopGate;
   Completer<void>? startGate;
@@ -1316,7 +1542,11 @@ class _ReloadClient with PlaybackReportRecorder implements MediaServerClient {
   @override
   double get watchedThreshold => 0.9;
   @override
-  Future<ExternalIds> fetchExternalIds(String itemId) async => const ExternalIds();
+  Future<ExternalIds> fetchExternalIds(String itemId) async {
+    await externalIdsGate?.future;
+    return const ExternalIds();
+  }
+
   @override
   bool get marksWatchedOnPlaybackStopped => true;
   @override

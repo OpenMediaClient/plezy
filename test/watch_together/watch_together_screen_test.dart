@@ -565,6 +565,9 @@ void main() {
       await _openScreen(tester, guest);
 
       expect(find.text(t.watchTogether.hostedBy(name: 'Anna')), findsOneWidget);
+      expect(find.text(t.watchTogether.nothingPlayingHost), findsOneWidget, reason: 'the guest can start a title');
+      host.setControl(owp.Control.host);
+      await settleWatchFrames(tester);
       expect(find.text(t.watchTogether.nothingPlayingGuest), findsOneWidget);
       expect(find.descendant(of: _row('Anna'), matching: find.byType(WatchHostBadge)), findsOneWidget);
       expect(find.text(t.watchTogether.roomSettings), findsNothing);

@@ -370,6 +370,7 @@ extension _VideoPlayerReloadMethods on VideoPlayerScreenState {
   /// those never hand back the file the server refused.
   Future<MediaReloadOutcome> _reloadMediaInPlace({
     required MediaItem metadata,
+    bool automatic = false,
     int? selectedMediaIndex,
     String? selectedMediaSourceId,
     String? preferredVersionSignature,
@@ -480,7 +481,7 @@ extension _VideoPlayerReloadMethods on VideoPlayerScreenState {
         serverManager = context.read<MultiServerProvider>().serverManager;
         // Read before the reload holds the room: the room starts a file it
         // drives, or the room's file this reload opens for it.
-        wtOwnsStart = _watchTogetherOwnsPlaybackStart();
+        wtOwnsStart = _watchTogetherOwnsPlaybackStart(selectingMedia: isItemChange && !automatic);
       } catch (e, stackTrace) {
         appLogger.e('Failed to prepare media reload during $reason', error: e, stackTrace: stackTrace);
         if (mounted && showErrorUi) {
@@ -868,7 +869,10 @@ extension _VideoPlayerReloadMethods on VideoPlayerScreenState {
         // binds B. Superseded work never binds over its successor.
         try {
           if (isCurrentReload()) {
-            _bindWatchTogether(startupHold: didOpenReplacement ? reloadStartupHold?.future : null);
+            _bindWatchTogether(
+              automatic: automatic,
+              startupHold: didOpenReplacement ? reloadStartupHold?.future : null,
+            );
           } else {
             _wtRoomOpen = false;
           }
