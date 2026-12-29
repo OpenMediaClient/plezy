@@ -873,6 +873,7 @@ class _PlexVideoControlsState extends State<PlexVideoControls>
   /// Latched for the whole Back press; see [_handleLocalPlayerNavigationKeyEvent].
   bool _skipMarkerOwnsBackPress = false;
   late List<MediaMarker> _markers = widget.initialMarkers ?? [];
+  late List<MediaMarker> _effectiveMarkers = _markers;
   late bool _markersLoaded = widget.initialMarkers != null;
   // Playback state subscription for auto-hide timer
   StreamSubscription<bool>? _playingSubscription;

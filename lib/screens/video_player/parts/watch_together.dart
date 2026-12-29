@@ -128,6 +128,7 @@ extension _VideoPlayerWatchTogetherMethods on VideoPlayerScreenState {
     );
     if (startupHold != null) adapter.hold(startupHold);
     _wtAdapter = adapter;
+    if (_isPlayerInitialized) watchTogether.expectLocalMarkers(_currentMetadata);
     watchTogether.playerOpened(adapter, shareable: _roomCanGetOpenedFile(), roomLaunch: roomOpen);
   }
 

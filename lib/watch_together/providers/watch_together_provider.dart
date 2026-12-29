@@ -6,8 +6,10 @@ import 'package:openwatchparty/openwatchparty.dart' as owp;
 
 import '../../media/media_item.dart';
 import '../../media/media_server_client.dart';
+import '../../media/media_source_info.dart';
 import '../../media/media_version.dart';
 import '../../media/title_copies.dart';
+import '../../mpv/mpv.dart' show Player;
 import '../../services/data_aggregation_service.dart';
 import '../../services/settings_service.dart';
 import '../../utils/app_logger.dart';
@@ -143,6 +145,9 @@ class WatchTogetherProvider extends ChangeNotifier {
 
   WatchPlayerHooks? _playerHooks;
   Object? _playerHooksOwner;
+  String? _markerKey;
+  Completer<List<MediaMarker>> _localMarkers = Completer();
+  List<MediaMarker> _roomMarkers = const [];
 
   /// Opens the room's file when no player is open; set by the main screen.
   ChoiceOpener? navigatorOpener;
@@ -588,6 +593,30 @@ class WatchTogetherProvider extends ChangeNotifier {
     if (!identical(_playerHooksOwner, owner)) return;
     _playerHooksOwner = null;
     _playerHooks = null;
+    _markerKey = null;
+  }
+
+  /// The controls can load before or after the screen opens the file.
+  void expectLocalMarkers(MediaItem item) {
+    if (_markerKey != item.globalKey) {
+      _markerKey = item.globalKey;
+      _localMarkers = Completer();
+    }
+  }
+
+  void setLocalMarkers(MediaItem item, List<MediaMarker> markers) {
+    expectLocalMarkers(item);
+    if (_localMarkers.isCompleted) _localMarkers = Completer();
+    _localMarkers.complete(markers);
+  }
+
+  List<MediaMarker> sharedMarkersFor(Player player, MediaItem item, List<MediaMarker> local) {
+    final adapter = _player?.adapter;
+    if (_roomMarkers.isEmpty || isHost || adapter == null || !follows(adapter)) return const [];
+    if (!identical(adapter.player, player) || adapter.copy.item?.globalKey != item.globalKey) {
+      return const [];
+    }
+    return _roomMarkers.where((m) => !local.any((own) => own.type == m.type)).toList();
   }
 
   /// The player opened [adapter]'s file. [shareable] is false for files the
@@ -744,6 +773,12 @@ class WatchTogetherProvider extends ChangeNotifier {
     if (!current()) return false;
     final media = result.media;
     if (media == null) return _shareFailed(party, current);
+    // Reuse the controls' lookup. Slow metadata must not hold up the room.
+    if (_markerKey == copy.item!.globalKey) {
+      final markers = await _localMarkers.future.timeout(const Duration(seconds: 2), onTimeout: () => const []);
+      if (!current()) return false;
+      addSkipMarkers(media, markers);
+    }
     try {
       party.setMedia(media, copy, positionMs: positionMs < 0 ? 0 : positionMs);
       return true;
@@ -778,6 +813,9 @@ class WatchTogetherProvider extends ChangeNotifier {
     final previous = _state;
     final wasFollowing = isFollowing;
     _state = next;
+    if (previous.media != next.media || previous.offsetMs != next.offsetMs) {
+      _roomMarkers = readSkipMarkers(next.media, next.offsetMs);
+    }
     if (next.connection != previous.connection) {
       final reason = next.connection == owp.Connection.ended ? ' (${next.endReason?.name})' : '';
       appLogger.i('WatchTogether: connection ${next.connection.name}$reason');

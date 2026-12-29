@@ -12,6 +12,7 @@ import 'package:plezy/media/media_item.dart';
 import 'package:plezy/media/media_kind.dart';
 import 'package:plezy/media/media_part.dart';
 import 'package:plezy/media/media_server_client.dart';
+import 'package:plezy/media/media_source_info.dart';
 import 'package:plezy/media/media_version.dart';
 import 'package:plezy/media/title_copies.dart';
 import 'package:plezy/services/data_aggregation_service.dart';
@@ -802,6 +803,26 @@ void main() {
         'the host sees the guest matched',
       );
       expect(hostPlayer.adapter.isReleased, isFalse);
+    });
+
+    _roomTest('a guest gets only missing skip times for the file being watched', (world) async {
+      final host = world.host();
+      final guest = world.guest();
+      final screen = _Screen(guest)..listen();
+      await world.together(host, [guest]);
+      final intro = MediaMarker(id: 1, type: 'intro', startTimeOffset: 0, endTimeOffset: 45000);
+      final credits = MediaMarker(id: 2, type: 'credits', startTimeOffset: 6900000, endTimeOffset: _alienMs);
+      host.provider.setLocalMarkers(_hostAlien, [intro, credits]);
+      await world.hostPlays(host, _hostAlien);
+      await world.until(() => guest.provider.isFollowing, 'guest follows the host');
+      final local = MediaMarker(id: 3, type: 'intro', startTimeOffset: 0, endTimeOffset: 20000);
+      final player = screen.players.single.player;
+      expect(guest.provider.sharedMarkersFor(player, _guestAlien, []).map((m) => m.type), ['intro', 'credits']);
+      List<MediaMarker> shared() => guest.provider.sharedMarkersFor(player, _guestAlien, [local]);
+      expect(shared().map((m) => (m.type, m.endTime)), [('credits', credits.endTime)]);
+      expect(guest.provider.sharedMarkersFor(player, _hostAlien, []), isEmpty);
+      guest.provider.setBackgrounded(true);
+      expect(shared(), isEmpty);
     });
 
     _roomTest('presses go through the room while following; without control they are refused', (world) async {

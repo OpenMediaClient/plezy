@@ -4,6 +4,7 @@ import '../../i18n/strings.g.dart';
 import '../../media/media_item.dart';
 import '../../media/media_kind.dart';
 import '../../media/media_server_client.dart';
+import '../../media/media_source_info.dart';
 import '../../media/media_version.dart';
 import '../../utils/app_logger.dart';
 import '../../utils/external_ids.dart';
@@ -55,7 +56,7 @@ Future<({owp.Media? media, DescribeFailure? failure})> describeCopy(
   if (kind == owp.MediaKind.episode) series = await _seriesOf(client, item);
 
   final ext = <String, Object?>{
-    plezyExtName: {
+    plezyExtName: <String, Object?>{
       'server': copy.serverId,
       'item': copy.itemId,
       if (copy.versionId.isNotEmpty) 'version': copy.versionId,
@@ -85,6 +86,39 @@ Future<({owp.Media? media, DescribeFailure? failure})> describeCopy(
     return (media: null, failure: DescribeFailure.invalid);
   }
   return (media: media, failure: null);
+}
+
+/// Carry only skip times. An oversized hint must never prevent sharing the file.
+void addSkipMarkers(owp.Media media, List<MediaMarker> markers) {
+  final times = [
+    for (final m in markers)
+      if (m.type == 'intro' || m.isCredits) [m.type, m.startTimeOffset, m.endTimeOffset],
+  ];
+  if (times.isEmpty) return;
+  final hints = media.ext![plezyExtName] as Map<String, Object?>;
+  hints['markers'] = times;
+  if (owp.checkMedia(media) != null) hints.remove('markers');
+}
+
+List<MediaMarker> readSkipMarkers(owp.Media? media, int offsetMs) {
+  final hints = media?.ext?[plezyExtName];
+  if (media == null || hints is! Map || hints['markers'] is! List) return const [];
+  final markers = <MediaMarker>[];
+  for (final entry in hints['markers'] as List) {
+    if (entry case [final String type, final int start, final int end]) {
+      if (type != 'intro' && type != 'credits') continue;
+      if (start < 0 || end <= start || end > media.durationMs || end + offsetMs <= 0) continue;
+      markers.add(
+        MediaMarker(
+          id: -1 - markers.length,
+          type: type,
+          startTimeOffset: start + offsetMs,
+          endTimeOffset: end + offsetMs,
+        ),
+      );
+    }
+  }
+  return markers;
 }
 
 /// [text] as protocol text (SPEC.md §2): line breaks and tabs become spaces,
