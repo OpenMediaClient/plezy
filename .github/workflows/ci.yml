@@ -334,6 +334,9 @@ jobs:
 
       - name: Install Linux native test dependencies
         run: |
+          if [ -f /etc/apt/apt-mirrors.txt ]; then
+            sudo sed -i '/azure\.archive\.ubuntu\.com/d' /etc/apt/apt-mirrors.txt
+          fi
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev \
@@ -749,6 +752,9 @@ jobs:
 
       - name: Install Flatpak test tools
         run: |
+          if [ -f /etc/apt/apt-mirrors.txt ]; then
+            sudo sed -i '/azure\.archive\.ubuntu\.com/d' /etc/apt/apt-mirrors.txt
+          fi
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends cmark flatpak gnupg ostree python3-gi rclone
 
@@ -794,6 +800,9 @@ jobs:
       # bundle-libs.sh resolves off the host into the bundle.
       - name: Install packaging dependencies
         run: |
+          if [ -f /etc/apt/apt-mirrors.txt ]; then
+            sudo sed -i '/azure\.archive\.ubuntu\.com/d' /etc/apt/apt-mirrors.txt
+          fi
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             clang cmake meson ninja-build pkg-config nasm libgtk-3-dev liblzma-dev \
