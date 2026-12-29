@@ -37,33 +37,6 @@ class FrameRateManagerSwitchTest {
 
   private fun idle(ms: Long) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms))
 
-  /** Display.Mode's constructor is hidden; Robolectric runs on the real class. */
-  private fun mode(id: Int, width: Int, height: Int, refreshRate: Float): Display.Mode = Display.Mode::class.java
-    .getDeclaredConstructor(Int::class.java, Int::class.java, Int::class.java, Float::class.java)
-    .newInstance(id, width, height, refreshRate)
-
-  /**
-   * Puts [displayId] on [currentModeId] among [modes] and delivers the
-   * resulting `onDisplayChanged`, the way a real mode switch does. The mode
-   * list goes through the public shadow API (which also fills the
-   * app-visible list on API 35+); the current mode id only through the
-   * shadow's package-private display-config path.
-   */
-  private fun setDisplayModes(displayId: Int, currentModeId: Int, vararg modes: Display.Mode) {
-    ShadowDisplayManager.setSupportedModes(displayId, *modes)
-    val changeDisplay = ShadowDisplayManager::class.java
-      .getDeclaredMethod("changeDisplay", Int::class.java, java.util.function.Consumer::class.java)
-      .apply { isAccessible = true }
-    changeDisplay.invoke(
-      null,
-      displayId,
-      java.util.function.Consumer<Any> { config ->
-        config.javaClass.getField("modeId").setInt(config, currentModeId)
-        config.javaClass.getField("supportedModes").set(config, arrayOf(*modes))
-      }
-    )
-  }
-
   @Test
   fun unrelatedDisplayChangesLeaveTheSwitchPending() {
     val activity = Robolectric.buildActivity(Activity::class.java).setup().get()

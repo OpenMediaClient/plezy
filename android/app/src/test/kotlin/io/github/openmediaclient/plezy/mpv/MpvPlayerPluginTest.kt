@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.ActivityManager
 import android.content.ComponentCallbacks2
 import android.content.Context
+import android.content.pm.PackageManager
 import android.graphics.SurfaceTexture
 import android.media.AudioManager
 import android.os.Handler
@@ -26,9 +27,13 @@ import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import io.github.openmediaclient.plezy.exoplayer.DoviBridge
 import io.github.openmediaclient.plezy.shared.AudioFocusManager
 import io.github.openmediaclient.plezy.shared.FrameRateManager
+import io.github.openmediaclient.plezy.shared.MenuTestActivity
 import io.github.openmediaclient.plezy.shared.PlayerDelegate
+import io.github.openmediaclient.plezy.shared.hdrMode
+import io.github.openmediaclient.plezy.shared.setDisplayModes
 import java.time.Duration
 import java.util.concurrent.CancellationException
 import java.util.concurrent.ConcurrentLinkedQueue
@@ -46,6 +51,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDisplayManager
@@ -889,6 +895,33 @@ class MpvPlayerPluginTest {
     plugin.completePendingInits(3, success = true)
     assertEquals(true, replacement.successValue)
     assertEquals(1, replacement.completionCount)
+  }
+
+  @Test
+  @Config(sdk = [35])
+  fun initializationReadsHdrFromTheMovieModeAfterLeavingAnSdrOnlyMenu() {
+    val film = hdrMode(11, 23.976f, Display.HdrCapabilities.HDR_TYPE_HDR10)
+    val menu = hdrMode(12, 59.94f)
+    shadowOf(RuntimeEnvironment.getApplication().packageManager).setSystemFeature(PackageManager.FEATURE_LEANBACK, true)
+    setDisplayModes(Display.DEFAULT_DISPLAY, film.modeId, film, menu)
+    val activity = Robolectric.buildActivity(MenuTestActivity::class.java).setup().get()
+    assertEquals(menu.modeId, activity.requested)
+    setDisplayModes(Display.DEFAULT_DISPLAY, menu.modeId, film, menu)
+
+    val plugin = MpvPlayerPlugin()
+    setPluginField(plugin, "activity", activity)
+    val core = MpvPlayerCore(activity)
+    plugin.createCore = { _, _, _, _ -> core }
+    plugin.initializeCore = { _, done -> done(DoviBridge.displaySupportsHdr(activity)) }
+    val result = RecordingResult()
+    plugin.onMethodCall(MethodCall("initialize", mapOf("instanceId" to 1)), result)
+    shadowOf(Looper.getMainLooper()).idle()
+    assertEquals(film.modeId, activity.requested)
+    assertEquals(0, result.completionCount)
+    setDisplayModes(Display.DEFAULT_DISPLAY, film.modeId, film, menu)
+    shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2))
+    assertEquals(true, result.successValue)
+    core.dispose()
   }
 
   @Test

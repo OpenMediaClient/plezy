@@ -18,6 +18,7 @@ import io.github.openmediaclient.plezy.shared.PlayerDebugLog
 import io.github.openmediaclient.plezy.shared.PlayerDelegate
 import io.github.openmediaclient.plezy.shared.ResolvedMpvUri
 import io.github.openmediaclient.plezy.shared.SurfacePlayerCore
+import io.github.openmediaclient.plezy.shared.WindowDisplayMode
 import java.util.concurrent.CancellationException
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -251,7 +252,7 @@ class ExoPlayerPlugin :
       "setVisible" -> handleSetVisible(call, result)
       "updateFrame" -> handleUpdateFrame(result)
       "setVideoFrameRate" -> handleSetVideoFrameRate(call, result)
-      "clearVideoFrameRate" -> handleClearVideoFrameRate(result)
+      "clearVideoFrameRate" -> handleClearVideoFrameRate(call, result)
       "requestAudioFocus" -> handleRequestAudioFocus(result)
       "abandonAudioFocus" -> handleAbandonAudioFocus(result)
       "isInitialized" -> result.success(
@@ -296,6 +297,7 @@ class ExoPlayerPlugin :
     }
 
     val requestGeneration = sessionGeneration
+    val instanceId = call.argument<Number>("instanceId")?.toLong()
     if (playerCore?.isInitialized == true || mpvCore?.isInitialized == true || fallbackInProgress) {
       Log.d(TAG, "Already initialized or switching backend")
       result.success(true)
@@ -317,10 +319,16 @@ class ExoPlayerPlugin :
     // first frame-size apply already uses it.
     AssHandler.setRenderScale(subtitleRenderScale)
 
-    currentActivity.runOnUiThread {
+    fun initialize(): Boolean {
       if (requestGeneration != sessionGeneration || activity !== currentActivity) {
-        result.success(false)
-        return@runOnUiThread
+        // Two calls from the same player may have waited for the same HDMI switch. The first one
+        // initialized their core. A detach, disposal or different player still invalidates the request.
+        val alreadyStarted = activity === currentActivity &&
+          sessionGeneration == requestGeneration + 1 &&
+          coreInstanceId == instanceId &&
+          playerCore?.isInitialized == true
+        result.success(alreadyStarted)
+        return alreadyStarted
       }
       ++sessionGeneration
       // Do NOT clear pendingMpvProperties here: Dart queues its startup
@@ -348,7 +356,7 @@ class ExoPlayerPlugin :
           this.debugLoggingEnabled = this@ExoPlayerPlugin.debugLoggingEnabled
         }
         playerCore = core
-        coreInstanceId = call.argument<Number>("instanceId")?.toLong()
+        coreInstanceId = instanceId
         val success = core.initialize(
           tunnelingEnabled = tunnelingEnabled,
           audioPassthroughEnabled = audioPassthroughEnabled,
@@ -357,7 +365,7 @@ class ExoPlayerPlugin :
         if (!success) {
           if (playerCore === core) playerCore = null
           result.success(false)
-          return@runOnUiThread
+          return false
         }
         if (core.setDebugDvConversionMode(dvConversionMode) != true) {
           Log.w(TAG, "Invalid DV conversion mode during initialize: $dvConversionMode")
@@ -373,8 +381,11 @@ class ExoPlayerPlugin :
         playerCore?.dispose()
         playerCore = null
         result.error("INIT_FAILED", e.message, null)
+        return false
       }
+      return true
     }
+    currentActivity.runOnUiThread { WindowDisplayMode.beforePlayback(currentActivity, ::initialize) }
   }
 
   private fun handleDispose(call: MethodCall, result: MethodChannel.Result) {
@@ -1043,9 +1054,9 @@ class ExoPlayerPlugin :
     }
   }
 
-  private fun handleClearVideoFrameRate(result: MethodChannel.Result) {
+  private fun handleClearVideoFrameRate(call: MethodCall, result: MethodChannel.Result) {
     Log.d(TAG, "clearVideoFrameRate")
-    activeSurfaceCore?.clearVideoFrameRate()
+    activeSurfaceCore?.clearVideoFrameRate(restoreMenu = call.argument<Boolean>("restoreMenu") ?: true)
     result.success(null)
   }
 

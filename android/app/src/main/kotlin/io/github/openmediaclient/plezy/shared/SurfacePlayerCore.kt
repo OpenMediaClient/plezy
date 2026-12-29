@@ -15,7 +15,7 @@ interface SurfacePlayerCore {
   fun onPipModeChanged(isInPipMode: Boolean)
   fun requestAudioFocus(): Boolean
   fun abandonAudioFocus()
-  fun clearVideoFrameRate()
+  fun clearVideoFrameRate(restoreMenu: Boolean = true)
   fun setVideoFrameRate(
     fps: Float,
     videoDurationMs: Long,

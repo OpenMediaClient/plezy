@@ -3239,8 +3239,8 @@ class MpvPlayerCore private constructor(
     }
   }
 
-  override fun clearVideoFrameRate() {
-    frameRateManager?.clearVideoFrameRate(hdrActive = hdrDisplayActive)
+  override fun clearVideoFrameRate(restoreMenu: Boolean) {
+    frameRateManager?.clearVideoFrameRate(hdrActive = hdrDisplayActive, restoreMenu = restoreMenu)
   }
 
   /**
@@ -3312,7 +3312,7 @@ class MpvPlayerCore private constructor(
   /**
    * [preserveDisplayMode] keeps the window's preferredDisplayModeId across
    * a player→player replacement (the successor inherits the rate without a
-   * second HDMI renegotiation); false restores the display's default mode,
+   * second HDMI renegotiation); false restores the browsing mode,
    * deferred past the HDR exit when the session output HDR
    * ([FrameRateManager.clearVideoFrameRate]). Restoring here, not only from
    * Dart's explicit `clearVideoFrameRate`, is what covers activity and
@@ -3347,8 +3347,8 @@ class MpvPlayerCore private constructor(
 
     // Clean up frame rate and audio focus. The display-mode restore is owned
     // here; Dart's explicit clearVideoFrameRate before dispose is idempotent
-    // against it (the manager returns once preferredDisplayModeId is 0, and
-    // re-arms the same deferred HDR restore otherwise). The deferred restore
+    // against it (the manager returns once the browsing mode is requested, and
+    // keeps the pending HDR restore otherwise). The deferred restore
     // runs on the manager's own handler, not [handler], so the wholesale
     // removeCallbacksAndMessages above cannot cancel it.
     frameRateManager?.let { manager ->

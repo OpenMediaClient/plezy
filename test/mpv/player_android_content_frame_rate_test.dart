@@ -50,6 +50,29 @@ void main() {
     await SettingsService.getInstance();
   });
 
+  test('player exit requests the TV menu mode and background suspend releases it', () async {
+    final restoreTargets = <bool>[];
+    await withMockPlayerChannels(
+      methodChannelName: 'com.plezy/exo_player',
+      eventChannelName: 'com.plezy/exo_player/events',
+      methodHandler: (call) async {
+        if (call.method == 'clearVideoFrameRate') restoreTargets.add(_args(call)['restoreMenu'] as bool);
+        return call.method == 'initialize' ? true : null;
+      },
+      testBody: () async {
+        final player = PlayerAndroid();
+        try {
+          await player.open(const Media('https://example.test/a.mkv'), play: false);
+          await player.clearVideoFrameRate();
+          await player.clearVideoFrameRate(restoreMenu: false);
+        } finally {
+          await player.dispose();
+        }
+      },
+    );
+    expect(restoreTargets, [true, false]);
+  });
+
   test('the metadata frame rate reaches the native open call', () async {
     final open = await _captureOpen(configure: (player) => player.setProperty('content-frame-rate', '23.976'));
 

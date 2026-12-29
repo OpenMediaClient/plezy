@@ -315,11 +315,10 @@ abstract class Player {
     bool matchResolution = false,
   });
 
-  /// Clear the video frame rate hint and restore default display mode.
-  ///
-  /// Call this when playback ends to restore the normal display refresh rate.
+  /// Release the movie display mode on exit. Set [restoreMenu] to false when
+  /// parking a player in the background so Android can use the system default.
   /// On other platforms, this is a no-op.
-  Future<void> clearVideoFrameRate();
+  Future<void> clearVideoFrameRate({bool restoreMenu = true});
 
   /// Apply subtitle styling to the native rendering layer.
   ///

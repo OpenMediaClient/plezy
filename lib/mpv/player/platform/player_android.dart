@@ -98,10 +98,8 @@ class PlayerAndroid extends PlayerBase {
   }
 
   // Memoizes the in-flight init Future so concurrent callers share one
-  // `invoke('initialize')`. ExoPlayer's native handleInitialize is
-  // synchronous and would mask a Dart-side race anyway, but we mirror the
-  // pattern from PlayerNative for consistency and to avoid a partial-init
-  // hole if any observeProperty call throws.
+  // `invoke('initialize')`, including while Android is restoring an HDR-capable
+  // display mode before ExoPlayer starts.
   Future<void>? _initFuture;
 
   Future<void> _ensureInitialized() async {
@@ -555,9 +553,9 @@ class PlayerAndroid extends PlayerBase {
   }
 
   @override
-  Future<void> clearVideoFrameRate() async {
+  Future<void> clearVideoFrameRate({bool restoreMenu = true}) async {
     if (disposed || !initialized) return;
-    await invoke('clearVideoFrameRate');
+    await invoke('clearVideoFrameRate', {'restoreMenu': restoreMenu});
   }
 
   @override

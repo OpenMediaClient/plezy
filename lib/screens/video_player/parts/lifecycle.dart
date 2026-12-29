@@ -336,11 +336,11 @@ extension _VideoPlayerLifecycleMethods on VideoPlayerScreenState {
       return;
     }
     // stop() releases the pipeline but leaves the display mode; a parked TV
-    // must hand the panel back to the launcher's mode, as dispose does. The
+    // must hand the panel back to the launcher's mode. The
     // restore reload re-runs the frame-rate startup plan for the next open.
     if (mounted && !_shuttingDown && player == currentPlayer && !currentPlayer.disposed) {
       try {
-        await currentPlayer.clearVideoFrameRate();
+        await currentPlayer.clearVideoFrameRate(restoreMenu: false);
       } catch (e) {
         appLogger.w('TV background suspend: failed to clear the display mode', error: e);
       }

@@ -43,6 +43,7 @@ import io.github.openmediaclient.plezy.mpv.MpvPlayerPlugin
 import io.github.openmediaclient.plezy.shared.AssistiveTechnologyMonitor
 import io.github.openmediaclient.plezy.shared.DeviceQuirks
 import io.github.openmediaclient.plezy.shared.ThemeHelper
+import io.github.openmediaclient.plezy.shared.WindowDisplayMode
 import io.github.openmediaclient.plezy.watchnext.WatchNextPlugin
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
@@ -55,7 +56,10 @@ import kotlin.math.roundToInt
  * `.appicon.<id>` for the alternates), and [AppIconChannel] switches the icon by enabling one
  * of them.
  */
-class PlezyActivity : FlutterActivity() {
+class PlezyActivity :
+  FlutterActivity(),
+  WindowDisplayMode.Host {
+  override val windowDisplayMode by lazy { WindowDisplayMode(this) }
 
   companion object {
     private const val TAG = "PlezyActivity"
@@ -507,6 +511,7 @@ class PlezyActivity : FlutterActivity() {
     ThemeHelper.themeColor(savedTheme)?.let { window.decorView.setBackgroundColor(it) }
 
     super.onCreate(savedInstanceState)
+    windowDisplayMode.startBrowsing(lastNonConfigurationInstance as? WindowDisplayMode.Retained)
     lastConfig = Configuration(resources.configuration)
 
     // Disable the Android splash screen fade-out animation to avoid
@@ -622,6 +627,8 @@ class PlezyActivity : FlutterActivity() {
     }
   }
 
+  override fun onRetainNonConfigurationInstance(): Any? = windowDisplayMode.retain()
+
   override fun onDestroy() {
     externalPlayerChannel.dispose()
     systemBarsInsetsHost?.setOnApplyWindowInsetsListener(null)
@@ -637,6 +644,7 @@ class PlezyActivity : FlutterActivity() {
     flutterSurfaceReconnectPending = false
     flutterTextureView = null
     super.onDestroy()
+    windowDisplayMode.close()
   }
 
   private fun handleDeepLinkIntent(intent: Intent?) {

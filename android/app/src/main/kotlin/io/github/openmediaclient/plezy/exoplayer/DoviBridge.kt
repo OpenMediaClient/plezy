@@ -7,6 +7,7 @@ import android.os.Build
 import android.util.Log
 import android.view.Display
 import android.view.WindowManager
+import io.github.openmediaclient.plezy.shared.currentHdrTypes
 
 enum class DvConversionMode { DISABLED, DV81, HEVC_STRIP }
 
@@ -153,7 +154,7 @@ object DoviBridge {
       return false
     }
 
-    val hdrTypes = runCatching { getDisplayHdrTypes(display) }.getOrElse { error ->
+    val hdrTypes = runCatching { display.currentHdrTypes() }.getOrElse { error ->
       Log.w(TAG, "Display Dolby Vision support: false (failed to query HDR types)", error)
       return false
     }
@@ -166,7 +167,7 @@ object DoviBridge {
   fun displaySupportsHdr(context: Context): Boolean {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return false
     val display = getCurrentDisplay(context) ?: return false
-    val hdrTypes = runCatching { getDisplayHdrTypes(display) }.getOrElse { error ->
+    val hdrTypes = runCatching { display.currentHdrTypes() }.getOrElse { error ->
       Log.w(TAG, "Display HDR support: failed to query HDR types", error)
       return false
     }
@@ -307,17 +308,6 @@ object DoviBridge {
   private fun getDisplayHdrCapabilities(display: Display): Display.HdrCapabilities? = runCatching {
     display.hdrCapabilities
   }.onFailure { Log.w(TAG, "Failed to query display HDR capabilities", it) }.getOrNull()
-
-  private fun getDisplayHdrTypes(display: Display): IntArray {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-      runCatching { display.mode.supportedHdrTypes }
-        .onSuccess { return it }
-        .onFailure { Log.w(TAG, "Failed to query mode HDR types; falling back to display HDR capabilities", it) }
-    }
-
-    @Suppress("DEPRECATION")
-    return getDisplayHdrCapabilities(display)?.supportedHdrTypes ?: IntArray(0)
-  }
 
   private fun describeDisplayMode(mode: Display.Mode): String {
     val hdr = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {

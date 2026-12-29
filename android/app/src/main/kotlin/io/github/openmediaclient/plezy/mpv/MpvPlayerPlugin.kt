@@ -17,6 +17,7 @@ import io.flutter.plugin.common.MethodChannel
 import io.github.openmediaclient.plezy.exoplayer.supportedMpvSpdifCodecs
 import io.github.openmediaclient.plezy.shared.PlayerChannelBinding
 import io.github.openmediaclient.plezy.shared.PlayerDebugLog
+import io.github.openmediaclient.plezy.shared.WindowDisplayMode
 import java.util.concurrent.CancellationException
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -236,7 +237,7 @@ open class MpvPlayerPlugin(
       "setVisible" -> handleSetVisible(call, result)
       "updateFrame" -> handleUpdateFrame(result)
       "setVideoFrameRate" -> handleSetVideoFrameRate(call, result)
-      "clearVideoFrameRate" -> handleClearVideoFrameRate(result)
+      "clearVideoFrameRate" -> handleClearVideoFrameRate(call, result)
       "holdVideoDecoder" -> handleHoldVideoDecoder(call, result)
       "releaseVideoDecoderHold" -> handleReleaseVideoDecoderHold(call, result)
       "requestAudioFocus" -> handleRequestAudioFocus(result)
@@ -313,13 +314,13 @@ open class MpvPlayerPlugin(
       return
     }
 
-    runOnMain {
+    fun initialize(): Boolean {
       if (!isCurrentInitAttempt(attempt) ||
         (!audioOnly && activity !== coreContext) ||
         (audioOnly && applicationContext !== coreContext)
       ) {
         completePendingInits(attempt, success = false)
-        return@runOnMain
+        return false
       }
 
       val gen: Int
@@ -343,7 +344,7 @@ open class MpvPlayerPlugin(
       } catch (e: Exception) {
         Log.e(tag, "Failed to initialize: ${e.message}", e)
         completePendingInits(attempt, success = false, errorMessage = e.message)
-        return@runOnMain
+        return false
       }
 
       // A core that never answers must not leave the Dart future that is
@@ -381,7 +382,9 @@ open class MpvPlayerPlugin(
         }
         completePendingInits(attempt, success = !stale && success)
       }
+      return true
     }
+    runOnMain { WindowDisplayMode.beforePlayback(coreContext, ::initialize) }
   }
 
   private fun isCurrentInitAttempt(attempt: Int): Boolean = synchronized(pendingInitResults) {
@@ -640,9 +643,9 @@ open class MpvPlayerPlugin(
     }
   }
 
-  private fun handleClearVideoFrameRate(result: MethodChannel.Result) {
+  private fun handleClearVideoFrameRate(call: MethodCall, result: MethodChannel.Result) {
     PlayerDebugLog.d(tag) { "clearVideoFrameRate" }
-    playerCore?.clearVideoFrameRate()
+    playerCore?.clearVideoFrameRate(restoreMenu = call.argument<Boolean>("restoreMenu") ?: true)
     result.success(null)
   }
 
