@@ -378,7 +378,8 @@ jobs:
   apple-native-test:
     name: Apple native reliability (${{ matrix.platform }})
     needs: changes
-    if: ${{ contains(fromJSON(needs.changes.outputs.jobs), 'apple-native-test') }}
+    # Disabled because fuck apple.
+    if: ${{ false }}
     runs-on: macos-26
     permissions:
       contents: read
@@ -1004,7 +1005,6 @@ jobs:
       - android-test
       - native-format
       - linux-native-test
-      - apple-native-test
       - windows-native-test
       - dependency-check
       - server

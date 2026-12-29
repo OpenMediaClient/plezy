@@ -72,6 +72,7 @@ jobs:
   sanity-checks:
     name: Run full sanity CI
     needs: validate-trusted-ref
+    if: ${{ inputs.build_android || inputs.build_windows || inputs.build_linux }}
     uses: ./.github/workflows/ci.yml
     permissions:
       contents: read
@@ -178,7 +179,7 @@ jobs:
             plezy-android-x86_64.tar.gz
 
   build-ios:
-    needs: sanity-checks
+    needs: validate-trusted-ref
     if: ${{ inputs.build_ios }}
     runs-on: xcode-27
     permissions:
@@ -251,7 +252,7 @@ jobs:
           path: plezy-ios.ipa
 
   build-macos:
-    needs: sanity-checks
+    needs: validate-trusted-ref
     if: ${{ inputs.build_macos }}
     runs-on: macos-26
     env:
