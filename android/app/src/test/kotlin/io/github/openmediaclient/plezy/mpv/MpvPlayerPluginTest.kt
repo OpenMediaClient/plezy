@@ -36,6 +36,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.suspendCancellableCoroutine
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -1657,13 +1658,33 @@ class MpvPlayerPluginTest {
     getBoolean(core)
   }
 
-  private fun invokeSetGpuVoRequirement(core: MpvPlayerCore, reason: String, active: Boolean) {
-    MpvPlayerCore::class.java
-      .getDeclaredMethod("setGpuVoRequirement", String::class.java, Boolean::class.javaPrimitiveType)
-      .apply {
-        isAccessible = true
-        invoke(core, reason, active)
+  @Test
+  fun nativeP5KeepsTheVideoPlaneWithoutLosingShadersForTheNextFile() {
+    val outputs = ConcurrentLinkedQueue<String>()
+    val core = testVideoCore { name, value -> if (name == "vo") outputs.add(value) }
+    installVideoRectViews(core)
+
+    core.setGpuVoRequirement(GpuVoPolicy.REASON_SHADERS, true)
+    awaitCondition { outputs.lastOrNull() == "gpu" }
+
+    // No display hold or subtitle surfaceCreated callback. The decoder can
+    // open as soon as preload returns, before another main-looper turn.
+    runBlocking {
+      core.preloadVideoTrack {
+        core.setGpuVoRequirement(GpuVoPolicy.REASON_DV_RESHAPE, false, nativeP5 = true)
+        null
       }
+      assertEquals("mediacodec", outputs.lastOrNull())
+    }
+
+    // A mandatory fallback still wins. Dropping it returns to the plane.
+    core.setGpuVoRequirement(GpuVoPolicy.REASON_FORMAT_REJECTED, true)
+    awaitCondition { outputs.lastOrNull() == "gpu" }
+    core.setGpuVoRequirement(GpuVoPolicy.REASON_FORMAT_REJECTED, false)
+    awaitCondition { outputs.lastOrNull() == "mediacodec" }
+
+    core.setGpuVoRequirement(GpuVoPolicy.REASON_DV_RESHAPE, false, nativeP5 = false)
+    awaitCondition { outputs.lastOrNull() == "gpu" }
   }
 
   @Test
@@ -1681,19 +1702,19 @@ class MpvPlayerPluginTest {
     fun lastVo(): String? = writes.toList().lastOrNull { it.first == "vo" }?.second
 
     // HDR tone-mapping raises first, then the DV router wins the arbitration.
-    invokeSetGpuVoRequirement(core, GpuVoPolicy.REASON_TONE_MAP, true)
-    invokeSetGpuVoRequirement(core, GpuVoPolicy.REASON_DV_RESHAPE, true)
+    core.setGpuVoRequirement(GpuVoPolicy.REASON_TONE_MAP, true)
+    core.setGpuVoRequirement(GpuVoPolicy.REASON_DV_RESHAPE, true)
     awaitCondition { lastVo() == "gpu-next" }
     assertEquals("gpu-next", lastVo())
 
     // Dropping the winning reason must fall back to the one still active,
     // not to the plane.
-    invokeSetGpuVoRequirement(core, GpuVoPolicy.REASON_DV_RESHAPE, false)
+    core.setGpuVoRequirement(GpuVoPolicy.REASON_DV_RESHAPE, false)
     awaitCondition { lastVo() == "gpu" }
     assertEquals("gpu", lastVo())
 
     // Last reason dropping returns the session to the video plane.
-    invokeSetGpuVoRequirement(core, GpuVoPolicy.REASON_TONE_MAP, false)
+    core.setGpuVoRequirement(GpuVoPolicy.REASON_TONE_MAP, false)
     awaitCondition { lastVo() == "mediacodec" }
     assertEquals("mediacodec", lastVo())
   }
@@ -1716,8 +1737,8 @@ class MpvPlayerPluginTest {
       }
     }
 
-    invokeSetGpuVoRequirement(core, GpuVoPolicy.REASON_TONE_MAP, true)
-    invokeSetGpuVoRequirement(core, GpuVoPolicy.REASON_SHADERS, true)
+    core.setGpuVoRequirement(GpuVoPolicy.REASON_TONE_MAP, true)
+    core.setGpuVoRequirement(GpuVoPolicy.REASON_SHADERS, true)
 
     val logged = routes.toList()
     assertEquals(2, logged.size)

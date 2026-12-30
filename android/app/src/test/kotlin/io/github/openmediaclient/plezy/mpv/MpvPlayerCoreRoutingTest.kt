@@ -41,6 +41,22 @@ class MpvPlayerCoreRoutingTest {
   }
 
   @Test
+  fun `the cheap render tier saves default scaling switches for single-pass rendering`() {
+    val defaults = mapOf("correct-downscaling" to "yes", "linear-downscaling" to "yes", "sigmoid-upscaling" to "yes")
+
+    assertEquals(defaults, MpvPlayerCore.cheapRenderReplacements { defaults[it] })
+  }
+
+  @Test
+  fun `explicit render choices win even when set to the mpv default`() {
+    val defaults = mapOf("linear-downscaling" to "yes", "scale" to "lanczos", "dither" to "fruit")
+
+    val replaced = MpvPlayerCore.cheapRenderReplacements(setOf("linear-downscaling", "scale")) { defaults[it] }
+
+    assertEquals(mapOf("dither" to "fruit"), replaced)
+  }
+
+  @Test
   fun `the cheap render tier keeps a render option the user set`() {
     val replaced = MpvPlayerCore.cheapRenderReplacements { if (it == "scale") "ewa_lanczossharp" else null }
 

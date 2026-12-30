@@ -91,8 +91,8 @@ val extractMpvNatives = tasks.register<Sync>("extractMpvNatives") {
 }
 
 val media3Version = "1.11.0"
-val mpvFfmpegVersion = "8.0.1"
-val mpvFfmpegSourceSha256 = "679aa13a19415d5ddab91e580084e3ab20c963c8240001e5cbb955a97bdd81b1"
+val mpvFfmpegVersion = "8.0.4"
+val mpvFfmpegSourceSha256 = "6fd5700bee71496b796d6307b0bea69ce9886104d8e7fd6a7ba0717884ca6524"
 val mpvFfmpegSourceUrl = "https://github.com/FFmpeg/FFmpeg/archive/refs/tags/n$mpvFfmpegVersion.tar.gz"
 val mpvFfmpegDevelopmentDir = layout.buildDirectory.dir("libmpv-ffmpeg-development").get().asFile
 

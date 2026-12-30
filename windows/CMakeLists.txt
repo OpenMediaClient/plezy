@@ -1,10 +1,8 @@
 cmake_minimum_required(VERSION 3.19)
 project(plezy LANGUAGES CXX)
 
-# libmpv comes from our unified build repository
-# (https://github.com/edde746/mpv-build), which publishes per-commit,
-# content-addressed dev packages in the classic mpv-dev shape:
-# libmpv-2.dll, libmpv.dll.a and include/mpv/*.h at the archive root.
+# The verified mpv-build archive includes both libmpv and its required
+# Vulkan loader, including for ARM64 systems without a driver-supplied loader.
 # The asset name and checksum per arch are read from mpv-build.lock.json,
 # the single pin shared with Android and Linux (moved by
 # scripts/set_native_revision.sh). string(JSON ... GET) fails the configure
@@ -36,56 +34,7 @@ FetchContent_MakeAvailable(mpv_dev)
 set(MPV_INCLUDE_DIR "${mpv_dev_SOURCE_DIR}/include")
 set(MPV_LIB_DIR "${mpv_dev_SOURCE_DIR}")
 
-# The winbuild toolchain dynamically links the Khronos Vulkan loader (since
-# 2026-08, and true of our pinned build), so libmpv-2.dll hard-imports
-# vulkan-1.dll. On x64
-# the GPU driver normally installs the loader into System32, but
-# Windows-on-ARM Adreno drivers (and driverless x64 machines such as VMs)
-# do not ship it, which made the process fail before WinMain (#2110).
-# Bundle the LunarG-built loader next to the executable; without a Vulkan
-# ICD, gpu-api=auto falls back to D3D11 exactly as the old static loader
-# did.
-set(VULKAN_RT_VERSION "1.4.357.0")
-if(CMAKE_SYSTEM_PROCESSOR STREQUAL "ARM64")
-  set(VULKAN_RT_SLUG "warm")
-  set(VULKAN_RT_COMPONENTS "VulkanRT-ARM64-${VULKAN_RT_VERSION}-Components")
-  set(VULKAN_RT_DLL_SUBPATH "${VULKAN_RT_COMPONENTS}/vulkan-1.dll")
-  set(VULKAN_RT_SHA256 "0a51a619525e0c7a156125c4f80c4f591c494cef9ff59dc4481735779a9a280c")
-else()
-  set(VULKAN_RT_SLUG "windows")
-  set(VULKAN_RT_COMPONENTS "VulkanRT-X64-${VULKAN_RT_VERSION}-Components")
-  set(VULKAN_RT_DLL_SUBPATH "${VULKAN_RT_COMPONENTS}/x64/vulkan-1.dll")
-  set(VULKAN_RT_SHA256 "a14672efed15aafc7f5a16572d35cd3a3416eadf670aeee3cdf50ee32d5fbf83")
-endif()
-set(VULKAN_RT_DIR "${CMAKE_BINARY_DIR}/vulkan-runtime")
-if(NOT EXISTS "${VULKAN_RT_DIR}/vulkan-1.dll" OR NOT EXISTS "${VULKAN_RT_DIR}/VulkanRT-License.txt")
-  set(VULKAN_RT_ZIP "${VULKAN_RT_DIR}/vulkan-runtime-components.zip")
-  message(STATUS "Downloading Vulkan runtime (${VULKAN_RT_SLUG} ${VULKAN_RT_VERSION})...")
-  # sdk.lunarg.com rejects requests without a recognized User-Agent.
-  file(DOWNLOAD
-    "https://sdk.lunarg.com/sdk/download/${VULKAN_RT_VERSION}/${VULKAN_RT_SLUG}/vulkan-runtime-components.zip"
-    "${VULKAN_RT_ZIP}"
-    HTTPHEADER "User-Agent: curl/8.4.0"
-    EXPECTED_HASH SHA256=${VULKAN_RT_SHA256}
-    STATUS VULKAN_RT_DL_STATUS)
-  list(GET VULKAN_RT_DL_STATUS 0 VULKAN_RT_DL_RESULT)
-  if(NOT VULKAN_RT_DL_RESULT EQUAL 0)
-    message(FATAL_ERROR "Failed to download Vulkan runtime: ${VULKAN_RT_DL_STATUS}")
-  endif()
-  execute_process(
-    COMMAND "${CMAKE_COMMAND}" -E tar xf "${VULKAN_RT_ZIP}"
-    WORKING_DIRECTORY "${VULKAN_RT_DIR}"
-    RESULT_VARIABLE VULKAN_RT_EXTRACT_RESULT
-  )
-  if(NOT VULKAN_RT_EXTRACT_RESULT EQUAL 0)
-    message(FATAL_ERROR "Failed to extract Vulkan runtime archive")
-  endif()
-  file(RENAME "${VULKAN_RT_DIR}/${VULKAN_RT_DLL_SUBPATH}" "${VULKAN_RT_DIR}/vulkan-1.dll")
-  file(RENAME "${VULKAN_RT_DIR}/${VULKAN_RT_COMPONENTS}/VulkanRT-License.txt"
-    "${VULKAN_RT_DIR}/VulkanRT-License.txt")
-  file(REMOVE_RECURSE "${VULKAN_RT_DIR}/${VULKAN_RT_COMPONENTS}")
-  file(REMOVE "${VULKAN_RT_ZIP}")
-endif()
+set(MPV_RUNTIME_FILES "${MPV_LIB_DIR}/libmpv-2.dll" "${MPV_LIB_DIR}/vulkan-1.dll")
 
 # Fetch simdutf for SIMD-accelerated UTF-8 validation.
 # mpv strings are not guaranteed to be valid UTF-8; invalid bytes sent through
@@ -256,22 +205,17 @@ install(FILES "${AOT_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}"
   CONFIGURATIONS Profile;Release
   COMPONENT Runtime)
 
-# Install mpv DLL. Always re-copied: file(INSTALL) skips a destination whose
-# size and mtime match the source, and every pin's libmpv-2.dll is the same
-# 108,717,056 bytes with the archive's fixed 2019-12-31T23:00:00Z stamp
-# (DOWNLOAD_EXTRACT_TIMESTAMP above keeps it), so an incremental build over
-# an existing tree fetched the new pin and shipped the previous DLL. Same
-# pattern as the flutter_assets re-copy.
+# Archive timestamps are fixed. Force both DLLs to refresh on incremental
+# installs, even when their sizes match. Retire the old standalone license.
 install(CODE "
-  file(REMOVE \"${INSTALL_BUNDLE_LIB_DIR}/libmpv-2.dll\")
+  file(REMOVE
+    \"${INSTALL_BUNDLE_LIB_DIR}/libmpv-2.dll\"
+    \"${INSTALL_BUNDLE_LIB_DIR}/vulkan-1.dll\"
+    \"${INSTALL_BUNDLE_LIB_DIR}/VulkanRT-License.txt\")
   " COMPONENT Runtime)
-install(FILES "${MPV_LIB_DIR}/libmpv-2.dll"
+install(FILES ${MPV_RUNTIME_FILES}
   DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
   COMPONENT Runtime)
-
-# Install the Vulkan loader (and its license) next to the executable so the
-# hard import in libmpv-2.dll resolves on machines whose GPU driver does not
-# provide vulkan-1.dll.
-install(FILES "${VULKAN_RT_DIR}/vulkan-1.dll" "${VULKAN_RT_DIR}/VulkanRT-License.txt"
-  DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
+install(DIRECTORY "${MPV_LIB_DIR}/licenses/"
+  DESTINATION "${INSTALL_BUNDLE_LIB_DIR}/licenses/mpv"
   COMPONENT Runtime)

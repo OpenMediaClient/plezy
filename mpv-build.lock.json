@@ -2,80 +2,80 @@
   "artifacts": {
     "android": {
       "aar": {
-        "asset": "mpv-android-8416a577eff7.aar",
-        "checksum": "601870b5675c5ea93f44d86b348d6adc506be4603d8dca584c0122a5a7b06a23",
-        "key": "8416a577eff7"
+        "asset": "mpv-android-da1911a063fd.aar",
+        "checksum": "eed9b4d065b591e653da34c4118ff6883eee83fbd971ac66e8872168d02c042b",
+        "key": "da1911a063fd"
       },
-      "assetBase": "https://github.com/OpenMediaClient/mpv-build/releases/download/binaries-1b5003d837f7",
+      "assetBase": "https://github.com/OpenMediaClient/mpv-build/releases/download/binaries-6465a9fb85c3",
       "symbols": {
         "arm64-v8a": {
-          "asset": "mpv-android-8416a577eff7-arm64-v8a-symbols.zip",
-          "checksum": "8a228752b072578308047b4cc9c123251a89465e9bc8fe30c06f03d17e8f2b58"
+          "asset": "mpv-android-da1911a063fd-arm64-v8a-symbols.zip",
+          "checksum": "efee6404b34ebd937244d8821e1b09547f6df5e018a3f0106e17d5a33f082339"
         },
         "armeabi-v7a": {
-          "asset": "mpv-android-8416a577eff7-armeabi-v7a-symbols.zip",
-          "checksum": "2e55a73574ad95772be74091d340444a5e1f586604d33b5028ba9d53059f48c7"
+          "asset": "mpv-android-da1911a063fd-armeabi-v7a-symbols.zip",
+          "checksum": "153417d060f86dbc988eb7c27eef1906e99dfb7c13a8327bcad2c566ff2dad94"
         },
         "x86": {
-          "asset": "mpv-android-8416a577eff7-x86-symbols.zip",
-          "checksum": "f38056a6ee1aa0a16b1cfdb6ed33897babbe86dcb5fe126c81fd92c5581de1bd"
+          "asset": "mpv-android-da1911a063fd-x86-symbols.zip",
+          "checksum": "1e5c83ddfd2a3fa8d408fb35bca4a391c076e41794011eae6544115fe111a801"
         },
         "x86_64": {
-          "asset": "mpv-android-8416a577eff7-x86_64-symbols.zip",
-          "checksum": "38d1273a46d7b7a4da42833cb732189c1a139dd1a95a5996fddf46f5fff4c7e7"
+          "asset": "mpv-android-da1911a063fd-x86_64-symbols.zip",
+          "checksum": "b9048b2fa642d6cb4a881c07122d7757530f978085b540d311104ccf177d0d50"
         }
       }
     },
     "linux": {
-      "assetBase": "https://github.com/OpenMediaClient/mpv-build/releases/download/binaries-1b5003d837f7",
+      "assetBase": "https://github.com/OpenMediaClient/mpv-build/releases/download/binaries-6465a9fb85c3",
       "assets": {
         "aarch64": {
-          "asset": "libmpv-linux-d02dff518be0-aarch64.tar.zst",
-          "checksum": "4cb6ce6e4c9e39276068b0c693a60d1b30d2f3662f9c227f1ff9da7e3255f0b4"
+          "asset": "libmpv-linux-38402dac942d-aarch64.tar.zst",
+          "checksum": "164e6b8e1a465ad9ee3f0e3bfe9e9d1ecdf2f204e60e34697d47eca26465bdbf"
         },
         "x86_64": {
-          "asset": "libmpv-linux-d02dff518be0-x86_64.tar.zst",
-          "checksum": "f83082a3d82a39aefdbfadd88253b4cd3ee5ac97fcc7e6e54144daf6c182ef28"
+          "asset": "libmpv-linux-38402dac942d-x86_64.tar.zst",
+          "checksum": "43338a223c1ec4c2f5f0b808f485efac5bf53e3a0ad3b16e770e30c8b7609578"
         }
       },
-      "key": "d02dff518be0",
+      "key": "38402dac942d",
       "symbols": {
         "aarch64": {
-          "asset": "libmpv-linux-d02dff518be0-aarch64-symbols.zip",
-          "checksum": "b5787a1a0ee3b831b5082f570606d1c31f2af9ee632428dd3288575c3ba539c6"
+          "asset": "libmpv-linux-38402dac942d-aarch64-symbols.zip",
+          "checksum": "73d3158e6f90758ed2f70f8145b01bd850939ccd89136a362650992b112f7c82"
         },
         "x86_64": {
-          "asset": "libmpv-linux-d02dff518be0-x86_64-symbols.zip",
-          "checksum": "b561dee24dc969770ffc5a16c95baa01f9d7b21a6fb67617715d69ec81d69342"
+          "asset": "libmpv-linux-38402dac942d-x86_64-symbols.zip",
+          "checksum": "e3a7b863ae5fe61f48bc87c678e4439f579c0feb08cc46a34cc1b8afd5bf18a9"
         }
       }
     },
     "windows": {
-      "assetBase": "https://github.com/OpenMediaClient/mpv-build/releases/download/binaries-1b5003d837f7",
+      "assetBase": "https://github.com/OpenMediaClient/mpv-build/releases/download/binaries-6465a9fb85c3",
       "assets": {
         "aarch64": {
-          "asset": "libmpv-windows-d0d5f82d20f7-aarch64.zip",
-          "checksum": "255632e560514a32d51644c0b7ee7ac4852136005154c89e52bc8cae93ae3bc0"
+          "asset": "libmpv-windows-4595f17e3bbc-aarch64.zip",
+          "checksum": "53b7b47dc28c6a73066d6efdd745c6a2932f3ff2c9d7e40ec264a5d634a83841"
         },
         "x86_64": {
-          "asset": "libmpv-windows-d0d5f82d20f7-x86_64.zip",
-          "checksum": "2a18c91966b9ba77e38b5eb5e3cf386f8c6b3602ae2bb2646d631ba2fc8515ef"
+          "asset": "libmpv-windows-4595f17e3bbc-x86_64.zip",
+          "checksum": "0c173ab38509b33821c5d745616f5c7b00cfb5748a129e22f3d352d5afdda494"
         }
       },
-      "key": "d0d5f82d20f7",
+      "key": "4595f17e3bbc",
       "symbols": {
         "aarch64": {
-          "asset": "libmpv-windows-d0d5f82d20f7-aarch64-symbols.zip",
-          "checksum": "ad3f659d6985cb0501cac60ef8e63f454aac50ca7950ba112614d94e99f8d8fb"
+          "asset": "libmpv-windows-4595f17e3bbc-aarch64-symbols.zip",
+          "checksum": "f31109d48b25d0868aea0d20d38ecb5ba52c99d0d1ed97977c3bf71f35f39809"
         },
         "x86_64": {
-          "asset": "libmpv-windows-d0d5f82d20f7-x86_64-symbols.zip",
-          "checksum": "1296053ae32a10619cbcca1d5dc43f40dc82b9e96e15f29ee2c0aeec8af9dd38"
+          "asset": "libmpv-windows-4595f17e3bbc-x86_64-symbols.zip",
+          "checksum": "ad65d31b96cd452481484fdf42b733b28f251d55f961978c7825a2d4cd611678"
         }
       }
     }
   },
-  "commit": "132c36e5a276dbcd9de5a086652d6301a9566d04",
+  "commit": "aaa7b027cfb2dfd250c0cb701b05a346d6a8aac2",
   "formatVersion": 1,
   "repo": "OpenMediaClient/mpv-build"
 }
