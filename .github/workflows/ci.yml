@@ -383,7 +383,7 @@ jobs:
     needs: changes
     # Disabled because fuck apple.
     if: ${{ false }}
-    runs-on: macos-26
+    runs-on: xcode-27
     permissions:
       contents: read
     strategy:
