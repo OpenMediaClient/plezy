@@ -44,10 +44,11 @@ extension _VideoPlayerEpisodeNavigationMethods on VideoPlayerScreenState {
   /// the VOD fallback is unreachable here by construction.
   Future<void> _navigateToPreviousItem() => widget.isLive ? _switchLiveChannel(-1) : _restartOrPlayPrevious();
 
-  Future<void> _playNext() async {
-    if (!_canNavigateMediaItems()) return;
+  Future<void> _playNext({bool automatic = false}) async {
+    if (automatic ? !_canAutoAdvance() : !_canNavigateMediaItems()) return;
     if (!mounted) return;
-    if (_episode.next == null || _episode.isLoadingNext) return;
+    final next = _episode.next;
+    if (next == null || _episode.isLoadingNext) return;
 
     // EOF-driven advances (prompt confirm, auto-play countdown, PiP) run with
     // the completion latch set; a mid-episode Next press does not. Captured
@@ -65,7 +66,32 @@ extension _VideoPlayerEpisodeNavigationMethods on VideoPlayerScreenState {
       _episode.showPlayNextDialog = false;
     });
 
-    final outcome = await _navigateToEpisode(_episode.next!);
+    final room = _followedRoom();
+    if (room != null && !room.isHost) {
+      final epoch = room.room?.epoch;
+      // Decide before opening the file, when an empty cache cannot yet
+      // benefit from the controls' first-frame refresh.
+      final extras = await VideoControlsPlaybackExtrasLoader(
+        metadata: next,
+        database: context.read<AppDatabase>(),
+        client: context.tryGetMediaClientForServer(serverIdOrNull(next.serverId)),
+      ).load(forceRefresh: true).timeout(const Duration(seconds: 2), onTimeout: () => null);
+      if (!mounted) return;
+      if (_followedRoom() != room || room.room?.epoch != epoch || !room.canSetMedia) {
+        _clearEpisodeLoadingFlags();
+        return;
+      }
+      // Only the sender can include skip times. Without local markers,
+      // let the host finish this item and share the next one instead.
+      if (extras == null || !extras.markers.any((m) => m.type == 'intro' || m.isCredits)) {
+        _clearEpisodeLoadingFlags();
+        room.endMedia();
+        return;
+      }
+      room.prepareGuestNext(next, extras);
+    }
+
+    final outcome = await _navigateToEpisode(next, automatic: automatic);
     if (outcome == MediaReloadOutcome.failed) {
       _presentPlayNextRetryPrompt(wasAtCompletion: wasAtCompletion);
     }
@@ -139,7 +165,7 @@ extension _VideoPlayerEpisodeNavigationMethods on VideoPlayerScreenState {
   /// in-place swap (previous session still on screen) from rejected or
   /// superseded attempts. The screen-replacement fallback reports
   /// [MediaReloadOutcome.rejected]: no in-place reload ran.
-  Future<MediaReloadOutcome> _navigateToEpisode(MediaItem episodeMetadata) async {
+  Future<MediaReloadOutcome> _navigateToEpisode(MediaItem episodeMetadata, {bool automatic = false}) async {
     _episode.lastReloadFailureReason = null;
     final currentPlayer = player;
     if (currentPlayer == null) {
@@ -187,6 +213,7 @@ extension _VideoPlayerEpisodeNavigationMethods on VideoPlayerScreenState {
             );
       return await _reloadMediaInPlace(
         metadata: episodeMetadata,
+        automatic: automatic,
         selectedMediaIndex: _effectiveSelectedMediaIndex,
         selectedMediaSourceId: null,
         preferredVersionSignature: currentVersionSignature,

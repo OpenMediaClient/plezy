@@ -2,23 +2,29 @@ part of '../video_controls.dart';
 
 extension _PlexVideoControlsMarkerMethods on _PlexVideoControlsState {
   void _listenToPosition() {
+    final room = context.read<WatchTogetherProvider?>();
+    if (room != null) bindListenable(room, _syncCurrentMarkerForCurrentPosition);
     _positionSubscription = widget.player.streams.position.listen((position) {
       _syncCurrentMarkerForPosition(position);
     });
   }
 
   void _syncCurrentMarkerForCurrentPosition() {
+    final shared = _isLoadingExtras
+        ? null
+        : context.read<WatchTogetherProvider?>()?.sharedMarkersFor(widget.player, widget.metadata, _markers);
+    _effectiveMarkers = shared == null || shared.isEmpty ? _markers : [..._markers, ...shared];
     _syncCurrentMarkerForPosition(widget.player.state.position);
   }
 
   void _syncCurrentMarkerForPosition(Duration position) {
-    if (!_hasRenderedFirstFrame || _markers.isEmpty || !_markersLoaded) {
+    if (!_hasRenderedFirstFrame || _effectiveMarkers.isEmpty || !_markersLoaded) {
       _clearCurrentMarker();
       return;
     }
 
     MediaMarker? foundMarker;
-    for (final marker in _markers) {
+    for (final marker in _effectiveMarkers) {
       // An Off marker kind plays through as if the server had sent no marker.
       if (_skipModeFor(marker) == SkipMarkerMode.off) continue;
       // Credits that run to the end skip to the next item or end this one;

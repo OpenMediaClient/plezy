@@ -327,7 +327,7 @@ class WatchMediaSection extends StatelessWidget {
         if (media == null) ...[
           Text(t.watchTogether.nothingPlaying, style: theme.textTheme.titleMedium),
           Text(
-            provider.isHost ? t.watchTogether.nothingPlayingHost : t.watchTogether.nothingPlayingGuest,
+            provider.canSetMedia ? t.watchTogether.nothingPlayingHost : t.watchTogether.nothingPlayingGuest,
             style: _muted(context, theme.textTheme.bodySmall),
           ),
         ] else ...[

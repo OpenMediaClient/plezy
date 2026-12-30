@@ -622,8 +622,7 @@ class PlexVideoControls extends StatefulWidget {
   /// Whether the user can control playback (false in host-only mode for non-host).
   final bool canControl;
 
-  /// Whether the user may choose another queue item or episode. Watch
-  /// Together guests never own this capability, even in anyone-control mode.
+  /// Whether the user may choose another queue item or episode.
   final bool canNavigateMediaItems;
 
   /// Notifier for whether first video frame has rendered (shows loading state when false).
@@ -873,6 +872,7 @@ class _PlexVideoControlsState extends State<PlexVideoControls>
   /// Latched for the whole Back press; see [_handleLocalPlayerNavigationKeyEvent].
   bool _skipMarkerOwnsBackPress = false;
   late List<MediaMarker> _markers = widget.initialMarkers ?? [];
+  late List<MediaMarker> _effectiveMarkers = _markers;
   late bool _markersLoaded = widget.initialMarkers != null;
   // Playback state subscription for auto-hide timer
   StreamSubscription<bool>? _playingSubscription;

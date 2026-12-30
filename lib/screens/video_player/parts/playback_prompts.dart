@@ -60,7 +60,7 @@ extension _VideoPlayerPlaybackPromptMethods on VideoPlayerScreenState {
       sleepTimerService.notifyVideoCompleted();
       return;
     }
-    if (!_canNavigateMediaItems()) {
+    if (!_canAutoAdvance()) {
       _logVideoCompleted('cannotNavigate');
       if (!_episode.completionLatch.triggered) _episode.completionLatch.latch();
       return;
@@ -117,7 +117,7 @@ extension _VideoPlayerPlaybackPromptMethods on VideoPlayerScreenState {
       // hidden in PiP and waits for the viewer to come back (#3150).
       if (autoPlayEnabled && (skipAutoPlayCountdown || countdownSeconds == 0 || PipService().isPipActive.value)) {
         _logVideoCompleted('action=presentNext autoplay');
-        unawaited(_playNext());
+        unawaited(_playNext(automatic: true));
         return;
       }
 
@@ -181,10 +181,10 @@ extension _VideoPlayerPlaybackPromptMethods on VideoPlayerScreenState {
   }
 
   void _startAutoPlayTimer() {
-    if (!_canNavigateMediaItems()) return;
+    if (!_canAutoAdvance()) return;
     _episode.autoPlayTimer?.cancel();
     _episode.autoPlayTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!mounted) {
+      if (!mounted || !_canAutoAdvance()) {
         timer.cancel();
         return;
       }
@@ -197,7 +197,7 @@ extension _VideoPlayerPlaybackPromptMethods on VideoPlayerScreenState {
       _episode.autoPlayCountdown.value = nextCountdown;
       if (nextCountdown <= 0) {
         timer.cancel();
-        _playNext();
+        _playNext(automatic: true);
       }
     });
   }
@@ -238,7 +238,7 @@ extension _VideoPlayerPlaybackPromptMethods on VideoPlayerScreenState {
   /// off, or in a Watch Together session) the prompt waits for a manual
   /// retry.
   void _presentPlayNextRetryPrompt({required bool wasAtCompletion}) async {
-    if (!mounted || !_canNavigateMediaItems()) return;
+    if (!mounted || !_canAutoAdvance()) return;
     if (_episode.isLoadingNext || _episode.showPlayNextDialog || _showStillWatchingPrompt) return;
 
     // Capture keyboard mode before the async gap, same as _onVideoCompleted.
@@ -284,7 +284,7 @@ extension _VideoPlayerPlaybackPromptMethods on VideoPlayerScreenState {
   /// (TV background suspend restore), resuming its countdown where it held;
   /// a countdown of -1 means auto-play was off and the prompt waits.
   Future<void> _restorePlayNextPrompt({required int countdown}) async {
-    if (!mounted || !_canNavigateMediaItems()) return;
+    if (!mounted || !_canAutoAdvance()) return;
     if (_episode.isLoadingNext || _episode.showPlayNextDialog || _showStillWatchingPrompt) return;
 
     // The restored stream sits at the finished episode's end; its EOF must

@@ -17,20 +17,28 @@ extension _PlexVideoControlsPlaybackExtrasMethods on _PlexVideoControlsState {
     // a lint trigger and can crash if the widget unmounts mid-load.
     final client = serverId != null ? context.tryGetMediaClientForServer(ServerId(serverId)) : null;
     final database = context.read<AppDatabase>();
+    final room = context.read<WatchTogetherProvider?>();
 
     try {
-      final extras = await VideoControlsPlaybackExtrasLoader(
-        metadata: metadata,
-        database: database,
-        client: client,
-      ).load(forceRefresh: forceRefresh);
+      final extras =
+          room?.takeGuestNextExtras(metadata) ??
+          await VideoControlsPlaybackExtrasLoader(
+            metadata: metadata,
+            database: database,
+            client: client,
+          ).load(forceRefresh: forceRefresh);
       // Discard stale responses — the item may have swapped mid-flight.
-      if (extras != null && mounted && widget.metadata.globalKey == loadKey) {
-        _applyPlaybackExtras(extras);
+      if (!mounted || widget.metadata.globalKey != loadKey) return;
+      if (extras != null) _applyPlaybackExtras(extras);
+      _markersLoaded = true;
+      // Leave an empty cache hit pending for the controls' first-frame retry.
+      if (forceRefresh || _hasRenderedFirstFrame || _chapters.isNotEmpty || _markers.isNotEmpty) {
+        room?.setLocalMarkers(metadata, _markers);
       }
     } finally {
       if (_extrasLoadKey == loadKey) _isLoadingExtras = false;
     }
+    _syncCurrentMarkerForCurrentPosition();
   }
 
   void _applyPlaybackExtras(PlaybackExtras extras) {
@@ -39,8 +47,6 @@ extension _PlexVideoControlsPlaybackExtrasMethods on _PlexVideoControlsState {
       _chapters = extras.chapters;
       _markers = extras.markers;
       _chaptersLoaded = true;
-      _markersLoaded = true;
     });
-    _syncCurrentMarkerForCurrentPosition();
   }
 }

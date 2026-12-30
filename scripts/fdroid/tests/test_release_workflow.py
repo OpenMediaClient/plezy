@@ -175,13 +175,15 @@ class ReleaseWorkflowTest(unittest.TestCase):
         root = Path(__file__).resolve().parents[3]
         workflow = yaml.load((root / '.github/workflows/build.yml').read_text(encoding='utf-8'), Loader=yaml.BaseLoader)
         jobs = workflow['jobs']
-        platforms = {'build-android', 'build-ios', 'build-macos', 'build-windows', 'build-linux'}
+        apple = {'build-ios', 'build-macos'}
+        other_platforms = {'build-android', 'build-windows', 'build-linux'}
         dependencies = {
             'sanity-checks': {'validate-trusted-ref'},
-            **{job: {'sanity-checks'} for job in platforms},
+            **{job: {'validate-trusted-ref'} for job in apple},
+            **{job: {'sanity-checks'} for job in other_platforms},
             'package-windows': {'build-windows'},
             'package-rpm': {'validate-trusted-ref', 'build-linux'},
-            'create-release': platforms | {'validate-trusted-ref', 'sanity-checks', 'package-windows', 'package-rpm'},
+            'create-release': apple | other_platforms | {'validate-trusted-ref', 'sanity-checks', 'package-windows', 'package-rpm'},
         }
         for job, expected in dependencies.items():
             with self.subTest(job=job):
@@ -189,6 +191,8 @@ class ReleaseWorkflowTest(unittest.TestCase):
                 self.assertEqual({needs} if isinstance(needs, str) else set(needs), expected)
 
         self.assertEqual(jobs['create-release']['if'], "${{ inputs.release_tag != '' }}")
+        self.assertEqual(jobs['sanity-checks']['if'],
+                         '${{ inputs.build_android || inputs.build_windows || inputs.build_linux }}')
 
     def test_pr_jobs_use_the_required_check_names(self) -> None:
         root = Path(__file__).resolve().parents[3]
