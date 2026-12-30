@@ -254,7 +254,7 @@ jobs:
   build-macos:
     needs: validate-trusted-ref
     if: ${{ inputs.build_macos }}
-    runs-on: xcode-27
+    runs-on: macos-26
     env:
       USE_DEVELOPER_ID: ${{ secrets.MACOS_CERTIFICATE_BASE64 != '' }}
       USE_NOTARIZATION: ${{ secrets.APPLE_ID != '' }}
