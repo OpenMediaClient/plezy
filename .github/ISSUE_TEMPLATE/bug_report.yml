@@ -63,12 +63,9 @@ body:
       description: Which platform(s) are affected?
       multiple: true
       options:
-        - iOS
         - Android
         - Windows
-        - macOS
         - Android TV
-        - tvOS
         - Linux
     validations:
       required: true
@@ -91,7 +88,7 @@ body:
     attributes:
       label: Device Information
       description: What device are you using?
-      placeholder: e.g., iPhone 14 Pro, Pixel 7, Chrome on macOS
+      placeholder: e.g., Pixel 7, NVIDIA Shield TV, Windows 11 PC
     validations:
       required: true
 

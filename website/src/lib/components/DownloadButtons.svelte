@@ -1,9 +1,7 @@
 <script lang="ts">
-  import AppleIcon from "~icons/simple-icons/apple";
   import AndroidIcon from "~icons/simple-icons/android";
   import LinuxIcon from "~icons/devicon-plain/linux";
   import ChevronDownIcon from "~icons/heroicons/chevron-down-solid";
-  import PhoneIcon from "~icons/heroicons/device-phone-mobile-solid";
   import WindowsIcon from "./WindowsIcon.svelte";
   import { ANDROID_INSTALL_URL, linuxArchitectures, releaseAsset } from "#lib/content/downloads.ts";
 
@@ -83,18 +81,6 @@
       <WindowsIcon />
       Windows
     </a>
-
-    <div class="apple-buttons">
-      <a href={releaseAsset("plezy-macos.dmg")} class="desktop-button">
-        <AppleIcon />
-        macOS
-      </a>
-
-      <a href="https://github.com/OpenMediaClient/plezy/blob/main/README.md#ios-and-apple-tv" class="desktop-button">
-        <PhoneIcon />
-        iOS / Apple TV
-      </a>
-    </div>
   </div>
 </div>
 
@@ -110,11 +96,6 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
-  }
-
-  .apple-buttons {
-    display: flex;
-    gap: inherit;
   }
 
   .android-button,
@@ -269,8 +250,7 @@
 
   @media (max-width: 460px) {
     .android-button,
-    .desktop-button,
-    .apple-buttons {
+    .desktop-button {
       flex: 1 1 auto;
     }
   }

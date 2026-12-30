@@ -9,7 +9,7 @@
   import { ANDROID_INSTALL_URL, SITE_URL } from '#lib/content/downloads.ts';
 
   const title = "Plezy - A Beautiful Plex & Jellyfin Client";
-  const description = "Plezy is a beautiful client for Plex and Jellyfin, available on iOS, Android, Android TV, tvOS, Windows, macOS, and Linux. HDR, Dolby Vision, offline downloads, and more.";
+  const description = "Plezy is a beautiful client for Plex and Jellyfin, available on Android, Android TV, Windows, and Linux. HDR, Dolby Vision, offline downloads, and more.";
   const url = `${SITE_URL}/`;
 
   const softwareAppSchema = {
@@ -19,7 +19,7 @@
     "description": description,
     "url": url,
     "applicationCategory": "MultimediaApplication",
-    "operatingSystem": "iOS, Android, Android TV, tvOS, Windows, macOS, Linux",
+    "operatingSystem": "Android, Android TV, Windows, Linux",
     "offers": [
       {
         "@type": "Offer",

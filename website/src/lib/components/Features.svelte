@@ -1,7 +1,6 @@
 <script lang="ts">
   import ScrollReveal from "./ScrollReveal.svelte";
   import SectionHeader from "./SectionHeader.svelte";
-  import AppleIcon from "~icons/simple-icons/apple";
   import GooglePlayIcon from "~icons/simple-icons/googleplay";
   import LinuxIcon from "~icons/devicon-plain/linux";
   import AniListIcon from "~icons/simple-icons/anilist";
@@ -86,12 +85,6 @@
       <div class="flat-card feature-card cross-card">
         <p class="card-title with-gap">Cross-Platform</p>
         <div class="platform-list">
-          <div class="platform-row">
-            <div class="platform-icon-box">
-              <AppleIcon />
-            </div>
-            <span>iOS &middot; macOS &middot; tvOS</span>
-          </div>
           <div class="platform-row">
             <div class="platform-icon-box">
               <GooglePlayIcon />

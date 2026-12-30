@@ -7,27 +7,17 @@
 # produced it, so the artifacts for any commit stay downloadable forever and
 # are never overwritten. A commit, not a semver tag, is therefore the unit
 # Plezy pins: picking up an mpv or FFmpeg patch no longer requires cutting a
-# release upstream, and the pin names the exact bytes we ship on every
-# platform, not just Apple.
+# release upstream.
 #
-# Ten tracked files carry that pin and must move together:
-#   <p>/Runner.xcodeproj/project.pbxproj                                  the requirement
-#   <p>/Runner.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/...      the SwiftPM lock
-#   <p>/Runner.xcworkspace/xcshareddata/swiftpm/Package.resolved           Xcode's duplicate lock
-# for p in ios, macos, tvos, plus the root mpv-build.lock.json. The duplicate
-# SwiftPM locks are not redundant to us: scripts/checks/check_apple_spm_locks.py
-# fails the build when a pair drifts, and tvos/scripts/test_wire_mpv.rb asserts
-# all ten sites name one commit. android/gradle/verification-metadata.xml moves
-# with them: it repeats the lock's mpv-android sha256 for Gradle's dependency
-# verification, which checks the AAR wherever Gradle resolves it.
-#
-# mpv-build.lock.json is how the non-Apple platforms consume the same pin.
+# Android, Linux and Windows consume mpv-build.lock.json. Gradle verification
+# metadata must move with it because Gradle checks the AAR's SHA-256 whenever
+# it resolves the dependency. The legacy Apple projects stay at their old pins.
 # JSON cannot carry comments, so its schema lives here:
 #
 #   {
 #     "formatVersion": 1,
 #     "repo": "OpenMediaClient/mpv-build", the GitHub repo the commit lives in
-#     "commit": "<full-40-char-sha>",       must equal the nine Apple pin sites
+#     "commit": "<full-40-char-sha>",       source of the published manifests
 #     "artifacts": {                        one entry per published non-apple group
 #       "android": {                        the mpv-android library (artifacts.json's
 #                                           mpv-android entry), resolved by Gradle
@@ -96,23 +86,7 @@
 # The pin names a repository as well as a commit. The target repo is derived
 # from the source actually used: a GitHub --repo URL names it directly, a
 # local checkout is asked for its origin remote, and anything else falls back
-# to OpenMediaClient/mpv-build. When the target differs from the repo the pin sites
-# currently carry (e.g. the first flip away from edde746/MPVKit), the same
-# all-or-nothing pass also rewrites each pbxproj repositoryURL and the
-# package-name comments Xcode derives from it, and each Package.resolved
-# location plus the identity SwiftPM derives from the URL's last path
-# component.
-#
-# Rerunning with the same sha is a no-op and says so. Edits to the Apple pin
-# sites are targeted text replacements on purpose: `plutil -convert`
-# round-trips would reformat an entire pbxproj, and re-serializing
-# Package.resolved would churn every unrelated pin. Each file must match
-# exactly once; anything else aborts before a byte is written -- the lock file
-# included. The locks name the new revision, but no local SwiftPM mirror
-# fetches it on its own: a macOS Flutter build resolves with
-# `-skipPackageUpdates` and aborts with "could not find the commit <sha>"
-# until the mirror catches up. Run scripts/refresh_apple_spm.sh afterwards (or
-# open the project in Xcode once).
+# to OpenMediaClient/mpv-build. Rerunning with the same SHA is a no-op.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -261,45 +235,14 @@ echo "reading manifests for ${REVISION:0:12} from $SOURCE"
 fetch_manifest artifacts.json
 fetch_manifest versions.json
 
-# ---- collect the Apple pin sites ------------------------------------------
-
-PROJECTS=()
-LOCKS=()
-MISSING=()
-for platform in ios macos tvos; do
-  PROJECTS+=("$platform/Runner.xcodeproj/project.pbxproj")
-  LOCKS+=("$platform/Runner.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved")
-  LOCKS+=("$platform/Runner.xcworkspace/xcshareddata/swiftpm/Package.resolved")
-done
-
-for target in "${PROJECTS[@]}" "${LOCKS[@]}"; do
-  if [ ! -f "$target" ]; then
-    MISSING+=("$target")
-  fi
-done
-# Gradle's verification metadata is written whole, into the Android build's
-# gradle/ directory.
 if [ ! -d android/gradle ]; then
-  MISSING+=("android/gradle/")
-fi
-if [ "${#MISSING[@]}" -gt 0 ]; then
-  echo "error: missing native pin site(s); refusing to run:" >&2
-  printf '  %s\n' "${MISSING[@]}" >&2
+  echo "error: missing android/gradle/ for dependency verification metadata" >&2
   exit 1
 fi
 
 MPV_BUILD_REVISION="$REVISION" MPV_BUILD_MANIFEST_DIR="$MANIFEST_DIR" MPV_BUILD_REPO="$TARGET_REPO" \
-  python3 - "${#PROJECTS[@]}" "${PROJECTS[@]}" "${LOCKS[@]}" <<'PY'
-"""Rewrite the native requirement, SwiftPM pins, mpv-build.lock.json and
-Gradle's verification metadata.
-
-Every file is parsed and rewritten in memory first; nothing is written unless
-all nine Apple edits are unambiguous and the lock can be derived completely,
-so a malformed file can never leave the pin half-moved. When the target repo
-differs from the one the pin sites carry, the pbxproj repositoryURL and its
-package-name comments, the Package.resolved location, and the identity SwiftPM
-derives from the URL move in the same pass.
-"""
+  python3 - <<'PY'
+"""Validate both manifests before writing the native lock and Gradle metadata."""
 
 from __future__ import annotations
 
@@ -311,120 +254,20 @@ from pathlib import Path
 
 revision = os.environ["MPV_BUILD_REVISION"]
 manifest_dir = Path(os.environ["MPV_BUILD_MANIFEST_DIR"])
-project_count = int(sys.argv[1])
-projects = sys.argv[2 : 2 + project_count]
-locks = sys.argv[2 + project_count :]
-
 LOCK_PATH = "mpv-build.lock.json"
 VERIFICATION_PATH = "android/gradle/verification-metadata.xml"
 # artifacts.json's Android entry Plezy consumes; the group's per-ABI tarballs
 # are the AAR's own inputs.
 ANDROID_LIBRARY = "mpv-android"
 LOCK_REPO = os.environ["MPV_BUILD_REPO"]
-TARGET_URL = f"https://github.com/{LOCK_REPO}"
-# Xcode names the package after the URL's last path component; SwiftPM
-# lowercases that same component into the pin identity.
-TARGET_NAME = LOCK_REPO.rsplit("/", 1)[-1]
-TARGET_IDENTITY = TARGET_NAME.lower()
-LEGACY_IDENTITY = "mpvkit"  # the pre-flip edde746/MPVKit pin
-ACCEPTED_IDENTITIES = {LEGACY_IDENTITY, TARGET_IDENTITY}
 EXPECTED_GROUPS = ("android", "linux", "windows")
 KEY_RE = re.compile(r"\A[0-9a-f]{12}\Z")
 CHECKSUM_RE = re.compile(r"\A[0-9a-f]{64}\Z")
-
-
-def url_identity(url: str) -> str:
-    """The identity SwiftPM derives from a repository URL."""
-    tail = url.rstrip("/")
-    if tail.endswith(".git"):
-        tail = tail[:-4]
-    return tail.rsplit("/", 1)[-1].lower()
-
-
-# The `*/ = {` suffix is what makes this anchor unique: the same comment appears
-# in packageReferences lists and product dependencies, but only the object
-# definition opens a brace. The package name is not anchored -- it tracks the
-# repo and moves with it -- so matches are filtered by the URL's identity.
-PACKAGE_REFERENCE = re.compile(
-    r'/\* XCRemoteSwiftPackageReference "(?P<name>[^"]+)" \*/ = \{\n'
-    r"(?:[^\n]*\n)*?"
-    r'[\t ]*repositoryURL = "(?P<url>[^"]+)";\n'
-    r"(?:[^\n]*\n)*?"
-    r"(?P<indent>[\t ]*)requirement = \{\n"
-    r"(?P<body>(?:[^\n]*\n)*?)"
-    r"(?P=indent)\};\n"
-)
-PIN = re.compile(
-    r'"identity"[ \t]*:[ \t]*"(?P<identity>[^"]+)",\n'
-    r"(?:[^\n]*\n)*?"
-    r'[ \t]*"location"[ \t]*:[ \t]*"(?P<url>[^"]+)",\n'
-    r"(?:[^\n]*\n)*?"
-    r'(?P<indent>[ \t]*)"state"[ \t]*:[ \t]*\{\n'
-    r"(?P<body>(?:[^\n]*\n)*?)"
-    r"(?P=indent)\}"
-)
 
 errors: list[str] = []
 notes: list[str] = []
 writes: list[tuple[str, str]] = []
 unchanged: list[str] = []
-
-
-def sole_pin(pattern: re.Pattern[str], text: str, path: str) -> re.Match[str] | None:
-    """The one match that is the native pin, judged by its URL's identity."""
-    matches = [
-        match
-        for match in pattern.finditer(text)
-        if url_identity(match.group("url")) in ACCEPTED_IDENTITIES
-    ]
-    if len(matches) != 1:
-        errors.append(f"{path}: expected exactly 1 native pin, found {len(matches)}")
-        return None
-    return matches[0]
-
-
-def splice(text: str, match: re.Match[str], replacements: list[tuple[str, str]]) -> str:
-    """text with each named group's matched span replaced by new content."""
-    parts = []
-    cursor = 0
-    for group, new in sorted(replacements, key=lambda item: match.start(item[0])):
-        start, end = match.span(group)
-        parts.append(text[cursor:start])
-        parts.append(new)
-        cursor = end
-    parts.append(text[cursor:])
-    return "".join(parts)
-
-
-def check_lock_schema(path: str, text: str) -> bool:
-    try:
-        payload = json.loads(text)
-    except json.JSONDecodeError as error:
-        errors.append(f"{path}: not valid JSON ({error})")
-        return False
-    version = payload.get("version") if isinstance(payload, dict) else None
-    if version not in (2, 3):
-        errors.append(f"{path}: unsupported SwiftPM lock schema version {version!r}")
-        return False
-    pins = payload.get("pins")
-    if not isinstance(pins, list):
-        errors.append(f"{path}: missing pins array")
-        return False
-    pin = next(
-        (
-            item
-            for item in pins
-            if isinstance(item, dict) and item.get("identity") in ACCEPTED_IDENTITIES
-        ),
-        None,
-    )
-    if pin is None:
-        errors.append(f"{path}: no native pin")
-        return False
-    if pin.get("kind") != "remoteSourceControl":
-        errors.append(f"{path}: native pin is {pin.get('kind')!r}, expected remoteSourceControl")
-        return False
-    return True
 
 
 def load_manifest(name: str, label: str) -> dict | None:
@@ -561,7 +404,7 @@ def build_lock() -> dict | None:
     artifacts: dict[str, dict] = {}
     for group in sorted(platforms):
         if group == "apple":
-            continue  # Apple consumes the SwiftPM pin sites, not the lock.
+            continue  # Ignore frozen Apple entries in historical and current manifests.
         section = platforms[group]
         label = f"artifacts.json platforms.{group}"
         if not isinstance(section, dict):
@@ -708,60 +551,6 @@ def stage(path: str, content: str) -> None:
     else:
         writes.append((path, content))
 
-
-for path in projects:
-    with open(path, encoding="utf-8") as handle:
-        original = handle.read()
-
-    match = sole_pin(PACKAGE_REFERENCE, original, path)
-    if match is None:
-        continue
-    indent = match.group("indent")
-    updated = splice(
-        original,
-        match,
-        [
-            ("url", TARGET_URL),
-            ("body", f"{indent}\tkind = revision;\n{indent}\trevision = {revision};\n"),
-        ],
-    )
-    # Xcode derives the `XCRemoteSwiftPackageReference "<name>"` comments from
-    # the URL; every mention of the old name refers to this one reference, so
-    # renaming them all keeps the file exactly as Xcode would regenerate it.
-    old_name = match.group("name")
-    if old_name != TARGET_NAME:
-        updated = updated.replace(
-            f'/* XCRemoteSwiftPackageReference "{old_name}" */',
-            f'/* XCRemoteSwiftPackageReference "{TARGET_NAME}" */',
-        )
-    if updated == original:
-        unchanged.append(path)
-    else:
-        writes.append((path, updated))
-
-for path in locks:
-    with open(path, encoding="utf-8") as handle:
-        original = handle.read()
-    if not check_lock_schema(path, original):
-        continue
-
-    match = sole_pin(PIN, original, path)
-    if match is None:
-        continue
-    indent = match.group("indent")
-    updated = splice(
-        original,
-        match,
-        [
-            ("identity", TARGET_IDENTITY),
-            ("url", TARGET_URL),
-            ("body", f'{indent}  "revision" : "{revision}"\n'),
-        ],
-    )
-    if updated == original:
-        unchanged.append(path)
-    else:
-        writes.append((path, updated))
 
 lock = build_lock()
 if lock is not None:

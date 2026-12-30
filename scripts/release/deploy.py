@@ -59,7 +59,6 @@ RELEASE_ASSET_NAMES = frozenset(
         "plezy-android-arm64-v8a.tar.gz",
         "plezy-android-armeabi-v7a.tar.gz",
         "plezy-android-x86_64.tar.gz",
-        "plezy-ios.ipa",
         "plezy-linux-arm64.AppImage",
         "plezy-linux-arm64.AppImage.zsync",
         "plezy-linux-arm64.deb",
@@ -74,7 +73,6 @@ RELEASE_ASSET_NAMES = frozenset(
         "plezy-linux-x64.pkg.tar.zst",
         "plezy-linux-x64.rpm",
         "plezy-linux-x64.tar.gz",
-        "plezy-macos.dmg",
         "plezy-rpm-repodata.tar.gz",
         "plezy-windows-installer.exe",
     }
@@ -704,11 +702,6 @@ def cmd_status(_args: argparse.Namespace) -> int:
 
 def cmd_clean(_args: argparse.Namespace) -> int:
     subprocess.run(["./gradlew", "clean"], cwd=ROOT / "android", check=False)
-    subprocess.run(
-        ["xcodebuild", "clean", "-workspace", "Runner.xcworkspace", "-scheme", "Runner"],
-        cwd=ROOT / "ios",
-        check=False,
-    )
     subprocess.run(["flutter", "clean"], cwd=ROOT, check=False)
     if DEPLOY_DIR.exists():
         shutil.rmtree(DEPLOY_DIR)
@@ -749,7 +742,7 @@ def build_parser() -> argparse.ArgumentParser:
     status = sub.add_parser("status", help="show in-progress release state")
     status.set_defaults(func=cmd_status)
 
-    clean = sub.add_parser("clean", help="clean build artifacts (gradle, xcode, flutter)")
+    clean = sub.add_parser("clean", help="clean build artifacts (gradle, flutter)")
     clean.set_defaults(func=cmd_clean)
 
     return parser

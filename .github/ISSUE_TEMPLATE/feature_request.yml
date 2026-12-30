@@ -51,12 +51,9 @@ body:
       description: Which platform(s) should this feature target?
       multiple: true
       options:
-        - iOS
         - Android
         - Windows
-        - macOS
         - Android TV
-        - tvOS
         - Linux
         - All platforms
     validations:

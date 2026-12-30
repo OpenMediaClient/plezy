@@ -16,14 +16,6 @@ on:
         description: Build Android
         default: true
         type: boolean
-      build_ios:
-        description: Build iOS
-        default: true
-        type: boolean
-      build_macos:
-        description: Build macOS
-        default: true
-        type: boolean
       build_windows:
         description: Build Windows
         default: true
@@ -177,280 +169,6 @@ jobs:
             plezy-android-arm64-v8a.tar.gz
             plezy-android-armeabi-v7a.tar.gz
             plezy-android-x86_64.tar.gz
-
-  build-ios:
-    needs: validate-trusted-ref
-    if: ${{ inputs.build_ios }}
-    runs-on: xcode-27
-    permissions:
-      id-token: write
-      attestations: write
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
-        with:
-          channel: "stable"
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          cache: true
-          cache-key: "${{ env.TRUSTED_BUILD_CACHE_VERSION }}-flutter-:os:-:channel:-:version:-:arch:-:hash:"
-          pub-cache: false
-
-      - name: Cache Pub dependencies
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: |
-            ~/.pub-cache
-          key: ${{ env.TRUSTED_BUILD_CACHE_VERSION }}-${{ runner.os }}-${{ runner.arch }}-pub-${{ hashFiles('pubspec.yaml', 'pubspec.lock') }}
-
-      - name: Cache CocoaPods
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: |
-            ios/Pods
-            ~/Library/Caches/CocoaPods
-            ~/.cocoapods
-          key: ${{ env.TRUSTED_BUILD_CACHE_VERSION }}-${{ runner.os }}-ios-pods-${{ hashFiles('**/Podfile.lock') }}
-
-      - name: Install dependencies
-        run: flutter pub get --enforce-lockfile --no-example
-
-      - name: Build iOS (no codesign)
-        run: >-
-          flutter build ios --release --no-codesign ${{ env.RELEASE_DART_DEFINES }}
-          "--dart-define=SENTRY_DSN=$SENTRY_DSN"
-          "--dart-define=TRACKER_OAUTH_BASE_URL=$TRACKER_OAUTH_BASE_URL"
-          --dart-define=SENTRY_DIST=github-ios --split-debug-info=debug-info/ios
-
-      - name: Upload crash symbols
-        if: github.repository == 'OpenMediaClient/plezy' && vars.ENABLE_BUGS == 'true' && vars.SENTRY_DSN != '' && vars.SENTRY_URL != ''
-        env:
-          BUGS_ADMIN_TOKEN: ${{ secrets.BUGS_ADMIN_TOKEN }}
-          SENTRY_URL: ${{ vars.SENTRY_URL }}
-          SENTRY_DIST: github-ios
-        run: ./scripts/upload-symbols.sh ios
-
-      - name: Create IPA
-        run: |
-          mkdir -p Payload
-          cp -r build/ios/iphoneos/Plezy.app Payload/
-          zip -r plezy-ios.ipa Payload
-
-      - name: Attest IPA
-        uses: actions/attest-build-provenance@0f67c3f4856b2e3261c31976d6725780e5e4c373 # v4
-        with:
-          subject-path: plezy-ios.ipa
-
-      - name: Upload IPA
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
-        with:
-          name: ios-ipa
-          path: plezy-ios.ipa
-
-  build-macos:
-    needs: validate-trusted-ref
-    if: ${{ inputs.build_macos }}
-    runs-on: macos-26
-    env:
-      USE_DEVELOPER_ID: ${{ secrets.MACOS_CERTIFICATE_BASE64 != '' }}
-      USE_NOTARIZATION: ${{ secrets.APPLE_ID != '' }}
-    permissions:
-      id-token: write
-      attestations: write
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
-        with:
-          channel: "stable"
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          cache: true
-          cache-key: "${{ env.TRUSTED_BUILD_CACHE_VERSION }}-flutter-:os:-:channel:-:version:-:arch:-:hash:"
-          pub-cache: false
-
-      - name: Cache Pub dependencies
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: |
-            ~/.pub-cache
-          key: ${{ env.TRUSTED_BUILD_CACHE_VERSION }}-${{ runner.os }}-${{ runner.arch }}-pub-${{ hashFiles('pubspec.yaml', 'pubspec.lock') }}
-
-      - name: Cache CocoaPods
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: |
-            macos/Pods
-            ~/Library/Caches/CocoaPods
-            ~/.cocoapods
-          key: ${{ env.TRUSTED_BUILD_CACHE_VERSION }}-${{ runner.os }}-macos-pods-${{ hashFiles('**/Podfile.lock') }}
-
-      - name: Install dependencies
-        run: flutter pub get --enforce-lockfile --no-example
-
-      - name: Build macOS
-        env:
-          SPARKLE_PUBLIC_KEY: ${{ vars.SPARKLE_PUBLIC_KEY }}
-        run: |
-          flutter build macos --release ${{ env.RELEASE_DART_DEFINES }} \
-            "--dart-define=SENTRY_DSN=$SENTRY_DSN" \
-            "--dart-define=TRACKER_OAUTH_BASE_URL=$TRACKER_OAUTH_BASE_URL" \
-            --dart-define=SENTRY_DIST=github-macos --dart-define=ENABLE_NATIVE_UPDATE=${{ vars.SPARKLE_PUBLIC_KEY != '' }} \
-            --split-debug-info=debug-info/macos
-          if [[ -n "$SPARKLE_PUBLIC_KEY" ]]; then
-            /usr/libexec/PlistBuddy -c "Add :SUPublicEDKey string $SPARKLE_PUBLIC_KEY" \
-              "build/macos/Build/Products/Release/Plezy.app/Contents/Info.plist"
-          fi
-
-      - name: Upload crash symbols
-        if: github.repository == 'OpenMediaClient/plezy' && vars.ENABLE_BUGS == 'true' && vars.SENTRY_DSN != '' && vars.SENTRY_URL != ''
-        env:
-          BUGS_ADMIN_TOKEN: ${{ secrets.BUGS_ADMIN_TOKEN }}
-          SENTRY_URL: ${{ vars.SENTRY_URL }}
-          SENTRY_DIST: github-macos
-        run: ./scripts/upload-symbols.sh macos
-
-      - name: Import Code Signing Certificate
-        if: env.USE_DEVELOPER_ID == 'true'
-        env:
-          MACOS_CERTIFICATE_BASE64: ${{ secrets.MACOS_CERTIFICATE_BASE64 }}
-          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
-          KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
-        run: |
-          KEYCHAIN_PATH=$RUNNER_TEMP/build.keychain
-          security create-keychain -p "$KEYCHAIN_PASSWORD" $KEYCHAIN_PATH
-          security set-keychain-settings -lut 21600 $KEYCHAIN_PATH
-          security unlock-keychain -p "$KEYCHAIN_PASSWORD" $KEYCHAIN_PATH
-
-          CERTIFICATE_PATH=$RUNNER_TEMP/certificate.p12
-          echo "$MACOS_CERTIFICATE_BASE64" | base64 --decode -o $CERTIFICATE_PATH
-          security import $CERTIFICATE_PATH -k $KEYCHAIN_PATH -P "$MACOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
-          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" $KEYCHAIN_PATH
-
-          # Add keychain to search list
-          security list-keychains -d user -s $KEYCHAIN_PATH login.keychain
-
-      - name: Sign Application
-        shell: bash
-        run: |
-          APP_PATH="build/macos/Build/Products/Release/Plezy.app"
-          IDENTITY=-
-          SIGNING_OPTIONS=(--timestamp=none)
-          if [[ "$USE_DEVELOPER_ID" == true ]]; then
-            IDENTITY=$(security find-identity -v -p codesigning | sed -n 's/.*"\(Developer ID Application: .*\)".*/\1/p' | sed -n '1p')
-            if [[ -z "$IDENTITY" ]]; then
-              echo "::error::No Developer ID Application signing identity found."
-              exit 1
-            fi
-            SIGNING_OPTIONS=(--timestamp --options runtime)
-          fi
-
-          # Sign bare executables before sealing their containing bundles.
-          find "$APP_PATH/Contents/Frameworks" -type f -perm +111 ! -name "*.dylib" ! -path "*/Headers/*" ! -path "*/Modules/*" -print0 \
-            | while IFS= read -r -d '' exe; do
-              codesign --force --sign "$IDENTITY" "${SIGNING_OPTIONS[@]}" "$exe" 2>/dev/null || true
-            done
-
-          # Sign nested code from the inside out.
-          find "$APP_PATH/Contents/Frameworks" \( -name "*.xpc" -o -name "*.app" -o -name "*.framework" -o -name "*.dylib" \) -print0 \
-            | sort -zr \
-            | while IFS= read -r -d '' item; do
-              echo "Signing: $item"
-              codesign --force --sign "$IDENTITY" "${SIGNING_OPTIONS[@]}" "$item"
-            done
-
-          # Reseal the app bundle after adding the Sparkle public key to Info.plist.
-          echo "Signing app bundle: $APP_PATH"
-          codesign --force --sign "$IDENTITY" "${SIGNING_OPTIONS[@]}" --entitlements macos/Runner/Release.entitlements "$APP_PATH"
-
-      - name: Verify Signature
-        run: |
-          APP_PATH="build/macos/Build/Products/Release/Plezy.app"
-          echo "Verifying signature..."
-          codesign -dvvv "$APP_PATH"
-          echo "Verifying signed entitlements..."
-          codesign -d --entitlements :- "$APP_PATH" > "$RUNNER_TEMP/macos-entitlements.plist"
-          /usr/libexec/PlistBuddy -c "Print" "$RUNNER_TEMP/macos-entitlements.plist"
-          /usr/libexec/PlistBuddy -c "Print :com.apple.security.cs.allow-jit" "$RUNNER_TEMP/macos-entitlements.plist"
-          /usr/libexec/PlistBuddy -c "Print :com.apple.security.cs.allow-unsigned-executable-memory" "$RUNNER_TEMP/macos-entitlements.plist"
-          codesign --verify --deep --strict --verbose=2 "$APP_PATH"
-
-      - name: Notarize Application
-        if: env.USE_DEVELOPER_ID == 'true' && env.USE_NOTARIZATION == 'true'
-        env:
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-        run: |
-          APP_PATH="build/macos/Build/Products/Release/Plezy.app"
-
-          # Create a temporary ZIP for notarization submission
-          echo "Creating ZIP for notarization..."
-          ditto -c -k --keepParent "$APP_PATH" notarization.zip
-
-          # Submit for notarization
-          echo "Submitting to Apple's notary service..."
-          xcrun notarytool submit notarization.zip \
-            --apple-id "$APPLE_ID" \
-            --password "$APPLE_APP_SPECIFIC_PASSWORD" \
-            --team-id "$APPLE_TEAM_ID" \
-            --wait
-
-          # Staple the notarization ticket to the app
-          echo "Stapling notarization ticket..."
-          xcrun stapler staple "$APP_PATH"
-
-          # Verify stapling
-          echo "Verifying notarization..."
-          xcrun stapler validate "$APP_PATH"
-
-      - name: Create DMG
-        run: |
-          mkdir -p dmg-staging
-          cp -R build/macos/Build/Products/Release/Plezy.app dmg-staging/
-          ln -s /Applications dmg-staging/Applications
-          hdiutil create -format ULMO -srcfolder dmg-staging -volname "Plezy" plezy-macos.dmg
-
-      - name: Sign DMG for Sparkle (EdDSA)
-        if: vars.SPARKLE_PUBLIC_KEY != ''
-        env:
-          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
-        run: |
-          KEY_PATH=$(mktemp "$RUNNER_TEMP/plezy-ed25519.XXXXXX")
-          trap 'rm -f "$KEY_PATH"' EXIT
-          printf '%s\n' "$SPARKLE_PRIVATE_KEY" > "$KEY_PATH"
-          OUTPUT=$(dart run auto_updater:sign_update plezy-macos.dmg "$KEY_PATH")
-          # Extract edSignature value from output like: sparkle:edSignature="..." length="..."
-          SIGNATURE=$(echo "$OUTPUT" | grep -o 'edSignature="[^"]*"' | sed 's/edSignature="//;s/"//')
-          test -n "$SIGNATURE"
-          echo "MACOS_ED_SIGNATURE=$SIGNATURE" >> $GITHUB_ENV
-          echo "MACOS_DMG_SIZE=$(stat -f%z plezy-macos.dmg)" >> $GITHUB_ENV
-
-      - name: Attest macOS DMG
-        uses: actions/attest-build-provenance@0f67c3f4856b2e3261c31976d6725780e5e4c373 # v4
-        with:
-          subject-path: plezy-macos.dmg
-
-      - name: Write macOS signature metadata
-        run: |
-          echo "${{ env.MACOS_ED_SIGNATURE }}" > macos-ed-signature.txt
-          echo "${{ env.MACOS_DMG_SIZE }}" > macos-dmg-size.txt
-
-      - name: Upload macOS DMG
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
-        with:
-          name: macos-dmg
-          path: |
-            plezy-macos.dmg
-            macos-ed-signature.txt
-            macos-dmg-size.txt
 
   build-windows:
     needs: sanity-checks
@@ -1069,7 +787,7 @@ jobs:
           if-no-files-found: error
 
   create-release:
-    needs: [validate-trusted-ref, sanity-checks, build-android, build-ios, build-macos, build-windows, package-windows, build-linux, package-rpm]
+    needs: [validate-trusted-ref, sanity-checks, build-android, build-windows, package-windows, build-linux, package-rpm]
     if: ${{ inputs.release_tag != '' }}
     runs-on: ubuntu-latest
     concurrency:
@@ -1124,20 +842,6 @@ jobs:
           name: android-apk
           path: artifacts/android-apk
 
-      - name: Download iOS artifact
-        if: ${{ inputs.build_ios }}
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
-        with:
-          name: ios-ipa
-          path: artifacts/ios-ipa
-
-      - name: Download macOS artifact
-        if: ${{ inputs.build_macos }}
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
-        with:
-          name: macos-dmg
-          path: artifacts/macos-dmg
-
       - name: Download Windows installer artifact
         if: ${{ inputs.build_windows }}
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
@@ -1174,11 +878,9 @@ jobs:
           BUILD_NUMBER="${{ steps.version.outputs.build_number }}"
           RELEASE_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases"
 
-          MACOS_ED_SIG=$(cat artifacts/macos-dmg/macos-ed-signature.txt)
-          MACOS_DMG_SIZE=$(cat artifacts/macos-dmg/macos-dmg-size.txt)
           WIN_ED_SIG=$(cat artifacts/windows-installer/win-ed-signature.txt)
           WIN_INSTALLER_SIZE=$(cat artifacts/windows-installer/win-installer-size.txt)
-          [[ -n "$MACOS_ED_SIG" && -n "$WIN_ED_SIG" ]]
+          [[ -n "$WIN_ED_SIG" ]]
 
           cat > appcast.xml << XMLEOF
           <?xml version="1.0" encoding="utf-8"?>
@@ -1190,10 +892,6 @@ jobs:
                 <sparkle:version>${BUILD_NUMBER}</sparkle:version>
                 <sparkle:shortVersionString>${VERSION}</sparkle:shortVersionString>
                 <sparkle:releaseNotesLink>https://plezy.starlitluna.com/gh-html/${GITHUB_REPOSITORY}/${VERSION}</sparkle:releaseNotesLink>
-                <enclosure url="${RELEASE_URL}/download/${VERSION}/plezy-macos.dmg"
-                           length="${MACOS_DMG_SIZE}" type="application/octet-stream"
-                           sparkle:edSignature="${MACOS_ED_SIG}"
-                           sparkle:os="macos" />
                 <enclosure url="${RELEASE_URL}/download/${VERSION}/plezy-windows-installer.exe"
                            length="${WIN_INSTALLER_SIZE}" type="application/octet-stream"
                            sparkle:edSignature="${WIN_ED_SIG}"
@@ -1216,12 +914,6 @@ jobs:
               echo artifacts/android-apk/plezy-android-arm64-v8a.tar.gz
               echo artifacts/android-apk/plezy-android-armeabi-v7a.tar.gz
               echo artifacts/android-apk/plezy-android-x86_64.tar.gz
-            fi
-            if [ "${{ inputs.build_ios }}" = "true" ]; then
-              echo artifacts/ios-ipa/plezy-ios.ipa
-            fi
-            if [ "${{ inputs.build_macos }}" = "true" ]; then
-              echo artifacts/macos-dmg/plezy-macos.dmg
             fi
             if [ "${{ inputs.build_windows }}" = "true" ]; then
               echo artifacts/windows-installer/plezy-windows-installer.exe

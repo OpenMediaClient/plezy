@@ -1,5 +1,14 @@
 # Contributing
 
+## Apple platforms
+
+This fork does not support Apple platforms, including macOS, iOS, tvOS, Mac Catalyst and simulators.
+Accept Apple-specific bug fixes and improvements only when they come unchanged from upstream.
+If they need adaptation, leave them out. Do not develop Apple-specific fixes or features here.
+
+Keep Apple builds, CI jobs and publishing disabled, including during upstream merges.
+Shared changes for supported platforms do not require Apple testing.
+
 ## Getting Started
 
 1. Fork and clone the repository
@@ -11,7 +20,7 @@
 
 - Follow Dart/Flutter conventions
 - Run `dart format .` to format Dart code (note: generated files like `*.g.dart` are excluded from CI checks)
-- Run `scripts/format_native.sh --fix` to format Kotlin, Swift, C++, C, Objective-C, and native headers
+- Run `scripts/format_native.sh --fix` to format Kotlin, C++, C and native headers
 - Run `flutter analyze` before submitting to check for issues
 - Run `scripts/run_tests.sh` to run the test suite (same as `flutter test`, but scaled to your core count)
 - Test your changes thoroughly
@@ -26,7 +35,7 @@ Code Analysis, Unit Tests, and Native Formatting run on every ready-for-review p
 request targeting `main`. Drafts skip checks until marked ready for review. After
 retargeting a ready pull request to `main`, convert it to draft and mark it ready again
 to start CI. The changed files determine which additional checks run. Changes to shared
-application code run checks for every platform. Changes specific to a platform or
+application code run checks for every supported platform. Changes specific to a platform or
 component run its relevant checks.
 
 1. **Code Formatting**: Ensures code follows Dart and native formatting standards

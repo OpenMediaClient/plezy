@@ -236,8 +236,11 @@ class GitHubReleaseTest(unittest.TestCase):
 
         run_command.assert_called_once()
 
+    def test_draft_does_not_require_apple_builds(self) -> None:
+        self.assertTrue(deploy.RELEASE_ASSET_NAMES.isdisjoint({"plezy-ios.ipa", "plezy-macos.dmg"}))
+
     def test_rejects_incomplete_draft_before_editing(self) -> None:
-        for missing in ("plezy-macos.dmg", "appcast.xml", "plezy-windows-installer.exe"):
+        for missing in ("plezy-android-arm64-v8a.tar.gz", "appcast.xml", "plezy-windows-installer.exe"):
             with self.subTest(missing=missing):
                 assets = set(deploy.RELEASE_ASSET_NAMES) - {missing}
                 with mock.patch.object(

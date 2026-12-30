@@ -141,14 +141,19 @@ exit {status}
         executable(
             self.bin / "git",
             "#!/bin/bash\nprintf '%s\\0' android/fixture.kt macos/Runner/Fixture.swift "
-            "linux/flutter/generated_plugin_registrant.cc tvos/Runner/Plugins/Fixture.swift\n",
+            "linux/flutter/generated_plugin_registrant.cc tvos/Runner/Plugins/Fixture.swift "
+            "ios/Runner/Fixture.m shared/apple/Fixture.h macos/Runner/Fixture.mm "
+            "linux/runner/fixture.cc windows/runner/fixture.cpp shared/mpv/fixture.h\n",
         )
         self.java(self.bin, None, status=1)
 
         result = self.run_script("--list-files")
 
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout, "android/fixture.kt\0macos/Runner/Fixture.swift\0")
+        self.assertEqual(
+            result.stdout,
+            "android/fixture.kt\0linux/runner/fixture.cc\0windows/runner/fixture.cpp\0shared/mpv/fixture.h\0",
+        )
         self.assertEqual(list(self.root.glob("*.marker")), [])
 
     def test_list_files_propagates_git_failure(self) -> None:

@@ -30,8 +30,8 @@ A modern client for Plex, Jellyfin, and Emby on desktop, mobile, and TV. Built w
 | --- | --- |
 | Linux | RPM · [x64](https://github.com/OpenMediaClient/plezy/releases/latest/download/plezy-linux-x64.rpm) · [arm64](https://github.com/OpenMediaClient/plezy/releases/latest/download/plezy-linux-arm64.rpm)<br>DEB · [x64](https://github.com/OpenMediaClient/plezy/releases/latest/download/plezy-linux-x64.deb) · [arm64](https://github.com/OpenMediaClient/plezy/releases/latest/download/plezy-linux-arm64.deb)<br>Arch (.pkg.tar.zst) · [x64](https://github.com/OpenMediaClient/plezy/releases/latest/download/plezy-linux-x64.pkg.tar.zst) · [arm64](https://github.com/OpenMediaClient/plezy/releases/latest/download/plezy-linux-arm64.pkg.tar.zst)<br>AppImage · [x64](https://github.com/OpenMediaClient/plezy/releases/latest/download/plezy-linux-x64.AppImage) · [arm64](https://github.com/OpenMediaClient/plezy/releases/latest/download/plezy-linux-arm64.AppImage)<br>Flatpak · [x64](https://github.com/OpenMediaClient/plezy/releases/latest/download/plezy-linux-x64.flatpak) · [arm64](https://github.com/OpenMediaClient/plezy/releases/latest/download/plezy-linux-arm64.flatpak)<br>Portable tar.gz · [x64](https://github.com/OpenMediaClient/plezy/releases/latest/download/plezy-linux-x64.tar.gz) · [arm64](https://github.com/OpenMediaClient/plezy/releases/latest/download/plezy-linux-arm64.tar.gz) |
 | Windows | [EXE installer](https://github.com/OpenMediaClient/plezy/releases/latest/download/plezy-windows-installer.exe) |
-| macOS | [DMG (x64, arm64)](https://github.com/OpenMediaClient/plezy/releases/latest/download/plezy-macos.dmg) |
-| iOS / Apple TV | [Installation options](#ios-and-apple-tv) |
+
+This fork no longer builds or supports Apple platforms.
 
 ## Features
 
@@ -79,7 +79,7 @@ A modern client for Plex, Jellyfin, and Emby on desktop, mobile, and TV. Built w
 - Album and artist screens with play, shuffle, and Instant Mix
 - Gapless playback with a full play queue — reorder, remove, play next, add to queue
 - Now Playing with synced lyrics[^lyrics], persistent mini-player, and sleep timer
-- Background playback with lock-screen, media-key, and notification controls[^bgaudio]
+- Background playback with lock-screen, media-key, and notification controls
 - Offline playback of downloaded albums and tracks
 - Streaming quality presets — Original, 320, 192, or 128 kbps
 
@@ -90,7 +90,7 @@ A modern client for Plex, Jellyfin, and Emby on desktop, mobile, and TV. Built w
 - Multi-server Live TV support where available
 
 ### <img src="assets/readme_icons/downloads.svg" height="20" alt="" align="center" /> Downloads & Offline
-- Download movies, shows, and music for offline playback[^dl]
+- Download movies, shows, and music for offline playback
 - Background queue with pause / resume
 - Sync rules for automatic downloads, with per-show "Include Specials"
 - Offline browsing with watch state sync-back on reconnect
@@ -106,7 +106,7 @@ A modern client for Plex, Jellyfin, and Emby on desktop, mobile, and TV. Built w
 - Trakt, MyAnimeList, AniList, and Simkl — ratings, watched sync, and real-time scrobbling[^rt]
 - Scores from connected trackers on detail pages — Trakt, Simkl, MyAnimeList, and AniList, plus Rotten Tomatoes, Metacritic, Letterboxd, IMDb, and TMDB through MDBList
 - Plezy Remote — control desktop and TV from mobile
-- Watch Next row and tvOS Top Shelf[^shelf]
+- Watch Next row[^shelf]
 - [`plezy://` links](#plezy-links) to open a profile, play a title, or tune a channel from Home Assistant, launchers, or an NFC tag; any movie, show, or episode menu shows its link[^links]
 
 ### <img src="assets/readme_icons/customization.svg" height="20" alt="" align="center" /> Platform & Customization
@@ -124,19 +124,17 @@ A modern client for Plex, Jellyfin, and Emby on desktop, mobile, and TV. Built w
 [^mb]: Jellyfin and Emby only.
 [^plex]: Plex only.
 [^connect]: Requires connecting the service under Settings > Services.
-[^hdr]: In-app HDR toggle on Windows, macOS, iOS, tvOS, and Linux — Linux needs a colour-managed Wayland compositor. Dolby Vision on Android, macOS, and Apple TV.
-[^pass]: Desktop, Android TV, and Apple TV.
-[^mpv]: Requires the mpv player backend — Android defaults to ExoPlayer. Not applied to Dolby Vision on Apple platforms.
-[^pip]: Android, iOS, and macOS — not on Android TV or Apple TV.
-[^rrm]: Windows, Android, and tvOS.
+[^hdr]: In-app HDR toggle on Windows and Linux — Linux needs a colour-managed Wayland compositor. Dolby Vision on Android.
+[^pass]: Desktop and Android TV.
+[^mpv]: Requires the mpv player backend — Android defaults to ExoPlayer.
+[^pip]: Android phones and tablets.
+[^rrm]: Windows and Android.
 [^android]: Progress sync on Android.
 [^lyrics]: Where your server provides lyrics.
-[^bgaudio]: tvOS pauses music when the app is backgrounded.
-[^dl]: Not available on tvOS.
 [^desktop]: Desktop only.
 [^rt]: Real-time scrobbling on Trakt and Simkl; MyAnimeList and AniList update on completion.
-[^shelf]: Android TV / Fire TV and tvOS.
-[^links]: Android, iOS, macOS, tvOS, Linux, and Windows.
+[^shelf]: Android TV and Fire TV.
+[^links]: Android, Linux, and Windows.
 
 ## plezy:// links
 
@@ -157,13 +155,10 @@ For a show, `mode=next` (the default) plays the next episode to watch, and `mode
 ```sh
 # Android / Android TV, over adb (Home Assistant: remote.turn_on with activity: plezy://...)
 adb shell am start -a android.intent.action.VIEW -d "plezy://play?type=show\&tvdb=81189\&profile=Kids"
-# macOS
-open "plezy://play?type=movie&tmdb=603"
 # Linux
 xdg-open "plezy://play?type=movie&tmdb=603"
 ```
 
-On iOS, use the Open URLs action in Shortcuts.
 On Windows, use `Start-Process 'plezy://play?type=movie&tmdb=603'` in PowerShell.
 
 ## Building from Source
@@ -250,17 +245,6 @@ python3 scripts/maestro/run_maestro.py basic
 ```
 
 </details>
-
-## iOS and Apple TV
-
-We publish an unsigned IPA for iPhone and iPad. You're welcome to sideload it using any method that works for your device. [Download the latest iOS IPA](https://github.com/OpenMediaClient/plezy/releases/latest/download/plezy-ios.ipa).
-
-- AltStore Classic and Sideloadly can sign and install the IPA from macOS or Windows using your Apple Account. [AltStore Classic setup](https://faq.altstore.io/altstore-classic) · [Sideloadly setup](https://sideloadly.io/)
-- If your tool requires Developer Mode, enable it under **Settings → Privacy & Security** on iOS or iPadOS 16 and later. With a free Apple Account, refresh the signing every seven days. [Developer Mode](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device) · [Free-account limits](https://developer.apple.com/help/account/basics/about-your-developer-account/)
-
-For Apple TV, you can build the tvOS target from source on a Mac and run it on your paired Apple TV in Xcode. [tvOS Xcode workspace](tvos/Runner.xcworkspace) · [Apple's device setup guide](https://developer.apple.com/documentation/xcode/distributing-apps-to-your-development-devices)
-
-We have no plans to enroll in or pay for the Apple Developer Program.
 
 ## Contributing
 

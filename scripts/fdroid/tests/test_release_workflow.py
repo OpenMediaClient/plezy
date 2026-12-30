@@ -123,7 +123,7 @@ class ReleaseWorkflowTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('already published', result.stderr)
 
-    def test_native_updaters_receive_rendered_notes_for_the_release(self) -> None:
+    def test_windows_updater_receives_signed_installer_and_rendered_notes(self) -> None:
         root = Path(__file__).resolve().parents[3]
         workflow = yaml.load((root / '.github/workflows/build.yml').read_text(encoding='utf-8'), Loader=yaml.BaseLoader)
         generate = next(step['run'] for step in workflow['jobs']['create-release']['steps']
@@ -132,15 +132,10 @@ class ReleaseWorkflowTest(unittest.TestCase):
                     .replace('${{ steps.version.outputs.build_number }}', '789'))
 
         with tempfile.TemporaryDirectory() as temporary:
-            artifacts = Path(temporary) / 'artifacts'
-            for directory, prefix, package in (
-                ('macos-dmg', 'macos', 'dmg'),
-                ('windows-installer', 'win', 'installer'),
-            ):
-                artifact = artifacts / directory
-                artifact.mkdir(parents=True)
-                (artifact / f'{prefix}-ed-signature.txt').write_text('fixture-signature', encoding='utf-8')
-                (artifact / f'{prefix}-{package}-size.txt').write_text('1024', encoding='utf-8')
+            artifact = Path(temporary) / 'artifacts/windows-installer'
+            artifact.mkdir(parents=True)
+            (artifact / 'win-ed-signature.txt').write_text('fixture-signature', encoding='utf-8')
+            (artifact / 'win-installer-size.txt').write_text('1024', encoding='utf-8')
 
             subprocess.run(['bash', '-e', '-o', 'pipefail', '-c', generate], cwd=temporary, check=True,
                            capture_output=True, text=True, env={
@@ -151,11 +146,13 @@ class ReleaseWorkflowTest(unittest.TestCase):
 
         sparkle = '{http://www.andymatuschak.org/xml-namespaces/sparkle}'
         expected_notes = 'https://plezy.starlitluna.com/gh-html/OpenMediaClient/plezy/4.5.6'
-        for platform in ('macos', 'windows'):
-            with self.subTest(platform=platform):
-                notes = [item.findtext(f'{sparkle}releaseNotesLink') for item in appcast.findall('./channel/item')
-                         if item.find(f'./enclosure[@{sparkle}os="{platform}"]') is not None]
-                self.assertEqual([expected_notes], notes)
+        self.assertEqual(appcast.findtext(f'./channel/item/{sparkle}releaseNotesLink'), expected_notes)
+        enclosure, = appcast.findall('./channel/item/enclosure')
+        self.assertEqual(enclosure.get(f'{sparkle}os'), 'windows')
+        self.assertEqual(enclosure.get(f'{sparkle}edSignature'), 'fixture-signature')
+        self.assertEqual(enclosure.get('length'), '1024')
+        self.assertEqual(enclosure.get('url'),
+                         'https://github.com/OpenMediaClient/plezy/releases/download/4.5.6/plezy-windows-installer.exe')
 
     def test_rpm_packaging_downloads_only_the_release_bundles(self) -> None:
         root = Path(__file__).resolve().parents[3]
@@ -175,15 +172,17 @@ class ReleaseWorkflowTest(unittest.TestCase):
         root = Path(__file__).resolve().parents[3]
         workflow = yaml.load((root / '.github/workflows/build.yml').read_text(encoding='utf-8'), Loader=yaml.BaseLoader)
         jobs = workflow['jobs']
-        apple = {'build-ios', 'build-macos'}
-        other_platforms = {'build-android', 'build-windows', 'build-linux'}
+        self.assertTrue({'build-ios', 'build-macos'}.isdisjoint(jobs))
+        inputs = workflow['on']['workflow_dispatch']['inputs']
+        self.assertEqual({name for name in inputs if name.startswith('build_')},
+                         {'build_android', 'build_windows', 'build_linux'})
+        platforms = {'build-android', 'build-windows', 'build-linux'}
         dependencies = {
             'sanity-checks': {'validate-trusted-ref'},
-            **{job: {'validate-trusted-ref'} for job in apple},
-            **{job: {'sanity-checks'} for job in other_platforms},
+            **{job: {'sanity-checks'} for job in platforms},
             'package-windows': {'build-windows'},
             'package-rpm': {'validate-trusted-ref', 'build-linux'},
-            'create-release': apple | other_platforms | {'validate-trusted-ref', 'sanity-checks', 'package-windows', 'package-rpm'},
+            'create-release': platforms | {'validate-trusted-ref', 'sanity-checks', 'package-windows', 'package-rpm'},
         }
         for job, expected in dependencies.items():
             with self.subTest(job=job):

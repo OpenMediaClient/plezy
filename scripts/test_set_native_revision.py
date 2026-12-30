@@ -1,22 +1,9 @@
 #!/usr/bin/env python3
 """Behavior tests for scripts/set_native_revision.sh.
 
-The script moves ten pin sites at once and promises all-or-nothing: either
-every Apple requirement, every SwiftPM lock, mpv-build.lock.json and the
-Android build's Gradle verification metadata move to the new commit together,
-or nothing is written. These tests drive the real script end to end against a
-synthetic Plezy tree and a real (temporary) git checkout of the unified
-mpv-build repo, because the failure that matters -- a half-moved pin -- can
-only happen across process and file boundaries.
-
-The pin-site fixtures reproduce the exact anchors the rewrites key on: the
-pbxproj carries the `/* XCRemoteSwiftPackageReference "MPVKit" */ = {` object
-plus the same comment inside a packageReferences list and a product
-dependency (which must NOT match), and the SwiftPM locks are version-3 files
-with an unrelated pin that must survive untouched. The fixtures are staged at
-the pre-flip edde746/MPVKit state, so every successful run also exercises the
-repo flip to OpenMediaClient/mpv-build: repositoryURL, SwiftPM identity, and the
-pbxproj comment strings move with the revision in one all-or-nothing pass.
+The updater must validate the manifests before writing either the native lock
+or Gradle verification metadata. Drive the real script against a synthetic
+Plezy checkout and a temporary mpv-build repository, with no Apple projects.
 """
 
 import json
@@ -33,8 +20,6 @@ from xml.etree import ElementTree
 SCRIPT_DIR = Path(__file__).resolve().parent
 SCRIPT = SCRIPT_DIR / "set_native_revision.sh"
 
-OLD_SHA = "b" * 40
-OLD_URL = "https://github.com/edde746/MPVKit"
 NEW_REPO = "OpenMediaClient/mpv-build"
 NEW_URL = f"https://github.com/{NEW_REPO}"
 NEW_KEY_ANDROID = "aa11bb22cc33"
@@ -42,53 +27,6 @@ NEW_KEY_AAR = "ee77ff88aa99"
 NEW_KEY_LINUX = "dd44ee55ff66"
 VERIFICATION = Path("android") / "gradle" / "verification-metadata.xml"
 GRADLE_NS = "{https://schema.gradle.org/dependency-verification}"
-
-PBXPROJ_TEMPLATE = """\
-// !$*UTF8*$!
-{{
-\tobjects = {{
-\t\t97C146E61CF9000F007C117D /* Project object */ = {{
-\t\t\tisa = PBXProject;
-\t\t\tpackageReferences = (
-\t\t\t\tCEE842A5A25923620300AB90 /* XCRemoteSwiftPackageReference "MPVKit" */,
-\t\t\t);
-\t\t}};
-\t\tCEE842A5A25923620300AB90 /* XCRemoteSwiftPackageReference "MPVKit" */ = {{
-\t\t\tisa = XCRemoteSwiftPackageReference;
-\t\t\trepositoryURL = "https://github.com/edde746/MPVKit";
-\t\t\trequirement = {{
-\t\t\t\tkind = revision;
-\t\t\t\trevision = {revision};
-\t\t\t}};
-\t\t}};
-\t\tEA0F4263E7B912702C490108 /* MPVKit */ = {{
-\t\t\tisa = XCSwiftPackageProductDependency;
-\t\t\tpackage = CEE842A5A25923620300AB90 /* XCRemoteSwiftPackageReference "MPVKit" */;
-\t\t\tproductName = MPVKit;
-\t\t}};
-\t}};
-\trootObject = 97C146E61CF9000F007C117D /* Project object */;
-}}
-"""
-
-RESOLVED_TEMPLATE = {
-    "originHash": "c535d3cdb62bd4e11e67f3c9e68290fa7ee9306634c5f56d2b0396eb75ed41ee",
-    "pins": [
-        {
-            "identity": "mpvkit",
-            "kind": "remoteSourceControl",
-            "location": "https://github.com/edde746/MPVKit",
-            "state": {"revision": OLD_SHA},
-        },
-        {
-            "identity": "unrelated",
-            "kind": "remoteSourceControl",
-            "location": "https://example.invalid/unrelated",
-            "state": {"revision": "c" * 40},
-        },
-    ],
-    "version": 3,
-}
 
 VERSIONS_FIXTURE = {"formatVersion": 1, "components": {"mpv": {"version": "0.40.0"}}}
 
@@ -179,46 +117,7 @@ class SetNativeRevisionTest(unittest.TestCase):
         scripts = self.root / "scripts"
         scripts.mkdir(parents=True)
         shutil.copy2(SCRIPT, scripts / SCRIPT.name)
-        for platform in ("ios", "macos", "tvos"):
-            base = self.root / platform
-            (base / "Runner.xcodeproj").mkdir(parents=True)
-            self._pbxproj(platform).write_text(
-                PBXPROJ_TEMPLATE.format(revision=OLD_SHA), encoding="utf-8"
-            )
-            for lock in self._resolved(platform):
-                lock.parent.mkdir(parents=True)
-                lock.write_text(
-                    json.dumps(RESOLVED_TEMPLATE, indent=2) + "\n", encoding="utf-8"
-                )
         (self.root / VERIFICATION).parent.mkdir(parents=True)
-
-    def _pbxproj(self, platform: str) -> Path:
-        return self.root / platform / "Runner.xcodeproj" / "project.pbxproj"
-
-    def _resolved(self, platform: str) -> list[Path]:
-        return [
-            self.root
-            / platform
-            / "Runner.xcodeproj"
-            / "project.xcworkspace"
-            / "xcshareddata"
-            / "swiftpm"
-            / "Package.resolved",
-            self.root
-            / platform
-            / "Runner.xcworkspace"
-            / "xcshareddata"
-            / "swiftpm"
-            / "Package.resolved",
-        ]
-
-    def _pin_sites(self) -> list[Path]:
-        sites = []
-        for platform in ("ios", "macos", "tvos"):
-            sites.append(self._pbxproj(platform))
-            sites.extend(self._resolved(platform))
-        sites.append(self.root / VERIFICATION)
-        return sites
 
     def _make_mpv_build(
         self, name: str = "mpv-build", *, artifacts: dict | None = None, manifests: bool = True
@@ -281,7 +180,7 @@ class SetNativeRevisionTest(unittest.TestCase):
         """Byte content of every pin site that exists right now."""
         return {
             site: site.read_text(encoding="utf-8")
-            for site in self._pin_sites()
+            for site in (self.root / "mpv-build.lock.json", self.root / VERIFICATION)
             if site.exists()
         }
 
@@ -319,49 +218,15 @@ class SetNativeRevisionTest(unittest.TestCase):
 
     # ---- the pin moves as one unit ----------------------------------------
 
-    def _assert_pinned(self, commit: str, url: str = NEW_URL) -> None:
-        """All nine Apple sites name url@commit with coherent names/identities."""
-        name = url.rsplit("/", 1)[-1]
-        for platform in ("ios", "macos", "tvos"):
-            pbxproj = self._pbxproj(platform).read_text(encoding="utf-8")
-            self.assertIn(f"revision = {commit};", pbxproj)
-            self.assertIn(f'repositoryURL = "{url}";', pbxproj)
-            # Xcode derives these comments from the URL's last path component;
-            # all three mentions (packageReferences list, object definition,
-            # product dependency) must carry the same name.
-            self.assertEqual(
-                pbxproj.count(f'/* XCRemoteSwiftPackageReference "{name}" */'), 3
-            )
-            # The product name comes from Package.swift, not the URL.
-            self.assertIn("productName = MPVKit;", pbxproj)
-            for lock in self._resolved(platform):
-                resolved = json.loads(lock.read_text(encoding="utf-8"))
-                by_identity = {pin["identity"]: pin for pin in resolved["pins"]}
-                pin = by_identity[name.lower()]
-                self.assertEqual(pin["location"], url)
-                self.assertEqual(pin["state"]["revision"], commit)
-                # Targeted edit: the unrelated pin and originHash never churn.
-                self.assertEqual(by_identity["unrelated"]["state"]["revision"], "c" * 40)
-                self.assertEqual(
-                    by_identity["unrelated"]["location"], "https://example.invalid/unrelated"
-                )
-                self.assertEqual(resolved["originHash"], RESOLVED_TEMPLATE["originHash"])
-
-    def test_the_flip_rewrites_every_pin_site_and_derives_the_lock(self) -> None:
-        # The tree starts at the pre-flip edde746/MPVKit pin; a run against the
-        # unified repo must move URL, identity, comments, and revision at all
-        # nine Apple sites and derive the lock's repo from the source used.
+    def test_lock_and_gradle_metadata_move_without_apple_projects(self) -> None:
         repo, commit = self._make_mpv_build()
 
         result = self._run(commit, "--repo", str(repo))
 
         self.assertEqual(result.returncode, 0, result.stderr)
-        self._assert_pinned(commit)
+        self.assertEqual(set(self._snapshot()), {self.root / "mpv-build.lock.json", self.root / VERIFICATION})
         for platform in ("ios", "macos", "tvos"):
-            pbxproj = self._pbxproj(platform).read_text(encoding="utf-8")
-            self.assertNotIn(OLD_SHA, pbxproj)
-            self.assertNotIn(OLD_URL, pbxproj)
-            self.assertNotIn('XCRemoteSwiftPackageReference "MPVKit"', pbxproj)
+            self.assertFalse((self.root / platform).exists())
         self.assertEqual(
             (self.root / "mpv-build.lock.json").read_text(encoding="utf-8"),
             self._expected_lock(commit),
@@ -386,7 +251,10 @@ class SetNativeRevisionTest(unittest.TestCase):
 
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("../mpv-build", result.stdout)
-        self.assertIn(f"revision = {commit};", self._pbxproj("ios").read_text(encoding="utf-8"))
+        self.assertEqual(
+            (self.root / "mpv-build.lock.json").read_text(encoding="utf-8"),
+            self._expected_lock(commit),
+        )
 
     def test_remote_source_serves_the_manifests_by_commit(self) -> None:
         docroot = self.temporary / "raw"
@@ -431,18 +299,17 @@ class SetNativeRevisionTest(unittest.TestCase):
             (self.root / "mpv-build.lock.json").read_text(encoding="utf-8"), lock_before
         )
 
-    def test_a_move_within_the_target_repo_only_touches_revisions(self) -> None:
-        # Once flipped, a later pin move must not churn URLs, identities, or
-        # comment names -- only the revisions and the lock's commit change.
+    def test_a_revision_change_with_the_same_aar_preserves_gradle_metadata(self) -> None:
         repo, first_commit = self._make_mpv_build()
         first = self._run(first_commit, "--repo", str(repo))
         self.assertEqual(first.returncode, 0, first.stderr)
+        metadata = (self.root / VERIFICATION).read_bytes()
         second_commit = self._advance(repo)
 
         result = self._run(second_commit, "--repo", str(repo))
 
         self.assertEqual(result.returncode, 0, result.stderr)
-        self._assert_pinned(second_commit)
+        self.assertEqual((self.root / VERIFICATION).read_bytes(), metadata)
         self.assertEqual(
             (self.root / "mpv-build.lock.json").read_text(encoding="utf-8"),
             self._expected_lock(second_commit),
@@ -450,7 +317,7 @@ class SetNativeRevisionTest(unittest.TestCase):
 
     def test_lock_repo_derives_from_the_local_checkouts_origin_remote(self) -> None:
         # The pin names whichever GitHub repo actually served the commit, so a
-        # checkout cloned from a fork flips every site to that fork.
+        # checkout cloned from a fork must identify that fork in the lock.
         repo, commit = self._make_mpv_build()
         subprocess.run(
             self._git(repo)[:3]
@@ -461,7 +328,6 @@ class SetNativeRevisionTest(unittest.TestCase):
         result = self._run(commit, "--repo", str(repo))
 
         self.assertEqual(result.returncode, 0, result.stderr)
-        self._assert_pinned(commit, url="https://github.com/someone/mpv-build")
         self.assertEqual(
             (self.root / "mpv-build.lock.json").read_text(encoding="utf-8"),
             self._expected_lock(commit, repo="someone/mpv-build"),
@@ -478,47 +344,25 @@ class SetNativeRevisionTest(unittest.TestCase):
         self.assertIn("not a full 40-character lowercase commit sha", result.stderr)
         self.assertEqual(self._snapshot(), before)
 
-    def test_refuses_when_a_pin_site_is_missing(self) -> None:
-        repo, commit = self._make_mpv_build()
-        removed = self._resolved("macos")[1]
-        removed.unlink()
-        before = self._snapshot()
+    def test_legacy_apple_projects_and_locks_are_not_read_or_rewritten(self) -> None:
+        manifest = artifacts_fixture()
+        del manifest["platforms"]["apple"]
+        repo, commit = self._make_mpv_build(artifacts=manifest)
+        legacy = [
+            self.root / "ios/Runner.xcodeproj/project.pbxproj",
+            self.root / "macos/Runner.xcworkspace/xcshareddata/swiftpm/Package.resolved",
+            self.root / "tvos/Runner.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved",
+        ]
+        for path in legacy:
+            path.parent.mkdir(parents=True)
+            path.write_bytes(b"invalid legacy pin")
 
         result = self._run(commit, "--repo", str(repo))
 
-        self.assertEqual(result.returncode, 1)
-        self.assertIn("missing native pin site(s)", result.stderr)
-        self.assertIn(str(removed.relative_to(self.root)), result.stderr)
-        self.assertEqual(self._snapshot(), before)
-        self.assertFalse((self.root / "mpv-build.lock.json").exists())
-
-    def test_an_ambiguous_edit_aborts_before_any_write(self) -> None:
-        repo, commit = self._make_mpv_build()
-        pbxproj = self._pbxproj("tvos")
-        content = pbxproj.read_text(encoding="utf-8")
-        anchor = '/* XCRemoteSwiftPackageReference "MPVKit" */ = {'
-        duplicated = content.replace(
-            "\trootObject",
-            "\t\tDUPLICATE " + anchor + "\n"
-            '\t\t\trepositoryURL = "https://github.com/edde746/MPVKit";\n'
-            "\t\t\trequirement = {\n"
-            "\t\t\t\tkind = revision;\n"
-            f"\t\t\t\trevision = {OLD_SHA};\n"
-            "\t\t\t};\n"
-            "\t\t};\n"
-            "\trootObject",
-        )
-        pbxproj.write_text(duplicated, encoding="utf-8")
-        before = self._snapshot()
-
-        result = self._run(commit, "--repo", str(repo))
-
-        self.assertEqual(result.returncode, 1)
-        self.assertIn("expected exactly 1 native pin, found 2", result.stderr)
-        # All-or-nothing: the eight unambiguous sites must not have moved, and
-        # no lock may appear alongside a refused pin.
-        self.assertEqual(self._snapshot(), before)
-        self.assertFalse((self.root / "mpv-build.lock.json").exists())
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.root / "mpv-build.lock.json").read_text(), self._expected_lock(commit))
+        for path in legacy:
+            self.assertEqual(path.read_bytes(), b"invalid legacy pin")
 
     def test_refuses_a_commit_that_predates_the_unified_repo(self) -> None:
         repo, commit = self._make_mpv_build(name="MPVKit", manifests=False)

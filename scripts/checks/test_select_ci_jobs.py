@@ -4,12 +4,12 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from select_ci_jobs import ALL_CHECKS, APPLE, main, select_checks
+from select_ci_jobs import ALL_CHECKS, main, select_checks
 
 
 APP_JOBS = {
     "analyze", "test", "android-test", "linux-native-test", "linux-packages",
-    "windows-native-test", "iOS", "macOS", "tvOS",
+    "windows-native-test",
 }
 
 
@@ -22,15 +22,18 @@ class SelectCiJobsTest(unittest.TestCase):
             "assets/readme-showcase.webp": set(),
             "assets/readme_icons/playback.svg": set(),
             "lib/i18n/pt-PT.i18n.json": {"analyze", "test"},
-            "macos/Runner/Fixture.swift": {"macOS"},
-            "ios/RunnerTests/Fixture.swift": {"iOS"},
-            "shared/apple/DeepLink/Fixture.swift": set(APPLE),
-            "shared/apple/AppIcon/AppIconPlugin.swift": {"iOS", "tvOS"},
-            "ios/Runner.xcodeproj/project.pbxproj": {"iOS"},
-            "macos/Runner.xcodeproj/project.pbxproj": {"macOS"},
-            "scripts/refresh_apple_spm.sh": {"iOS", "macOS"},
-            "tvos/RunnerTests/README.md": {"analyze", "tvOS"},
-            "tvos/scripts/fetch_engine.sh": {"analyze", "tvOS"},
+            "macos/Runner/Fixture.swift": set(),
+            "ios/Runner/AlternateAppIcons.xcassets/Alternate.appiconset/Contents.json": set(),
+            "tvos/Runner/AlternateAppIcons.xcassets/Alternate.brandassets/Contents.json": set(),
+            "tvos/Runner/Info.plist": set(),
+            "ios/RunnerTests/Fixture.swift": set(),
+            "shared/apple/DeepLink/Fixture.swift": set(),
+            "scripts/refresh_apple_spm.sh": set(),
+            "tvos/RunnerTests/README.md": set(),
+            "tvos/scripts/fetch_engine.sh": set(),
+            "tvos/Runner.xcodeproj/project.pbxproj": set(),
+            "ios/Runner.xcworkspace/xcshareddata/swiftpm/Package.resolved": set(),
+            "macos/Runner.xcworkspace/xcshareddata/swiftpm/Package.resolved": set(),
             "windows/build-installer.ps1": {"analyze"},
             "windows/CMakeLists.txt": {"analyze", "windows-native-test"},
             "windows/runner/fixture.cpp": {"windows-native-test"},
@@ -38,7 +41,7 @@ class SelectCiJobsTest(unittest.TestCase):
             "linux/runner/mpv/plane_geometry_test.cc": {"linux-native-test"},
             "shared/mpv/mpv_player_common_test.cpp": {"linux-native-test", "windows-native-test"},
             "linux/flutter/generated_plugin_registrant.cc": {"linux-native-test", "linux-packages"},
-            "tvos/Runner/Plugins/shared_preferences_foundation/SharedPreferencesPlugin.swift": {"tvOS"},
+            "tvos/Runner/Plugins/shared_preferences_foundation/SharedPreferencesPlugin.swift": set(),
             "android/build.gradle.kts": {"analyze", "android-test"},
             "packages/shared_preferences_linux/pubspec.lock": {"test"},
             "packages/shared_preferences_windows/pubspec.lock": {"test"},
@@ -64,7 +67,7 @@ class SelectCiJobsTest(unittest.TestCase):
             "scripts/release/symbol_cli.dart": {"analyze", "test"},
             "packages/wakelock_plus/lib/assets/no_sleep.js": {"analyze", "test"},
             "packages/wakelock_plus/lib/src/wakelock_plus_windows_plugin.dart": {"analyze", "test", "windows-native-test"},
-            "packages/wakelock_plus/ios/wakelock_plus.podspec": {"analyze", "test", "iOS", "tvOS"},
+            "packages/wakelock_plus/ios/wakelock_plus.podspec": {"analyze", "test"},
         }
         for path, expected in cases.items():
             with self.subTest(path=path):
@@ -74,17 +77,6 @@ class SelectCiJobsTest(unittest.TestCase):
         for filename in ("worker.mjs", "worker.test.mjs", "wrangler.jsonc"):
             with self.subTest(filename=filename):
                 self.assertEqual(self.select(f"scripts/release/notes-worker/{filename}"), {"release-notes-worker"})
-
-    def test_ios_sources_compiled_by_tvos_run_both_checks(self):
-        paths = (
-            "ios/Runner/MpvPlayer/MpvPlayerCore.swift",
-            "ios/Runner/MpvPlayer/MpvPlayerPlugin.swift",
-            "ios/Runner/MpvPlayer/MpvPipController.swift",
-            "ios/Runner/VideoDecodeCapabilitiesPlugin.swift",
-        )
-        for path in paths:
-            with self.subTest(path=path):
-                self.assertEqual(self.select(path), {"iOS", "tvOS"})
 
     def test_saf_util_jvm_tests_skip_dart_checks(self):
         kotlin_path = "packages/saf_util/android/src/{}/kotlin/com/fluttercavalry/saf_util/{}"
@@ -108,15 +100,6 @@ class SelectCiJobsTest(unittest.TestCase):
         for path in android_paths:
             with self.subTest(path=path):
                 self.assertEqual(self.select(path), {"analyze", "test", "android-test"})
-
-        apple_paths = {
-            "ios/Runner/AlternateAppIcons.xcassets/Alternate.appiconset/Contents.json": "iOS",
-            "tvos/Runner/AlternateAppIcons.xcassets/Alternate.brandassets/Contents.json": "tvOS",
-            "tvos/Runner/Info.plist": "tvOS",
-        }
-        for path, platform in apple_paths.items():
-            with self.subTest(path=path):
-                self.assertEqual(self.select(path), {"test", platform})
 
         self.assertEqual(
             self.select("android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png"),
@@ -179,19 +162,12 @@ class SelectCiJobsTest(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertEqual(self.select(path), ALL_CHECKS)
 
-    def test_pr_output_only_includes_the_changed_apple_platform(self):
+    def test_apple_sources_do_not_schedule_native_jobs(self):
         paths = b"macos/Runner/Fixture.swift\0"
         with patch("select_ci_jobs.subprocess.check_output", return_value=paths) as path_commands:
             output = self.run_selector("pull_request")
-        self.assertEqual(output["jobs"], ["apple-native-test"])
-        self.assertEqual(output["apple_matrix"]["include"], [{
-            "platform": "macOS",
-            "project_directory": "macos",
-            "workspace": "macos/Runner.xcworkspace",
-            "simulator_runtime": "",
-            "simulator_platform": "",
-            "static_destination": "platform=macOS",
-        }])
+        self.assertEqual(output["jobs"], [])
+        self.assertNotIn("apple_matrix", output)
         path_commands.assert_called_once_with(
             ["git", "diff", "--name-only", "--no-renames", "-z", "HEAD^1", "HEAD", "--"]
         )
@@ -209,7 +185,7 @@ class SelectCiJobsTest(unittest.TestCase):
         with patch("select_ci_jobs.subprocess.check_output", return_value=bootstrap + b"lib/main.dart\0"):
             output = self.run_selector("pull_request")
 
-        self.assertEqual(set(output["jobs"]), APP_JOBS.difference(APPLE) | {"apple-native-test"})
+        self.assertEqual(set(output["jobs"]), APP_JOBS)
         self.assertEqual(output["windows_matrix"]["include"], [
             {"arch": "x64", "runner": "windows-latest", "flutter_setup": "action"},
             {"arch": "arm64", "runner": "windows-11-arm", "flutter_setup": "git"},
@@ -219,19 +195,19 @@ class SelectCiJobsTest(unittest.TestCase):
         for value in ("false", "true"):
             with self.subTest(value=value):
                 output = self.run_selector("workflow_dispatch", value)
-                expected = ALL_CHECKS.difference(APPLE) | {"apple-native-test"}
+                expected = ALL_CHECKS
                 if value == "false":
                     expected = expected - {"linux-packages"}
                 self.assertEqual(set(output["jobs"]), expected)
-                self.assertEqual([entry["platform"] for entry in output["apple_matrix"]["include"]], list(APPLE))
+                self.assertNotIn("apple_matrix", output)
                 self.assertEqual([entry["arch"] for entry in output["windows_matrix"]["include"]], ["x64", "arm64"])
 
     def test_build_workflow_selects_the_full_suite(self):
         output = self.run_selector("workflow_dispatch", all_checks="true")
 
         self.assertNotIn("native-format", output["jobs"])
-        self.assertEqual(set(output["jobs"]), ALL_CHECKS.difference(APPLE) | {"apple-native-test"})
-        self.assertEqual([entry["platform"] for entry in output["apple_matrix"]["include"]], list(APPLE))
+        self.assertEqual(set(output["jobs"]), ALL_CHECKS)
+        self.assertNotIn("apple_matrix", output)
         self.assertEqual([entry["arch"] for entry in output["windows_matrix"]["include"]], ["x64", "arm64"])
 
     def select(self, *paths):

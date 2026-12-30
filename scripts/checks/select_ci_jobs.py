@@ -7,20 +7,17 @@ import os
 import subprocess
 
 
-APPLE = ("iOS", "macOS", "tvOS")
 DART = ("analyze", "test")
 ANDROID = ("android-test",)
 LINUX = ("linux-native-test", "linux-packages")
 WINDOWS = ("windows-native-test",)
 WINDOWS_ARM64 = "windows-arm64"
-APP_CHECKS = DART + ANDROID + LINUX + WINDOWS + APPLE
+APP_CHECKS = DART + ANDROID + LINUX + WINDOWS
 ALL_CHECKS = frozenset(APP_CHECKS + ("dependency-check", "server", "website", "flatpak", "release-notes-worker"))
 
 # Each path uses the first matching rule. Include cross-platform consumers in
 # that rule. New files outside known areas get the full suite by default.
 PATH_RULES = (
-    # The tvOS wiring check validates every non-hidden entry, including docs.
-    (("tvos/RunnerTests/*",), ("analyze", "tvOS")),
     (("README.md", "*/README.md", "*/CHANGELOG.md", "CONTRIBUTING.md", "TRADEMARKS.md"), ()),
     (
         ("assets/fdroid-badge.png", "assets/flatpak-badge.svg", "assets/readme-showcase.webp", "assets/readme_icons/*"),
@@ -42,7 +39,7 @@ PATH_RULES = (
     (("packages/saf_util/pubspec.lock",), ("analyze",)),
     (("packages/wakelock_plus/pubspec.lock",), DART),
     (("pubspec.*", ".metadata", "packages/*/pubspec.*"), APP_CHECKS + ("dependency-check",)),
-    (("mpv-build.lock.json",), ("analyze", "linux-packages") + ANDROID + WINDOWS + APPLE),
+    (("mpv-build.lock.json",), ("analyze", "linux-packages") + ANDROID + WINDOWS),
     (("relay_protocol.json", "scripts/codegen/generate_relay_protocol.py"), APP_CHECKS + ("server",)),
     (("scripts/codegen/test_generate_relay_protocol.py",), ("analyze",)),
     (("server/relay_protocol_gen.go",), ("analyze", "server")),
@@ -68,27 +65,7 @@ PATH_RULES = (
         DART + ANDROID,
     ),
     (("android/*",), ANDROID + ("analyze",)),
-    # Both the iOS and tvOS targets compile these sources.
-    (
-        (
-            "ios/Runner/MpvPlayer/MpvPlayerCore.swift",
-            "ios/Runner/MpvPlayer/MpvPlayerPlugin.swift",
-            "ios/Runner/MpvPlayer/MpvPipController.swift",
-            "ios/Runner/VideoDecodeCapabilitiesPlugin.swift",
-            "shared/apple/AppIcon/AppIconPlugin.swift",
-        ),
-        ("iOS", "tvOS"),
-    ),
-    (("shared/apple/*",), APPLE),
-    (("scripts/refresh_apple_spm.sh",), ("iOS", "macOS")),
-    (("ios/*Package.resolved",), ("analyze", "iOS")),
-    (("macos/*Package.resolved",), ("analyze", "macOS")),
-    (("tvos/Runner.xcodeproj/project.pbxproj", "tvos/scripts/fetch_engine.sh"), ("analyze", "tvOS")),
-    (("ios/Runner/AlternateAppIcons.xcassets/*",), ("test", "iOS")),
-    (("tvos/Runner/AlternateAppIcons.xcassets/*", "tvos/Runner/Info.plist"), ("test", "tvOS")),
-    (("ios/*",), ("iOS",)),
-    (("macos/*",), ("macOS",)),
-    (("tvos/*",), ("tvOS",)),
+    (("ios/*", "macos/*", "tvos/*", "shared/apple/*", "scripts/refresh_apple_spm.sh"), ()),
     (("windows/build-installer.ps1",), ("analyze",)),
     (("windows/CMakeLists.txt", "windows/tool/*"), WINDOWS + ("analyze",)),
     (("windows/*",), WINDOWS),
@@ -118,8 +95,8 @@ PATH_RULES = (
     (("shared/cpp/*", "shared/mpv/*"), LINUX + WINDOWS),
     (("packages/saf_util/android/src/test/*",), ANDROID),
     (("packages/wakelock_plus/android/*", "packages/saf_util/android/*"), DART + ANDROID),
-    (("packages/wakelock_plus/ios/*",), DART + ("iOS", "tvOS")),
-    (("packages/wakelock_plus/macos/*", "packages/wakelock_plus/lib/src/wakelock_plus_macos_plugin.dart"), DART + ("macOS",)),
+    (("packages/wakelock_plus/ios/*",), DART),
+    (("packages/wakelock_plus/macos/*", "packages/wakelock_plus/lib/src/wakelock_plus_macos_plugin.dart"), DART),
     (("packages/wakelock_plus/lib/src/wakelock_plus_linux_plugin.dart",), DART + LINUX),
     (("packages/wakelock_plus/lib/src/wakelock_plus_windows_plugin.dart",), DART + WINDOWS),
     (
@@ -156,23 +133,6 @@ def select_checks(paths: Iterable[str]) -> frozenset[str]:
     return frozenset(selected)
 
 
-def apple_matrix(selected: frozenset[str]) -> dict[str, list[dict[str, str]]]:
-    entries = []
-    for platform in APPLE:
-        if platform in selected:
-            directory = platform.lower()
-            simulator = "" if platform == "macOS" else platform
-            entries.append({
-                "platform": platform,
-                "project_directory": directory,
-                "workspace": f"{directory}/Runner.xcworkspace",
-                "simulator_runtime": simulator,
-                "simulator_platform": simulator,
-                "static_destination": "" if simulator else "platform=macOS",
-            })
-    return {"include": entries}
-
-
 def windows_matrix(selected: frozenset[str]) -> dict[str, list[dict[str, str]]]:
     entries = []
     if "windows-native-test" in selected:
@@ -203,14 +163,11 @@ def main() -> None:
             selected = selected - {"linux-packages"}
 
     windows = windows_matrix(selected)
-    jobs = selected.difference(APPLE, (WINDOWS_ARM64,))
-    if selected.intersection(APPLE):
-        jobs = jobs | {"apple-native-test"}
+    jobs = selected.difference((WINDOWS_ARM64,))
     if windows["include"]:
         jobs = jobs | {"windows-native-test"}
     with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
         print(f"jobs={json.dumps(sorted(jobs))}", file=output)
-        print(f"apple_matrix={json.dumps(apple_matrix(selected))}", file=output)
         print(f"windows_matrix={json.dumps(windows)}", file=output)
 
 

@@ -108,6 +108,8 @@ def require_explicit_shells(name: str, block: str, shell: str) -> None:
 
 
 for legacy_job in (
+    "build-ios",
+    "build-macos",
     "build-windows-x64",
     "build-windows-arm64",
     "build-linux-x64",
@@ -123,8 +125,6 @@ require(
 )
 for job_name, dist in (
     ("build-android", "github-android-apk"),
-    ("build-ios", "github-ios"),
-    ("build-macos", "github-macos"),
     ("build-windows", "github-windows-${{ matrix.arch }}"),
     ("build-linux", "github-linux-${{ matrix.arch }}"),
 ):
@@ -331,8 +331,6 @@ require("container: fedora:44" in rpm, "RPMs must be packaged in Fedora 44")
 release = job("create-release")
 for artifact in (
     "android-apk",
-    "ios-ipa",
-    "macos-dmg",
     "windows-installer",
     "signed-rpms",
 ):

@@ -11,8 +11,6 @@ cd "$ROOT_DIR"
 
 for checker in \
   scripts/checks/check_build_workflow.py \
-  scripts/checks/check_apple_spm_locks.py \
-  scripts/checks/check_tvos_test_wiring.py \
   scripts/checks/check_shrinker_rules.py \
   scripts/checks/verify_runtime_inputs.py \
   scripts/checks/check_workflow_security.py \
@@ -24,5 +22,11 @@ for checker in \
 done
 
 for guard_test in scripts/test_*.py scripts/*/test_*.py; do
+  # Leave the legacy Apple tools and their dedicated tests available locally.
+  case "$guard_test" in
+    scripts/checks/test_check_apple_spm_locks.py|\
+    scripts/checks/test_check_tvos_test_wiring.py|\
+    scripts/checks/test_fetch_tvos_engine.py) continue ;;
+  esac
   python3 "$guard_test"
 done
