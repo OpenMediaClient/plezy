@@ -192,17 +192,22 @@ class MpvPlayerCore private constructor(
       hardwareAv1 = hardwareAv1
     )
 
+    private val cheapRenderOptions = GpuVoPolicy.cheapRenderOptions(setOf("tone-mapping"))
+
     /**
      * The options the cheap render tier replaces, each mapped to the value
      * [current] read for it, which the tier restores on leaving: those of
-     * [GpuVoPolicy.CHEAP_RENDER_OPTIONS] still at mpv's default, so a
+     * [cheapRenderOptions] still at mpv's default, so a
      * user's mpv.conf line wins. The tier changes the scalers and dither;
      * `tone-mapping` keeps mpv's curve.
      */
-    internal fun cheapRenderReplacements(current: (String) -> String?): Map<String, String> {
+    internal fun cheapRenderReplacements(
+      explicitOptions: Set<String> = emptySet(),
+      current: (String) -> String?
+    ): Map<String, String> {
       val replaced = LinkedHashMap<String, String>()
-      for (option in GpuVoPolicy.CHEAP_RENDER_OPTIONS.keys) {
-        if (option == "tone-mapping") continue
+      for (option in cheapRenderOptions.keys) {
+        if (option in explicitOptions) continue
         val value = current(option)
         if (value == null || !GpuVoPolicy.isDefaultRenderOption(option, value)) {
           PlayerDebugLog.d(TAG) { "Render tier keeps $option=$value (not the mpv default)" }
@@ -355,6 +360,7 @@ class MpvPlayerCore private constructor(
 
   /** Active reasons the session must render off the plane. */
   private val gpuVoReasons = LinkedHashSet<String>()
+  private var p5NeedsPlane = false
 
   /** The GL vo requested by the arbiter, or null for the video plane.
    * Written under [gpuVoReasons]. */
@@ -396,6 +402,7 @@ class MpvPlayerCore private constructor(
   /** mpv option -> the default it carried before the cheap render tier
    * replaced it; empty while the tier is off. See [applyRenderTier]. */
   private val cheapRenderRestore = LinkedHashMap<String, String>()
+  private val userRenderOptions = mutableSetOf<String>()
 
   @Volatile private var cheapRenderTierActive: Boolean = false
 
@@ -989,6 +996,7 @@ class MpvPlayerCore private constructor(
       // off the plane with a stale reason set.
       synchronized(gpuVoReasons) {
         gpuVoReasons.clear()
+        p5NeedsPlane = false
         activeGpuVoTarget = null
       }
       appliedGpuVoTarget = null
@@ -999,6 +1007,7 @@ class MpvPlayerCore private constructor(
       parkedHwdec.set(null)
       synchronized(cheapRenderRestore) {
         cheapRenderRestore.clear()
+        userRenderOptions.clear()
         cheapRenderTierActive = false
       }
       attachedOsdSurface = null
@@ -1234,7 +1243,7 @@ class MpvPlayerCore private constructor(
             // is resolved once here, from mpv's pending selection.
             hookHandler = { name ->
               if (name == "on_preloaded" && !disposing) {
-                writeOperations.run("preloaded hook") {
+                preloadVideoTrack {
                   val track = pendingVideoTrack(p)
                   applyDvReshapePolicy(p, track)
                   applySoftwareDecodePolicy(p, track)
@@ -1574,13 +1583,15 @@ class MpvPlayerCore private constructor(
    * Arbiter for this session's video output: the active [GpuVoPolicy] reasons
    * decide whether the session runs on the video plane or on a GL vo.
    */
-  private fun setGpuVoRequirement(reason: String, active: Boolean) {
+  internal fun setGpuVoRequirement(reason: String, active: Boolean, nativeP5: Boolean? = null) {
     if (!usesMediaCodecVo || disposing) return
     var switching = false
     val transition = synchronized(gpuVoReasons) {
       val changed = if (active) gpuVoReasons.add(reason) else gpuVoReasons.remove(reason)
-      if (!changed) return
-      val desired = GpuVoPolicy.targetFor(gpuVoReasons)
+      // Only the file hook sets nativeP5. Keep optional reasons for the next file.
+      if (nativeP5 != null) p5NeedsPlane = nativeP5
+      val desired = GpuVoPolicy.targetFor(gpuVoReasons, p5NeedsPlane)
+      if (!changed && desired == activeGpuVoTarget) return
       val line = "${activeGpuVoTarget ?: "mediacodec"} -> ${desired ?: "mediacodec"} " +
         "(reasons=[${gpuVoReasons.joinToString(",")}])"
       switching = desired != activeGpuVoTarget
@@ -1593,7 +1604,7 @@ class MpvPlayerCore private constructor(
 
   /**
    * Prepare views without holding [videoOutputMutex]: destroying a Surface
-   * synchronously waits for that mutex. Return to the plane only after its OSD
+   * synchronously waits for that mutex. Normally return to the plane once its OSD
    * Surface exists, and hide the outgoing OSD only after native ownership ends.
    * Re-read the arbiter after preparing views so a superseded request cannot
    * install a renderer against another request's surface configuration.
@@ -1608,47 +1619,59 @@ class MpvPlayerCore private constructor(
       } else {
         resetVideoSurfaceToFullContainer()
       }
-      launchMpvWrite("renderer transition") {
-        try {
-          videoOutputMutex.withLock {
-            if (disposing || videoOutputFailure != null) return@withLock
-            val target = synchronized(gpuVoReasons) { activeGpuVoTarget }
-            if (target != preparedTarget || target == appliedGpuVoTarget) return@withLock
-            val p = player
-            val surface = attachedSurface?.takeIf { it.isValid }
-            val osd = if (target == null && !attachedToPlaceholder) pendingOsdSurface?.takeIf { it.isValid } else null
-            if (p != null && target == null && !attachedToPlaceholder && osdSurfaceView != null && osd == null) {
-              // surfaceCreated will retry; the GPU renderer remains usable.
-              return@withLock
-            }
-            rebuildVideoOutput(p) {
-              if (p != null && surface != null) {
-                attachSurfaces(p, surface, osd, target ?: "mediacodec")
-                attachedOsdSurface = osd
-              } else {
-                writeProperty("vo", target ?: "mediacodec")
-              }
-            }
-            appliedGpuVoTarget = target
-            if (p == null) return@withLock
-            applyRenderTier(p, glVoActive = target != null)
-            applySurfaceSizeInternal(p, force = true)
-            if (target == null) applyVideoRectLayout(force = true)
+      launchMpvWrite("renderer transition") { switchVideoOutput(preparedTarget) }
+    }
+  }
+
+  private suspend fun switchVideoOutput(preparedTarget: String?, waitForOsd: Boolean = true) {
+    try {
+      videoOutputMutex.withLock {
+        if (disposing || videoOutputFailure != null) return@withLock
+        val target = synchronized(gpuVoReasons) { activeGpuVoTarget }
+        if (target != preparedTarget || target == appliedGpuVoTarget) return@withLock
+        val p = player
+        val surface = attachedSurface?.takeIf { it.isValid }
+        val osd = if (target == null && !attachedToPlaceholder) pendingOsdSurface?.takeIf { it.isValid } else null
+        if (waitForOsd && p != null && target == null && !attachedToPlaceholder && osdSurfaceView != null && osd == null) {
+          // surfaceCreated will retry; the GPU renderer remains usable.
+          return@withLock
+        }
+        rebuildVideoOutput(p) {
+          if (p != null && surface != null) {
+            attachSurfaces(p, surface, osd, target ?: "mediacodec")
+            attachedOsdSurface = osd
+          } else {
+            writeProperty("vo", target ?: "mediacodec")
           }
-          // View changes can synchronously destroy a Surface. The ownership
-          // transaction is finished and no native operation waits for main.
-          runOnMain {
-            if (!disposing && appliedGpuVoTarget != null && activeGpuVoTarget == appliedGpuVoTarget) {
-              osdSurfaceView?.visibility = View.GONE
-            }
-          }
-        } catch (e: CancellationException) {
-          PlayerDebugLog.d(TAG) { "Canceled vo transition write" }
-        } catch (e: Exception) {
-          runOnMain { failVideoOutput("VO transition", e) }
+        }
+        appliedGpuVoTarget = target
+        if (p == null) return@withLock
+        applyRenderTier(p, glVoActive = target != null)
+        applySurfaceSizeInternal(p, force = true)
+        if (target == null) applyVideoRectLayout(force = true)
+      }
+      // View changes can synchronously destroy a Surface. The ownership
+      // transaction is finished and no native operation waits for main.
+      runOnMain {
+        if (!disposing && appliedGpuVoTarget != null && activeGpuVoTarget == appliedGpuVoTarget) {
+          osdSurfaceView?.visibility = View.GONE
         }
       }
+    } catch (e: CancellationException) {
+      PlayerDebugLog.d(TAG) { "Canceled vo transition write" }
+    } catch (e: Exception) {
+      runOnMain { failVideoOutput("VO transition", e) }
     }
+  }
+
+  internal suspend fun preloadVideoTrack(route: suspend () -> org.json.JSONObject?): org.json.JSONObject? = writeOperations.run("preloaded hook") {
+    val track = route()
+    // A native P5 decoder must open on the plane. A queued switch would run
+    // after this hook releases it. The OSD can join later in surfaceCreated.
+    if (appliedGpuVoTarget != null && synchronized(gpuVoReasons) { p5NeedsPlane && activeGpuVoTarget == null }) {
+      switchVideoOutput(preparedTarget = null, waitForOsd = false)
+    }
+    track
   }
 
   /**
@@ -1694,7 +1717,7 @@ class MpvPlayerCore private constructor(
       softwareDecode = false
     )
     val options = GpuVoPolicy.dvDecoderOptions(mode, routing.displaySupportsDv, profile, nativeP5Decoder = p5Decoder != null)
-    writeDvDecoderOptions(options)
+    val written = writeDvDecoderOptions(options)
     if (profile != null) {
       // Unconditional for every DV file: this line is what a wrong-colour
       // report is diagnosed from, on the device and in the uploaded log.
@@ -1711,7 +1734,9 @@ class MpvPlayerCore private constructor(
     if (holdHwdec(p, GpuVoPolicy.REASON_DV_RESHAPE, needs) && needs) {
       Log.i(TAG, "DV P5 (bitstream) without native support: software decode + gpu-next reshaping")
     }
-    setGpuVoRequirement(GpuVoPolicy.REASON_DV_RESHAPE, needs)
+    val nativeP5 = GpuVoPolicy.needsP5Plane(profile, written, dvDecoderCandidates) &&
+      (parkedHwdec.get() ?: p.getString("hwdec")) != "no"
+    setGpuVoRequirement(GpuVoPolicy.REASON_DV_RESHAPE, needs, nativeP5)
   }
 
   /**
@@ -1720,9 +1745,11 @@ class MpvPlayerCore private constructor(
    * the on_preloaded hook and from a queued mode change, so the two writers
    * cannot interleave and both resolve against the same `pendingDvProfile`.
    */
-  private suspend fun writeDvDecoderOptions(options: GpuVoPolicy.DvDecoderOptions) {
+  private suspend fun writeDvDecoderOptions(options: GpuVoPolicy.DvDecoderOptions): String {
     decoderOptions.put("dolby_vision" to if (options.dolbyVision) "1" else "0", "dv_p7_mode" to options.p7Mode)
-    writeProperty("vd-lavc-o", decoderOptions.compose())
+    val written = decoderOptions.compose()
+    writeProperty("vd-lavc-o", written)
+    return written
   }
 
   /** The session's DV routing inputs: the user's conversion mode and the
@@ -1866,8 +1893,8 @@ class MpvPlayerCore private constructor(
       wanted
     }
     if (transition) {
-      val replaced = cheapRenderReplacements { p.getString(it) }
-      for (option in replaced.keys) writeProperty(option, GpuVoPolicy.CHEAP_RENDER_OPTIONS.getValue(option))
+      val replaced = cheapRenderReplacements(userRenderOptions) { p.getString(it) }
+      for (option in replaced.keys) writeProperty(option, cheapRenderOptions.getValue(option))
       synchronized(cheapRenderRestore) { cheapRenderRestore.putAll(replaced) }
       Log.i(TAG, "Cheap render tier (no GL_EXT_texture_norm16): ${replaced.keys.joinToString(",")}")
     } else {
@@ -2695,6 +2722,7 @@ class MpvPlayerCore private constructor(
           "p5Decoder=${p5Decoder ?: "none"}) -> dolby_vision=${if (options.dolbyVision) 1 else 0} dv_p7_mode=${options.p7Mode}"
       )
       writeDvDecoderOptions(options)
+      Unit
     }
   }
 
@@ -2947,6 +2975,11 @@ class MpvPlayerCore private constructor(
     }) {
       if (pauseIntent == null) {
         writeProperty(name, value)
+        // A config line wins even if it names the default or arrives mid-tier.
+        if (name in cheapRenderOptions) {
+          userRenderOptions.add(name)
+          cheapRenderRestore.remove(name)
+        }
       } else {
         publicPauseWriteMutex.withLock {
           val shouldWrite = synchronized(publicPauseIntentLock) {

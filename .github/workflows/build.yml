@@ -268,6 +268,8 @@ jobs:
             "flutter_windows.dll"
             "sqlite3.dll"
             "libmpv-2.dll"
+            "vulkan-1.dll"
+            "licenses/mpv/vulkan/LICENSE.txt"
             "data/app.so"
             "data/icudtl.dat"
             "data/flutter_assets/NativeAssetsManifest.json"
@@ -572,6 +574,8 @@ jobs:
           LIBMPV_DIR=$(dirname "$(find libmpv-prefix -name 'libmpv.so' | head -1)")
           cp -a "$LIBMPV_DIR"/libmpv.so* "$BUNDLE_LIB/"
           cp -a libmpv-prefix/lib/libshaderc_shared.so* "$BUNDLE_LIB/"
+          mkdir -p "$BUNDLE_DIR/licenses/mpv"
+          cp -a libmpv-prefix/licenses/. "$BUNDLE_DIR/licenses/mpv/"
 
       - name: Bundle shared libraries
         shell: bash
